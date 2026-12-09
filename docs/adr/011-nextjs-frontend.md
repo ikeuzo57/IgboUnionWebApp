@@ -1,6 +1,7 @@
 # ADR-011 — Next.js frontend
 
 Status: Framework accepted by owner; hosting and auxiliary libraries proposed pending validation.
+Amends ADR-005: Cloudflare Workers via OpenNext replaces the earlier Cloudflare Pages wording.
 
 ## Next.js implementation and hosting decision (proposed hosting, pending validation)
 - Next.js App Router, React, strict TypeScript, Tailwind CSS; shadcn/ui and Radix UI as needed. Use React Hook Form and Zod for complex forms, TanStack Query for client-side server state, Vitest and React Testing Library for unit tests, Playwright for E2E.
