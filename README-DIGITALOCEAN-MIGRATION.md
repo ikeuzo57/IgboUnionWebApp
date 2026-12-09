@@ -1,0 +1,4 @@
+# Upgrade instructions
+Replace the old governance kit, not application code. Commit existing files first. Hosting changed from Cloudflare Workers/OpenNext to Docker containers (Next.js + FastAPI) behind Nginx on one DigitalOcean Droplet; Cloudflare is DNS/CDN/TLS only. Blueprint v3.5 and Proposal v13 supersede v3.4 and v12. Keep the original approved UI prototype unchanged. Start FND-001 before PUB-001.
+
+Authoritative decision: `docs/adr/011-nextjs-frontend.md` (Next.js, container hosting, CI). Non-negotiable: FastAPI is the sole business API and authorization boundary; service-role keys only in FastAPI; no tokens in localStorage; Next.js and FastAPI run as separate Docker containers behind Nginx on the DigitalOcean Droplet; Cloudflare is DNS/CDN/TLS only; never shared-cache authenticated responses.

@@ -5,7 +5,7 @@ a controlled, agent-assisted delivery process that is fast,
 maintainable, secure, and inexpensive.
 
 **Source of truth:**
-`Igbo-Union-Complete-Blueprint-v3.4-Nextjs.docx`
+`docs/blueprint/Igbo-Union-Complete-Blueprint-v3.5-Nextjs-DigitalOcean.docx`
 and the approved proposal/prototype. The approved UI prototype is
 immutable unless the Principal Engineer explicitly approves a design
 change.
@@ -41,10 +41,11 @@ acceptance criteria.
   Database         Supabase PostgreSQL
   Files            Supabase Storage
   Future AI        pgvector + provider-neutral Python RAG/LLM services
-  API hosting      DigitalOcean Basic Droplet in a U.S. region
-  Edge/frontend    Cloudflare Workers via OpenNext + DNS + CDN + TLS
-  CI/CD            GitHub Actions
-  Packaging        Docker
+  Hosting          One DigitalOcean Basic Droplet (U.S.): Nginx +
+                   separate Next.js and FastAPI containers
+  Edge             Cloudflare DNS + CDN + TLS only
+  CI/CD            GitHub Actions; images published to GHCR
+  Packaging        Docker + Docker Compose
   Email            Transactional email provider such as Brevo
 
 ### Architecture rule
@@ -60,13 +61,28 @@ authorization, validation, auditing, and transactional rules.
 ## 3. Repository Layout
 
 ``` text
-igbo-union-platform/
+IgboUnionWebApp/
+├── CLAUDE.md
 ├── AGENTS.md
 ├── PROJECT_STATE.md
-├── frontend/
-├── backend/
+├── AI-DEVELOPMENT-PLAYBOOK.md
+├── CLAUDE-CODE-COST-CONTROL.md
+├── CLAUDE-CODE-QUICK-START.md
+├── README-DIGITALOCEAN-MIGRATION.md
+├── README.md
+├── .gitignore
+├── .claude/            (agents/, hooks/, rules/, skills/, settings.json)
+├── .agents/            (skills/, tasks/)
+├── frontend/           (src/, public/, tests/, Dockerfile, next.config.ts,
+│                        package.json, .env.example)
+├── backend/            (app/, alembic/, tests/, Dockerfile, pyproject.toml,
+│                        .env.example)
 ├── database/
 ├── infrastructure/
+│   ├── nginx/default.conf
+│   ├── docker/         (compose.local.yml, compose.uat.yml, compose.prod.yml)
+│   ├── digitalocean/   (setup-server.sh, deploy.sh, rollback.sh)
+│   └── cloudflare/README.md
 ├── docs/
 │   ├── blueprint/
 │   ├── ui-reference/
@@ -74,18 +90,10 @@ igbo-union-platform/
 │   ├── adr/
 │   ├── api/
 │   └── runbooks/
-├── .agents/
-│   ├── skills/
-│   │   ├── nextjs/SKILL.md
-│   │   ├── fastapi/SKILL.md
-│   │   ├── database/SKILL.md
-│   │   ├── testing/SKILL.md
-│   │   ├── security/SKILL.md
-│   │   └── deployment/SKILL.md
-│   └── tasks/
-│       └── TASK-TEMPLATE.md
 └── .github/
-    └── PULL_REQUEST_TEMPLATE.md
+    ├── PULL_REQUEST_TEMPLATE.md
+    └── workflows/      (frontend-ci.yml, backend-ci.yml,
+                         deploy-uat.yml, deploy-production.yml)
 ```
 
 ## 4. Development Principles
@@ -114,19 +122,25 @@ igbo-union-platform/
 
 ## 5. Branch and Pull Request Strategy
 
-Use trunk-based development with short-lived feature branches:
+Short-lived feature branches, promoted through two long-lived branches:
 
--   `main` --- production-ready
+-   `main` --- production-ready; deploys to the production domain
+    (manual approval required)
+-   `uat` --- deploys automatically to `staging.<domain>` (UAT)
 -   `feature/<ticket>-<short-name>`
 -   `fix/<ticket>-<short-name>`
+
+Flow: feature/fix branch -> PR into `uat` -> CI passes -> auto-deploy to
+`staging.<domain>` -> UAT sign-off -> PR `uat` -> `main` -> manual
+production approval. No direct pushes to `uat` or `main`.
 
 Every PR must include: - linked task/user story; - blueprint
 reference; - screenshots for UI work; - API/schema changes; - tests; -
 migration notes; - security impact; - rollback note when
 deployment-sensitive.
 
-Protected `main`: - no direct push; - CI required; - review required; -
-production deployment requires manual approval.
+Protected `main` and `uat`: - no direct push; - CI required; - review
+required. Production deployment requires manual approval.
 
 ## 6. Definition of Ready
 
@@ -169,8 +183,8 @@ passes; - reviewer has no blocking findings.
 
 Deliver: - repository structure; - Next.js / React shell; - FastAPI
 application; - `/health` endpoint; - Supabase UAT project; -
-SQLAlchemy/Alembic baseline; - Docker image; - DigitalOcean UAT API
-deployment; - Cloudflare frontend/DNS setup; - GitHub Actions; -
+SQLAlchemy/Alembic baseline; - Docker images (Next.js + FastAPI), Nginx and Compose; - DigitalOcean UAT
+deployment; - Cloudflare DNS/CDN/TLS setup; - GitHub Actions; -
 logging/error handling; - secrets management; - initial ADRs.
 
 **Proof slice:** Public Events. Build `GET /api/v1/events`,
@@ -445,9 +459,5 @@ Use Haiku for cheap mechanical/research work, Sonnet for most engineering, and O
 
 See `CLAUDE-CODE-COST-CONTROL.md` and `CLAUDE-CODE-QUICK-START.md`.
 
-## Next.js implementation and hosting decision (proposed hosting, pending validation)
-- Next.js App Router, React, strict TypeScript, Tailwind CSS; shadcn/ui and Radix UI as needed. Use React Hook Form and Zod for complex forms, TanStack Query for client-side server state, Vitest and React Testing Library for unit tests, Playwright for E2E.
-- Prefer Server Components for public content and Client Components for interaction. Use supported Supabase SSR cookie/session helpers; validate identity server-side. Never cache authenticated or member-specific responses in shared caches. Do not store tokens manually in localStorage. FastAPI remains the sole business API and authorization boundary; Next.js route handlers may proxy or handle auth callbacks, not duplicate domain logic.
-- Deploy full Next.js to Cloudflare Workers using OpenNext; validate adapter compatibility, Node version, SSR, cookies, preview and production builds in Phase 1. No static export assumption. DigitalOcean remains FastAPI host. If compatibility or cost fails, request approval for a Node container on DigitalOcean after capacity review.
-- Pin compatible supported versions and lockfiles during bootstrap. CI: npm ci, lint, typecheck, Vitest, next build, adapter build and preview smoke test. Keep service-role keys exclusively in FastAPI. Public configuration only in NEXT_PUBLIC_* variables.
-- Existing $39–$58/month infrastructure estimate is provisional, not a verified Workers quote; validate incremental hosting charges before commitment. $3,200 development fee and 14–18 week plan remain unchanged.
+## Next.js implementation and hosting
+Authoritative decision: `docs/adr/011-nextjs-frontend.md` (Next.js, container hosting, CI). Non-negotiable: FastAPI is the sole business API and authorization boundary; service-role keys only in FastAPI; no tokens in localStorage; Next.js and FastAPI run as separate Docker containers behind Nginx on the DigitalOcean Droplet; Cloudflare is DNS/CDN/TLS only; never shared-cache authenticated responses.

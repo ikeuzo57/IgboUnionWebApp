@@ -1,4 +1,4 @@
-> Historical scope notes: current blueprint v3.4 governs conflicts; this file does not independently define launch scope.
+> Historical scope notes: current blueprint v3.5 governs conflicts; this file does not independently define launch scope.
 
 # MVP-v1.md
 ## Igbo Union of Saint Louis Digital Platform
@@ -35,5 +35,5 @@ Build a modern, responsive web application that enables the Igbo Union of Saint 
 - shadcn/ui + Radix UI
 - Python 3.13 / FastAPI
 - PostgreSQL
-- DigitalOcean / Cloudflare Workers (proposed)
+- DigitalOcean (Docker, Nginx) / Cloudflare DNS-CDN-TLS
 - Supabase Auth / JWT
