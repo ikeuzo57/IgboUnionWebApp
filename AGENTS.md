@@ -18,8 +18,8 @@ validate, and report.
 Frontend: Next.js / React, shadcn/ui + Radix UI, Tailwind CSS. Backend: Python
 3.13, FastAPI, Pydantic v2, SQLAlchemy 2.x, Alembic. Platform: Supabase
 Auth, PostgreSQL, Storage, pgvector. Hosting: Cloudflare
-Workers (OpenNext)/DNS/CDN/TLS + DigitalOcean Basic Droplet + Docker + GitHub
-Actions. Core flow: Next.js -\> FastAPI -\> Supabase PostgreSQL. Product
+DNS/CDN/TLS only + one DigitalOcean Basic Droplet running Nginx and separate
+Next.js and FastAPI Docker containers (Docker Compose) + GitHub Actions + GHCR. Core flow: Next.js -\> FastAPI -\> Supabase PostgreSQL. Product
 areas: Public Website, Membership, Member Portal, Executive Portal,
 Admin Portal.
 
@@ -66,4 +66,4 @@ Security Considerations 9. Assumptions 10. Remaining Decisions
 Never report completion when required validation fails.
 
 ## Next.js implementation and hosting
-Authoritative decision: `docs/adr/011-nextjs-frontend.md` (read it for Next.js, hosting and CI details). Non-negotiable: FastAPI is the sole business API and authorization boundary; service-role keys only in FastAPI; no tokens in localStorage; Workers/OpenNext hosting is proposed pending Phase 1 validation.
+Authoritative decision: `docs/adr/011-nextjs-frontend.md` (Next.js, container hosting, CI). Non-negotiable: FastAPI is the sole business API and authorization boundary; service-role keys only in FastAPI; no tokens in localStorage; Next.js and FastAPI run as separate Docker containers behind Nginx on the DigitalOcean Droplet; Cloudflare is DNS/CDN/TLS only; never shared-cache authenticated responses.

@@ -1,4 +1,4 @@
-> Historical scope notes: current blueprint v3.4 governs conflicts; this file does not independently define launch scope.
+> Historical scope notes: current blueprint v3.5 governs conflicts; this file does not independently define launch scope.
 
 # MVP-v2.md
 ## Igbo Union of Saint Louis Digital Platform - Enhancements

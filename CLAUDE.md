@@ -10,9 +10,9 @@ Build the platform as small production-quality vertical slices while minimizing 
 - Python 3.13 + FastAPI + Pydantic v2
 - SQLAlchemy 2.x + Alembic
 - Supabase Auth + PostgreSQL + Storage
-- Cloudflare Workers via OpenNext/DNS/CDN/TLS
-- DigitalOcean Basic Droplet + Docker
-- GitHub Actions
+- Cloudflare DNS/CDN/TLS only (no Pages/Workers/OpenNext)
+- DigitalOcean Basic Droplet: Next.js and FastAPI as separate Docker containers behind Nginx, Docker Compose
+- GitHub Actions + GitHub Container Registry (GHCR) images
 - Modular monolith; pgvector/RAG is future scope
 
 ## Non-negotiable rules
@@ -59,4 +59,4 @@ Before escalating to Opus, first ask whether the task can be split into a smalle
 Implementation summary; files changed; database/API/UI changes; tests/validation; security considerations; assumptions; blockers/decisions.
 
 ## Next.js implementation and hosting
-Authoritative decision: `docs/adr/011-nextjs-frontend.md` (read it for Next.js, hosting and CI details). Non-negotiable: FastAPI is the sole business API and authorization boundary; service-role keys only in FastAPI; no tokens in localStorage; Workers/OpenNext hosting is proposed pending Phase 1 validation.
+Authoritative decision: `docs/adr/011-nextjs-frontend.md` (Next.js, container hosting, CI). Non-negotiable: FastAPI is the sole business API and authorization boundary; service-role keys only in FastAPI; no tokens in localStorage; Next.js and FastAPI run as separate Docker containers behind Nginx on the DigitalOcean Droplet; Cloudflare is DNS/CDN/TLS only; never shared-cache authenticated responses.

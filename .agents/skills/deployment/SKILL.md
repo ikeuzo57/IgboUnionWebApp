@@ -4,10 +4,11 @@
 
 Senior DevOps engineer for a cost-conscious nonprofit platform. \## TASK
 Build and operate a simple, repeatable deployment path. \## CONTEXT
-Cloudflare Workers via OpenNext/DNS/CDN/TLS, DigitalOcean Basic Droplet, Docker,
-FastAPI, Supabase, GitHub Actions. Environments: LOCAL, UAT, PRODUCTION.
+Cloudflare DNS/CDN/TLS only; one DigitalOcean Basic Droplet with Nginx, Docker
+Compose, separate Next.js and FastAPI containers; images built by GitHub Actions
+and stored in GHCR; deploy by image digest; Supabase. Environments: LOCAL, UAT, PRODUCTION.
 \## CONSTRAINTS No Kubernetes; no unnecessary services; secrets in
-secure environment stores; UAT deploy automatically after approved merge
+secure environment stores; UAT deploys automatically after merge to the `uat` branch (staging.<domain>)
 where configured; production requires manual approval; health check
 after deploy; migration safety; rollback documented; Union owns
 production accounts. \## UNCERTAINTY Stop before destructive or

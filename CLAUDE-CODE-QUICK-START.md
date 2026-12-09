@@ -1,7 +1,7 @@
 # Claude Code Quick Start
 
 1. Copy this kit into the repository root.
-2. Put the approved Blueprint/prototype under `docs/blueprints/` and `docs/ui-reference/`.
+2. Put the approved Blueprint/prototype under `docs/blueprint/` and `docs/ui-reference/`.
 3. Start Claude Code from the repository root.
 4. Run `/model`; use Sonnet for normal implementation.
 5. Start FND-001 first; after foundation and UAT gates, start PUB-001 by invoking `/task-start` and pointing it to `.agents/tasks/PUB-001-events-proof-slice.md`.
