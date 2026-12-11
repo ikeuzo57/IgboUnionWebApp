@@ -22,6 +22,7 @@ docker compose -f infrastructure/docker/compose.local.yml down
 |---|---|
 | http://localhost:8080/ | Next.js |
 | http://localhost:8080/health | Next.js |
+| http://localhost:8080/events | Next.js (events list; `/events/<id>` for details) |
 | http://localhost:8080/api/v1/health | FastAPI |
 | http://localhost:8080/api/v1/health/ready | FastAPI, 503 if the database is down |
 | http://localhost:8080/api/v1/events | FastAPI |
@@ -75,6 +76,20 @@ docker compose -f infrastructure/docker/compose.local.yml exec db psql -U igbo -
 
 `down` keeps the data. Adding `--volumes` deletes it.
 
+### Browser tests
+
+The Playwright tests run inside the same Docker image locally and in CI, so screenshots
+render identically. Start the stack, migrate, load sample events dated from a fixed day, then run:
+
+```sh
+docker compose -f infrastructure/docker/compose.local.yml exec api python -m app.seed --anchor 2098-01-01
+sh infrastructure/docker/e2e.sh
+```
+
+Add `--update-snapshots` to the last command to accept an intended visual change, then
+commit the new files in `frontend/e2e/__screenshots__/`. Run the plain sample data command
+again afterwards to get dates relative to today.
+
 ### Sample events
 
 With the stack running and migrated, load three published events with future dates.
@@ -89,6 +104,13 @@ docker compose -f infrastructure/docker/compose.local.yml exec api python -m app
 ```sh
 cd frontend && npm run lint && npm run typecheck && npm test && npm run build
 cd backend && uv run ruff check . && uv run ruff format --check . && uv run pytest
+```
+
+If you change the API, regenerate the contract the frontend is checked against (a backend
+test fails when it is stale):
+
+```sh
+cd backend && uv run python scripts/export_openapi.py ../frontend/src/api/openapi.json
 ```
 
 The migration test is skipped unless `TEST_DATABASE_URL` names a local database

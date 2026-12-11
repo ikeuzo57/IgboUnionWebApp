@@ -1,1 +1,30 @@
 @import "tailwindcss";
+
+@theme {
+  /* Taken from the official logo (docs/ui-reference/igbo-union-logo.jpeg.jpg).
+     The logo's own lime is too light for text, so the working green is a darker shade of
+     the same hue. White text on green, green-dark and red, and green on white, all pass
+     WCAG AA (4.5:1). Lime and gold are for decoration and dark backgrounds only. */
+  --color-brand-lime: #8bc657;
+  --color-brand-green: #4f7a29;
+  --color-brand-green-dark: #2c4517;
+  --color-brand-green-soft: #eef5e6;
+  --color-brand-gold: #d8a818;
+  --color-brand-gold-dark: #765d19;
+  --color-brand-gold-soft: #fbf1d3;
+  --color-brand-red: #ad0503;
+  --color-brand-red-soft: #fbe3e2;
+  --color-ink: #1c2320;
+  --color-muted: #5b6761;
+  --font-serif: Georgia, "Times New Roman", serif;
+}
+
+body {
+  color: var(--color-ink);
+  background: #ffffff;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-brand-gold);
+  outline-offset: 2px;
+}
