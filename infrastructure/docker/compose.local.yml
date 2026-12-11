@@ -10,10 +10,32 @@ services:
       timeout: 3s
       retries: 12
 
+  # Local development only. UAT and production use Supabase.
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: igbo
+      POSTGRES_PASSWORD: igbo_local_only
+      POSTGRES_DB: igbo
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      # TCP, so the temporary socket-only server used during first start does not count.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "igbo", "-d", "igbo"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
   api:
     build: ../../backend
     environment:
       APP_ENV: local
+      DATABASE_URL: postgresql+psycopg://igbo:igbo_local_only@db:5432/igbo
+    depends_on:
+      db:
+        condition: service_healthy
     expose: ["8000"]
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health')"]
@@ -34,3 +56,6 @@ services:
       api:
         condition: service_healthy
         restart: true
+
+volumes:
+  db-data:

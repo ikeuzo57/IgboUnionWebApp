@@ -6,6 +6,7 @@ Phase 1 --- Foundation
 
 ## Completed
 
+-   FND-001 repository bootstrap: merged to `uat` and `main`; both CI workflows passed
 -   Approved Blueprint (v3.5) and proposal (v13)
 -   Approved UI prototype
 -   Frontend changed to Next.js (ADR-011); hosting changed to Docker containers behind Nginx on one DigitalOcean Droplet, Cloudflare DNS/CDN/TLS only (ADR-004/005/011 amended)
@@ -13,12 +14,12 @@ Phase 1 --- Foundation
 
 ## In Progress
 
--   FND-001 (branch `feature/fnd-001-bootstrap`): scaffold built and validated locally; versions and `uv` approved by the owner before scaffolding. Awaiting PR into `uat` and first GitHub CI run.
+-   FND-005 (branch `feature/fnd-005-database-baseline`): built and validated locally; awaiting commit, PR into `uat` and CI
 
 ## Next
 
-1.  FND-001: open PR into `uat`, confirm both CI workflows pass, set branch protection on `main` and `uat`.
-2.  FND-005: SQLAlchemy/Alembic baseline.
+1.  FND-005: commit, open PR into `uat`, confirm both CI workflows pass.
+2.  Set branch protection on `main` and `uat` if not already done. Feature PRs go into `uat`, then `uat` -> `main`.
 3.  Create Supabase UAT project (owner approval if paid).
 4.  Infrastructure task: DigitalOcean setup/deploy/rollback scripts, GHCR, UAT deploy workflow, Nginx TLS and forwarded-header trust (needs Droplet spend approval).
 5.  Export prototype screens to `docs/ui-reference/` as visual baselines.
@@ -30,6 +31,12 @@ Phase 1 --- Foundation
 -   TypeScript held at 6.0 until lint tooling supports 7.
 -   Starlette's test client prefers `httpx2` over `httpx`.
 -   CI still lacks secret scan, dependency scan and OpenAPI diff (playbook section 10).
+-   Required before UAT is public (infrastructure task):
+    -   Restrict or rate-limit `/api/v1/health/ready`; it is anonymous and uses a database connection.
+    -   Run migrations with a separate role; limit the API role to data access on `app`.
+    -   Confirm `app` is not in the Supabase Data API's exposed schemas.
+    -   Choose the Supabase connection mode and TLS settings.
+    -   No `db` service or local default credentials in the Droplet Compose file.
 
 ## Accepted Decisions
 
@@ -42,6 +49,7 @@ Phase 1 --- Foundation
 -   Cloudflare DNS/CDN/TLS only
 -   UAT = `staging.<domain>` on the same Droplet as production, deployed from the `uat` branch; production deploys from `main` with manual approval
 -   Nginx + Docker Compose; images in GHCR
+-   Application tables live in the `app` schema; PostgreSQL 17 locally and in CI; synchronous SQLAlchemy
 -   Approved prototype is UI source of truth
 -   Human approval for production
 
@@ -54,4 +62,3 @@ Phase 1 --- Foundation
 -   Approved news-source list
 -   Production domain/subdomain names
 -   Supabase JWT signing (JWKS) and MFA (aal2) enforcement in FastAPI
--   Blueprint says Argon2id password hashing; conflicts with ADR-002 (Supabase owns passwords)
