@@ -1,0 +1,9 @@
+# Linux containers and shell scripts need LF line endings
+* text=auto eol=lf
+
+*.docx binary
+*.pptx binary
+*.png binary
+*.jpg binary
+*.ico binary
+*.woff2 binary

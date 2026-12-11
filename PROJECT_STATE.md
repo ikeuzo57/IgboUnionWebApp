@@ -13,7 +13,7 @@ Phase 1 --- Foundation
 
 ## In Progress
 
--   None (awaiting FND-001 start)
+-   FND-001: version report and plan (branch `feature/fnd-001-bootstrap`)
 
 ## Next
 
@@ -29,7 +29,8 @@ Phase 1 --- Foundation
 -   Next.js / React frontend
 -   FastAPI backend
 -   Supabase Auth/PostgreSQL/Storage
--   DigitalOcean API hosting
+-   DigitalOcean hosting (Next.js and FastAPI)
+-   Python 3.14 (ADR-012)
 -   Cloudflare DNS/CDN/TLS only
 -   UAT = `staging.<domain>` on the same Droplet as production, deployed from the `uat` branch; production deploys from `main` with manual approval
 -   Nginx + Docker Compose; images in GHCR
@@ -45,4 +46,4 @@ Phase 1 --- Foundation
 -   Approved news-source list
 -   Production domain/subdomain names
 -   Supabase JWT signing (JWKS) and MFA (aal2) enforcement in FastAPI
--   Blueprint says Argon2id password hashing and separate UI/API repos; conflicts with ADR-002 (Supabase owns passwords) and monorepo layout
+-   Blueprint says Argon2id password hashing; conflicts with ADR-002 (Supabase owns passwords)

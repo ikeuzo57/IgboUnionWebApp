@@ -34,7 +34,7 @@ acceptance criteria.
   ---------------- -----------------------------------------------------
   Web              Next.js + React + TypeScript + Tailwind CSS
   Authentication   Supabase Auth
-  API              Python 3.13 + FastAPI
+  API              Python 3.14 + FastAPI
   Validation       Pydantic v2
   ORM              SQLAlchemy 2.x
   Migrations       Alembic
@@ -292,9 +292,9 @@ Fix acceptance defects; treat new scope as change control.
 
 ### Deployment
 
--   merge to `main` -\> deploy UAT;
+-   merge to `uat` -\> deploy UAT (`staging.<domain>`);
 -   UAT smoke test;
--   manual approval -\> production;
+-   PR `uat` -\> `main`, then manual approval -\> production;
 -   production health check;
 -   rollback if health check fails.
 
@@ -345,10 +345,11 @@ credentials remain server-side. Sensitive mutations are auditable.
 
 Create and approve these before broad implementation: - ADR-001 Modular
 Monolith - ADR-002 Supabase Authentication - ADR-003 FastAPI
-Authorization - ADR-004 DigitalOcean API Hosting - ADR-005 Cloudflare
-Edge/Frontend - ADR-006 Approved UI Prototype Is Source of Truth -
+Authorization - ADR-004 DigitalOcean Hosting - ADR-005 Cloudflare
+Edge - ADR-006 Approved UI Prototype Is Source of Truth -
 ADR-007 Audit Logging - ADR-008 File/Media Storage - ADR-009
-Role/Permission Model - ADR-010 OpenAPI Contract Strategy
+Role/Permission Model - ADR-010 OpenAPI Contract Strategy -
+ADR-011 Next.js and Container Hosting - ADR-012 Python Runtime
 
 ## 15. Initial Backlog
 
@@ -365,6 +366,9 @@ Role/Permission Model - ADR-010 OpenAPI Contract Strategy
 -   FND-009 Cloudflare
 -   FND-010 Logging/health/error model
 -   FND-011 ADR baseline
+
+The FND-001 task file covers the bootstrap baseline of FND-002, FND-003,
+FND-006 and FND-007. Alembic stays in FND-005.
 
 ### Epic PUB --- Public Site
 
