@@ -1,8 +1,9 @@
 """Sample events for local development: python -m app.seed"""
 
+import argparse
 import os
 import uuid
-from datetime import datetime, timedelta
+from datetime import date, datetime, time, timedelta
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -61,10 +62,17 @@ def require_local(settings: Settings) -> str:
     return value
 
 
-def seed(session: Session) -> None:
-    """Safe to run again: the same events are updated, with fresh future dates."""
+def seed(session: Session, anchor: date | None = None) -> None:
+    """Safe to run again: the same events are updated, with fresh future dates.
+
+    The events fall 30, 60 and 90 days after the anchor, which is today unless a date is
+    given. Browser tests give a fixed date so the pages look the same on every run.
+    """
     categories = {c.code: c for c in session.scalars(select(EventCategory))}
-    today = datetime.now(LOCAL_ZONE).replace(minute=0, second=0, microsecond=0)
+    if anchor:
+        today = datetime.combine(anchor, time(0), LOCAL_ZONE)
+    else:
+        today = datetime.now(LOCAL_ZONE).replace(minute=0, second=0, microsecond=0)
     for days, hour, title, location, description, codes in SAMPLES:
         starts_at = (today + timedelta(days=days)).replace(hour=hour)
         session.merge(
@@ -82,9 +90,12 @@ def seed(session: Session) -> None:
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description="Load sample events into a local database")
+    parser.add_argument("--anchor", type=date.fromisoformat, metavar="YYYY-MM-DD")
+    args = parser.parse_args()
     engine = create_db_engine(require_local(Settings()))
     with Session(engine) as session, session.begin():
-        seed(session)
+        seed(session, args.anchor)
     engine.dispose()
     print(f"Loaded {len(SAMPLES)} sample events")
 

@@ -3,6 +3,9 @@ name: igbo-union-local
 services:
   web:
     build: ../../frontend
+    environment:
+      # Pages call the API over the private network, not through Nginx.
+      API_INTERNAL_URL: http://api:8000
     expose: ["3000"]
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]

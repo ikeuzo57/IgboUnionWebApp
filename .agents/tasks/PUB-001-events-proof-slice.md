@@ -1,6 +1,6 @@
 # Task PUB-001 --- Public Events Proof Slice
 
-Status: approved by the Principal Engineer; PR A in progress.
+Status: approved by the Principal Engineer; PR A merged; PR B (pages) built, awaiting owner review of screenshots.
 
 ## ROLE
 
@@ -47,12 +47,13 @@ Delivered as two pull requests into `uat`.
 -   Loading, empty and error states; layouts for phone, tablet and desktop.
 -   Server-side data fetching from FastAPI over the Compose network. Pages render per
     request, so the build does not need a running API.
--   TypeScript types generated from the OpenAPI document.
+-   TypeScript types written by hand and checked against the exported OpenAPI document
+    (openapi-typescript does not support TypeScript 6).
 -   Playwright end-to-end tests and screenshot baselines, run in CI.
 
 ## NEW DEPENDENCIES
 
-Development only: Playwright (ADR-006 evidence) and openapi-typescript (ADR-010).
+Development only: Playwright (ADR-006 evidence).
 
 ## CONSTRAINTS
 
