@@ -57,7 +57,11 @@ uv run --env-file .env alembic upgrade head
 uv run --env-file .env alembic revision --autogenerate -m "describe the change"
 ```
 
-If your `backend/.env` predates the database, copy `DATABASE_URL` from `.env.example`.
+Add this line to your `backend/.env` (local database only; never commit real credentials):
+
+```sh
+DATABASE_URL=postgresql+psycopg://igbo:igbo_local_only@localhost:5432/igbo
+```
 
 Query it with `psql` in the container, or connect pgAdmin or DBeaver using the values above:
 
