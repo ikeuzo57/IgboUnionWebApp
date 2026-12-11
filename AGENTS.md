@@ -16,7 +16,7 @@ validate, and report.
 ## CONTEXT
 
 Frontend: Next.js / React, shadcn/ui + Radix UI, Tailwind CSS. Backend: Python
-3.13, FastAPI, Pydantic v2, SQLAlchemy 2.x, Alembic. Platform: Supabase
+3.14, FastAPI, Pydantic v2, SQLAlchemy 2.x, Alembic. Platform: Supabase
 Auth, PostgreSQL, Storage, pgvector. Hosting: Cloudflare
 DNS/CDN/TLS only + one DigitalOcean Basic Droplet running Nginx and separate
 Next.js and FastAPI Docker containers (Docker Compose) + GitHub Actions + GHCR. Core flow: Next.js -\> FastAPI -\> Supabase PostgreSQL. Product

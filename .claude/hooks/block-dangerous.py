@@ -7,7 +7,7 @@ cmd=((data.get("tool_input") or {}).get("command") or "")
 s=" ".join(cmd.lower().split())
 patterns=[
  r"(^|\s)rm\s+-rf\s+/(?:\s|$)",
- r"(^|\s)git\s+push\b.*--force(?:-with-lease)?",
+ r"(^|\s)git\s+push\b[^;&|]*\s(--force(?:-with-lease)?|-[a-z]*f[a-z]*)(?=[\s=;&|]|$)",
  r"(^|\s)git\s+reset\s+--hard\b",
  r"(^|\s)supabase\s+db\s+reset\b",
  r"(^|\s)drop\s+database\b",

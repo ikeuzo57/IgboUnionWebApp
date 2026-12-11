@@ -7,7 +7,7 @@ Build the platform as small production-quality vertical slices while minimizing 
 
 ## Approved stack
 - Next.js + React + TypeScript + Tailwind CSS
-- Python 3.13 + FastAPI + Pydantic v2
+- Python 3.14 + FastAPI + Pydantic v2 (ADR-012)
 - SQLAlchemy 2.x + Alembic
 - Supabase Auth + PostgreSQL + Storage
 - Cloudflare DNS/CDN/TLS only (no Pages/Workers/OpenNext)
