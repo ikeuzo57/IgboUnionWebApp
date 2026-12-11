@@ -60,6 +60,7 @@ jobs:
         with:
           persist-credentials: false
       - run: docker compose -f infrastructure/docker/compose.local.yml up --build --detach --wait
+      - run: docker compose -f infrastructure/docker/compose.local.yml exec -T api alembic upgrade head
       - run: sh infrastructure/docker/smoke-test.sh
       - if: failure()
         run: docker compose -f infrastructure/docker/compose.local.yml logs

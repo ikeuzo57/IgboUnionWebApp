@@ -15,3 +15,5 @@ check / "Igbo Union of Saint Louis"
 check /health '"status":"ok"'
 check /api/v1/health '"status":"ok"'
 check /api/v1/health/ready '"status":"ok"'
+# Needs the database migrated: alembic upgrade head.
+check /api/v1/event-categories '"code":"cultural"'

@@ -7,6 +7,7 @@ Phase 1 --- Foundation
 ## Completed
 
 -   FND-001 repository bootstrap: merged to `uat` and `main`; both CI workflows passed
+-   FND-005 database and migration baseline: merged to `uat` and `main`; CI passed
 -   Approved Blueprint (v3.5) and proposal (v13)
 -   Approved UI prototype
 -   Frontend changed to Next.js (ADR-011); hosting changed to Docker containers behind Nginx on one DigitalOcean Droplet, Cloudflare DNS/CDN/TLS only (ADR-004/005/011 amended)
@@ -14,16 +15,15 @@ Phase 1 --- Foundation
 
 ## In Progress
 
--   FND-005 (branch `feature/fnd-005-database-baseline`): built and validated locally; awaiting commit, PR into `uat` and CI
+-   PUB-001 PR A (events data and API, branch `feature/pub-001-events`): built and validated locally; pages follow in PR B
 
 ## Next
 
-1.  FND-005: commit, open PR into `uat`, confirm both CI workflows pass.
-2.  Set branch protection on `main` and `uat` if not already done. Feature PRs go into `uat`, then `uat` -> `main`.
-3.  Create Supabase UAT project (owner approval if paid).
-4.  Infrastructure task: DigitalOcean setup/deploy/rollback scripts, GHCR, UAT deploy workflow, Nginx TLS and forwarded-header trust (needs Droplet spend approval).
-5.  Export prototype screens to `docs/ui-reference/` as visual baselines.
-6.  PUB-001: Events proof slice.
+1.  Set branch protection on `main` and `uat` if not already done. Feature PRs go into `uat`, then `uat` -> `main`.
+2.  Create Supabase UAT project (owner approval if paid).
+3.  Infrastructure task: DigitalOcean setup/deploy/rollback scripts, GHCR, UAT deploy workflow, Nginx TLS and forwarded-header trust (needs Droplet spend approval).
+4.  Export prototype screens to `docs/ui-reference/` as visual baselines.
+5.  PUB-001 PR B: events pages.
 
 ## Follow-ups
 
@@ -37,6 +37,11 @@ Phase 1 --- Foundation
     -   Confirm `app` is not in the Supabase Data API's exposed schemas.
     -   Choose the Supabase connection mode and TLS settings.
     -   No `db` service or local default credentials in the Droplet Compose file.
+    -   Rate-limit public `/api/v1/` endpoints and set a database statement timeout.
+-   Before any write endpoint or sign-in:
+    -   `image_path` must be a validated relative storage key; pages must not use it verbatim.
+    -   Set `Cache-Control`: short public caching for public data, `private, no-store` otherwise.
+    -   Decide whether to add row-level security as a second layer on `app` tables.
 
 ## Accepted Decisions
 
