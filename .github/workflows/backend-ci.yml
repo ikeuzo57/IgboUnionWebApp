@@ -15,6 +15,23 @@ jobs:
     defaults:
       run:
         working-directory: backend
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: igbo
+          POSTGRES_PASSWORD: igbo_ci_only
+          POSTGRES_DB: igbo_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U igbo -d igbo_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 12
+    env:
+      # Disposable database that lives only for this job.
+      TEST_DATABASE_URL: postgresql+psycopg://igbo:igbo_ci_only@localhost:5432/igbo_test
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -27,6 +44,13 @@ jobs:
       - run: uv run ruff check .
       - run: uv run ruff format --check .
       - run: uv run pytest
+      - name: Upgrade, check and reverse migrations on the disposable database
+        env:
+          DATABASE_URL: postgresql+psycopg://igbo:igbo_ci_only@localhost:5432/igbo_test
+        run: |
+          uv run alembic upgrade head
+          uv run alembic check
+          uv run alembic downgrade base
 
   # Builds both images and checks routing through Nginx.
   stack:

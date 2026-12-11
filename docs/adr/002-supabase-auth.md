@@ -12,6 +12,10 @@ implementation consistent with the approved Blueprint.
 Use Supabase Auth for identity, invitation, password reset,
 sessions/JWT, and privileged-role MFA expectations.
 
+Password hashing is done by Supabase Auth, which uses bcrypt. This replaces the
+Blueprint section 14 line requiring Argon2id: the application never receives,
+hashes or stores passwords.
+
 ## Consequences
 
 -   Agents must follow this decision unless a superseding ADR is
