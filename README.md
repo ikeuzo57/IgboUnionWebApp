@@ -13,6 +13,7 @@ See `CLAUDE.md`, `PROJECT_STATE.md` and `docs/adr/`.
 
 ```sh
 docker compose -f infrastructure/docker/compose.local.yml up --build --wait
+docker compose -f infrastructure/docker/compose.local.yml exec api alembic upgrade head
 sh infrastructure/docker/smoke-test.sh
 docker compose -f infrastructure/docker/compose.local.yml down
 ```
@@ -23,6 +24,8 @@ docker compose -f infrastructure/docker/compose.local.yml down
 | http://localhost:8080/health | Next.js |
 | http://localhost:8080/api/v1/health | FastAPI |
 | http://localhost:8080/api/v1/health/ready | FastAPI, 503 if the database is down |
+| http://localhost:8080/api/v1/events | FastAPI |
+| http://localhost:8080/api/v1/event-categories | FastAPI |
 | http://localhost:8080/api/v1/docs | FastAPI (not in production) |
 
 ## Develop one side
@@ -46,7 +49,8 @@ uv run --env-file .env uvicorn app.main:app --reload
 
 ## Database
 
-Local development uses PostgreSQL 17 from Compose, on `localhost:5432`
+Local development uses PostgreSQL 17 from Compose, on `127.0.0.1:5432`
+(use the address, not `localhost`, which is much slower on Windows)
 (user `igbo`, password `igbo_local_only`, database `igbo`). Tables live in the
 `app` schema. Migrations are never applied automatically.
 
@@ -60,7 +64,7 @@ uv run --env-file .env alembic revision --autogenerate -m "describe the change"
 Add this line to your `backend/.env` (local database only; never commit real credentials):
 
 ```sh
-DATABASE_URL=postgresql+psycopg://igbo:igbo_local_only@localhost:5432/igbo
+DATABASE_URL=postgresql+psycopg://igbo:igbo_local_only@127.0.0.1:5432/igbo
 ```
 
 Query it with `psql` in the container, or connect pgAdmin or DBeaver using the values above:
@@ -70,6 +74,15 @@ docker compose -f infrastructure/docker/compose.local.yml exec db psql -U igbo -
 ```
 
 `down` keeps the data. Adding `--volumes` deletes it.
+
+### Sample events
+
+With the stack running and migrated, load three published events with future dates.
+This only works against a local database, and is safe to run again:
+
+```sh
+docker compose -f infrastructure/docker/compose.local.yml exec api python -m app.seed
+```
 
 ## Checks
 
@@ -84,5 +97,5 @@ ending in `_test`, because it downgrades that database. Create it once, then run
 ```sh
 docker compose -f infrastructure/docker/compose.local.yml exec db createdb -U igbo igbo_test
 cd backend
-TEST_DATABASE_URL=postgresql+psycopg://igbo:igbo_local_only@localhost:5432/igbo_test uv run pytest
+TEST_DATABASE_URL=postgresql+psycopg://igbo:igbo_local_only@127.0.0.1:5432/igbo_test uv run pytest
 ```

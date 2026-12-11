@@ -3,13 +3,16 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, FastAPI, HTTPException
+from fastapi import APIRouter, Depends, FastAPI, HTTPException, Request
+from fastapi.responses import JSONResponse
 from sqlalchemy import text
-from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.exc import OperationalError, SQLAlchemyError
+from sqlalchemy.exc import TimeoutError as PoolTimeoutError
 from sqlalchemy.orm import Session
 
 from app.config import Settings
 from app.db import create_db_engine, get_session
+from app.modules.events.router import router as events_router
 
 API_PREFIX = "/api/v1"
 
@@ -34,6 +37,11 @@ def ready(session: Annotated[Session, Depends(get_session)]) -> dict[str, str]:
     return {"status": "ok"}
 
 
+def database_unavailable(request: Request, error: Exception) -> JSONResponse:
+    logger.warning("Database unavailable: %s", type(error).__name__)
+    return JSONResponse(status_code=503, content={"detail": "Service unavailable"})
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     yield
@@ -54,6 +62,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     url = settings.database_url
     app.state.engine = create_db_engine(url.get_secret_value()) if url else None
     app.include_router(router)
+    app.include_router(events_router, prefix=API_PREFIX)
+    app.add_exception_handler(OperationalError, database_unavailable)
+    # Raised when every pooled connection is busy.
+    app.add_exception_handler(PoolTimeoutError, database_unavailable)
     return app
 
 

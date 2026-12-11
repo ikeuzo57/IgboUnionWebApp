@@ -1,12 +1,11 @@
 import logging
-import os
-from pathlib import Path
 
 import pytest
 from alembic import command
 from alembic.config import Config
+from conftest import require_test_database
 from fastapi.testclient import TestClient
-from sqlalchemy import URL, create_engine, inspect
+from sqlalchemy import create_engine, inspect
 
 from app.config import Settings
 from app.db import parse_database_url
@@ -52,19 +51,6 @@ def test_invalid_url_error_does_not_contain_the_url(value: str) -> None:
     assert PASSWORD not in str(error.value)
 
 
-def require_test_database(value: str) -> URL:
-    """Migration tests downgrade, so they only accept a local database made for tests."""
-    url = parse_database_url(value)
-    local = url.host in {"localhost", "127.0.0.1", "::1"}
-    # A "host" query parameter would override the host checked above.
-    overridden = {"host", "hostaddr", "dbname", "service"} & set(url.query)
-    # libpq reads these from the environment and they can redirect the connection.
-    redirected = {"PGHOSTADDR", "PGSERVICE"} & set(os.environ)
-    if not local or overridden or redirected or not (url.database or "").endswith("_test"):
-        raise RuntimeError("TEST_DATABASE_URL must be a local database ending in _test")
-    return url
-
-
 @pytest.mark.parametrize(
     "value",
     [
@@ -88,27 +74,24 @@ def test_migration_test_refuses_redirecting_environment(
         require_test_database("postgresql://u:p@localhost/igbo_test")
 
 
-def test_migrations_apply_match_models_and_reverse(monkeypatch: pytest.MonkeyPatch) -> None:
-    # Deliberately not DATABASE_URL, which may point somewhere that matters.
-    value = os.environ.get("TEST_DATABASE_URL")
-    if not value:
-        pytest.skip("TEST_DATABASE_URL is not set")
-    url = require_test_database(value)
-    monkeypatch.setenv("DATABASE_URL", value)
-    config = Config(Path(__file__).parents[1] / "alembic.ini")
+def test_migrations_apply_match_models_and_reverse(
+    test_database_url: str, alembic_config: Config
+) -> None:
+    command.upgrade(alembic_config, "head")
+    command.check(alembic_config)
 
-    config.attributes["configure_logger"] = False
-
-    command.upgrade(config, "head")
-    command.check(config)
-
-    engine = create_engine(url)
-    assert inspect(engine).get_table_names(schema="app") == ["alembic_version"]
+    engine = create_engine(parse_database_url(test_database_url))
+    assert set(inspect(engine).get_table_names(schema="app")) == {
+        "alembic_version",
+        "event_categories",
+        "event_category_links",
+        "events",
+    }
     assert inspect(engine).get_table_names(schema="public") == []
     engine.dispose()
     # The context manager runs shutdown, so no connection is left open for the downgrade.
-    with client(value) as api:
+    with client(test_database_url) as api:
         assert api.get("/api/v1/health/ready").json() == {"status": "ok"}
 
-    command.downgrade(config, "base")
-    command.upgrade(config, "head")
+    command.downgrade(alembic_config, "base")
+    command.upgrade(alembic_config, "head")

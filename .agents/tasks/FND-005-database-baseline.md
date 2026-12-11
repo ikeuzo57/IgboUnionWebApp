@@ -1,6 +1,6 @@
 # FND-005 — Database and migration baseline
 
-Status: approved by the Principal Engineer, including the three decisions; implemented, CI pending.
+Status: approved by the Principal Engineer, including the three decisions; complete.
 
 ## ROLE
 Backend implementation agent (fastapi, database and testing skills).
@@ -55,11 +55,11 @@ security_requirements:
 ```
 
 ## ACCEPTANCE CRITERIA
-- [ ] `docker compose up` starts PostgreSQL, the API and the frontend through Nginx.
-- [ ] `alembic upgrade head` and `downgrade base` succeed on a local empty database.
-- [ ] `alembic check` reports no differences.
-- [ ] `/api/v1/health/ready` returns 200 with the database up and 503 with it down.
-- [ ] `/api/v1/health` returns 200 with the database down.
-- [ ] No connection string appears in logs or responses.
-- [ ] Lint and tests pass; both CI workflows pass.
-- [ ] Security review has no unresolved critical or high findings.
+- [x] `docker compose up` starts PostgreSQL, the API and the frontend through Nginx.
+- [x] `alembic upgrade head` and `downgrade base` succeed on a local empty database.
+- [x] `alembic check` reports no differences.
+- [x] `/api/v1/health/ready` returns 200 with the database up and 503 with it down.
+- [x] `/api/v1/health` returns 200 with the database down.
+- [x] No connection string appears in logs or responses.
+- [x] Lint and tests pass; both CI workflows pass.
+- [x] Security review has no unresolved critical or high findings.
