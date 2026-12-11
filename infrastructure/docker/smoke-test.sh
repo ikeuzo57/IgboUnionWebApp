@@ -14,3 +14,4 @@ check() {
 check / "Igbo Union of Saint Louis"
 check /health '"status":"ok"'
 check /api/v1/health '"status":"ok"'
+check /api/v1/health/ready '"status":"ok"'

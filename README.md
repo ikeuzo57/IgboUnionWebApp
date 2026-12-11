@@ -22,6 +22,7 @@ docker compose -f infrastructure/docker/compose.local.yml down
 | http://localhost:8080/ | Next.js |
 | http://localhost:8080/health | Next.js |
 | http://localhost:8080/api/v1/health | FastAPI |
+| http://localhost:8080/api/v1/health/ready | FastAPI, 503 if the database is down |
 | http://localhost:8080/api/v1/docs | FastAPI (not in production) |
 
 ## Develop one side
@@ -43,9 +44,45 @@ uv sync
 uv run --env-file .env uvicorn app.main:app --reload
 ```
 
+## Database
+
+Local development uses PostgreSQL 17 from Compose, on `localhost:5432`
+(user `igbo`, password `igbo_local_only`, database `igbo`). Tables live in the
+`app` schema. Migrations are never applied automatically.
+
+```sh
+docker compose -f infrastructure/docker/compose.local.yml up --wait db
+cd backend
+uv run --env-file .env alembic upgrade head
+uv run --env-file .env alembic revision --autogenerate -m "describe the change"
+```
+
+Add this line to your `backend/.env` (local database only; never commit real credentials):
+
+```sh
+DATABASE_URL=postgresql+psycopg://igbo:igbo_local_only@localhost:5432/igbo
+```
+
+Query it with `psql` in the container, or connect pgAdmin or DBeaver using the values above:
+
+```sh
+docker compose -f infrastructure/docker/compose.local.yml exec db psql -U igbo -d igbo
+```
+
+`down` keeps the data. Adding `--volumes` deletes it.
+
 ## Checks
 
 ```sh
 cd frontend && npm run lint && npm run typecheck && npm test && npm run build
 cd backend && uv run ruff check . && uv run ruff format --check . && uv run pytest
+```
+
+The migration test is skipped unless `TEST_DATABASE_URL` names a local database
+ending in `_test`, because it downgrades that database. Create it once, then run:
+
+```sh
+docker compose -f infrastructure/docker/compose.local.yml exec db createdb -U igbo igbo_test
+cd backend
+TEST_DATABASE_URL=postgresql+psycopg://igbo:igbo_local_only@localhost:5432/igbo_test uv run pytest
 ```
