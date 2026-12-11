@@ -1,40 +1,32 @@
-\# Task `<ID>`{=html} ---
-```{=html}
-<Title>
-```
+# Task `<ID>` --- <Title>
+
 ## ROLE
 
-\<Which skill/engineering role should own this task?\>
+<Which skill/engineering role should own this task?>
 
 ## TASK
 
-**User story:**\
-As a `<role>`{=html}, I want `<capability>`{=html}, so that
-`<outcome>`{=html}.
+**User story:** As a `<role>`, I want `<capability>`, so that `<outcome>`.
 
-**Goal:**\
-\<One concise outcome.\>
+**Goal:** <One concise outcome.>
 
 ## CONTEXT
 
-**Blueprint reference:**
-```{=html}
-<section>
-```
-**ADR reference:** `<ADR IDs>`{=html}\
-**UI reference:** `<prototype/page or N/A>`{=html}\
-**Dependencies:** `<tickets/services>`{=html}
+**Blueprint reference:** `<section>`
+**ADR reference:** `<ADR IDs>`
+**UI reference:** `<prototype/page or N/A>`
+**Dependencies:** `<tickets/services>`
 
 ## CONSTRAINTS
 
--   `<business/security/architecture limits>`{=html}
+-   <business/security/architecture limits>
 -   Do not modify unrelated modules.
 -   Preserve approved UI where applicable.
 
 ## UNCERTAINTY
 
--   Known decisions: \<...\>
--   Open decisions: \<...\>
+-   Known decisions: <...>
+-   Open decisions: <...>
 -   If an open decision changes business behavior, stop and request a
     decision.
 

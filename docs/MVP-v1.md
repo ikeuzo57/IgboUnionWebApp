@@ -33,7 +33,7 @@ Build a modern, responsive web application that enables the Igbo Union of Saint 
 - Next.js / React
 - Tailwind CSS
 - shadcn/ui + Radix UI
-- Python 3.13 / FastAPI
+- Python 3.14 / FastAPI
 - PostgreSQL
 - DigitalOcean (Docker, Nginx) / Cloudflare DNS-CDN-TLS
 - Supabase Auth / JWT

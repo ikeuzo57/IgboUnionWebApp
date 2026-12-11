@@ -13,15 +13,23 @@ Phase 1 --- Foundation
 
 ## In Progress
 
--   None (awaiting FND-001 start)
+-   FND-001 (branch `feature/fnd-001-bootstrap`): scaffold built and validated locally; versions and `uv` approved by the owner before scaffolding. Awaiting PR into `uat` and first GitHub CI run.
 
 ## Next
 
-1.  FND-001: scaffold `frontend/` and `backend/`, Dockerfiles, Nginx, `compose.local.yml`, `/health`, CI. Report version choices before implementing.
-2.  Create Supabase UAT project (owner approval if paid).
-3.  Infrastructure task: DigitalOcean setup/deploy/rollback scripts, GHCR, UAT deploy workflow (needs Droplet spend approval).
-4.  Export prototype screens to `docs/ui-reference/` as visual baselines.
-5.  PUB-001: Events proof slice.
+1.  FND-001: open PR into `uat`, confirm both CI workflows pass, set branch protection on `main` and `uat`.
+2.  FND-005: SQLAlchemy/Alembic baseline.
+3.  Create Supabase UAT project (owner approval if paid).
+4.  Infrastructure task: DigitalOcean setup/deploy/rollback scripts, GHCR, UAT deploy workflow, Nginx TLS and forwarded-header trust (needs Droplet spend approval).
+5.  Export prototype screens to `docs/ui-reference/` as visual baselines.
+6.  PUB-001: Events proof slice.
+
+## Follow-ups
+
+-   ESLint 9 is out of support; upgrade to 10 when the Next.js lint plugins support it.
+-   TypeScript held at 6.0 until lint tooling supports 7.
+-   Starlette's test client prefers `httpx2` over `httpx`.
+-   CI still lacks secret scan, dependency scan and OpenAPI diff (playbook section 10).
 
 ## Accepted Decisions
 
@@ -29,7 +37,8 @@ Phase 1 --- Foundation
 -   Next.js / React frontend
 -   FastAPI backend
 -   Supabase Auth/PostgreSQL/Storage
--   DigitalOcean API hosting
+-   DigitalOcean hosting (Next.js and FastAPI)
+-   Python 3.14 (ADR-012)
 -   Cloudflare DNS/CDN/TLS only
 -   UAT = `staging.<domain>` on the same Droplet as production, deployed from the `uat` branch; production deploys from `main` with manual approval
 -   Nginx + Docker Compose; images in GHCR
@@ -45,4 +54,4 @@ Phase 1 --- Foundation
 -   Approved news-source list
 -   Production domain/subdomain names
 -   Supabase JWT signing (JWKS) and MFA (aal2) enforcement in FastAPI
--   Blueprint says Argon2id password hashing and separate UI/API repos; conflicts with ADR-002 (Supabase owns passwords) and monorepo layout
+-   Blueprint says Argon2id password hashing; conflicts with ADR-002 (Supabase owns passwords)
