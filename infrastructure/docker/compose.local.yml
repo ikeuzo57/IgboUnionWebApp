@@ -30,5 +30,7 @@ services:
     depends_on:
       web:
         condition: service_healthy
+        restart: true
       api:
         condition: service_healthy
+        restart: true
