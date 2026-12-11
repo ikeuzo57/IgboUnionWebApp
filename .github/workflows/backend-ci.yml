@@ -40,10 +40,15 @@ jobs:
         with:
           version: "0.13.14"
           python-version: "3.14"
-      - run: uv sync --locked
-      - run: uv run ruff check .
-      - run: uv run ruff format --check .
-      - run: uv run pytest
+      - name: Install dependencies
+        run: uv sync --locked
+      - name: Lint
+        run: uv run ruff check .
+      - name: Check formatting
+        run: uv run ruff format --check .
+      - name: Backend tests (unit, API and migrations)
+        # -v lists every test; -ra explains anything skipped.
+        run: uv run pytest -v -ra
       - name: Upgrade, check and reverse migrations on the disposable database
         env:
           DATABASE_URL: postgresql+psycopg://igbo:igbo_ci_only@localhost:5432/igbo_test

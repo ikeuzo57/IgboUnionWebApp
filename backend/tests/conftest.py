@@ -32,6 +32,9 @@ def test_database_url(monkeypatch: pytest.MonkeyPatch) -> str:
     # Deliberately not DATABASE_URL, which may point somewhere that matters.
     value = os.environ.get("TEST_DATABASE_URL")
     if not value:
+        # GitHub Actions sets CI. A missing database there is a broken pipeline, not a skip.
+        if os.environ.get("CI"):
+            pytest.fail("TEST_DATABASE_URL is not set, so the database tests cannot run")
         pytest.skip("TEST_DATABASE_URL is not set")
     require_test_database(value)
     # Alembic reads DATABASE_URL.

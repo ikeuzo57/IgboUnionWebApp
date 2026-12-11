@@ -1,0 +1,77 @@
+import Image from "next/image";
+import Link from "next/link";
+
+import { ChevronDownIcon, SearchIcon } from "@/components/icons";
+
+type Item = { label: string; href?: string; menu?: boolean };
+
+// Pages that do not exist yet are shown but not linked. Each is switched on by the task
+// that builds it.
+const NAV: Item[] = [
+  { label: "Home", href: "/" },
+  { label: "About Us", menu: true },
+  { label: "Programs & Events", href: "/events" },
+  { label: "Gallery" },
+  { label: "Newsletters" },
+  { label: "Membership" },
+];
+
+export function SiteHeader({ current }: { current?: string }) {
+  return (
+    <header className="border-b border-gray-200 bg-white">
+      <div className="mx-auto flex max-w-7xl items-center gap-6 px-4 py-3 sm:px-6">
+        <Link href="/" className="flex shrink-0 items-center gap-2" aria-label="Igbo Union of Saint Louis, home">
+          {/* Served as is: the file is already cropped and small, so no image optimizer is needed. */}
+          <Image src="/images/branding/logo-emblem.webp" alt="" width={120} height={120} unoptimized className="h-14 w-14" />
+          <span className="leading-tight">
+            <span className="block text-sm font-extrabold tracking-wide text-brand-green">IGBO UNION</span>
+            <span className="block text-[10px] font-semibold tracking-wider text-brand-gold-dark">OF SAINT LOUIS</span>
+          </span>
+        </Link>
+
+        <nav aria-label="Main" className="hidden flex-1 lg:block">
+          <ul className="flex items-center justify-center gap-6 text-sm font-semibold">
+            {NAV.map((item) => (
+              <li key={item.label}>
+                {item.href ? (
+                  <Link
+                    href={item.href}
+                    aria-current={item.label === current ? "page" : undefined}
+                    className={`inline-block border-b-2 pb-1 ${
+                      item.label === current
+                        ? "border-brand-green text-brand-green"
+                        : "border-transparent text-ink hover:text-brand-green"
+                    }`}
+                  >
+                    {item.label}
+                  </Link>
+                ) : (
+                  <span className="inline-flex items-center gap-1 pb-1 text-ink">
+                    {item.label}
+                    {item.menu ? <ChevronDownIcon className="h-3 w-3" /> : null}
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
+        </nav>
+
+        <div className="ml-auto flex items-center gap-3">
+          <span aria-hidden="true" className="hidden text-ink sm:block">
+            <SearchIcon />
+          </span>
+          <span
+            className="hidden rounded-md border-2 border-brand-green px-5 py-1.5 text-sm font-semibold text-brand-green sm:inline-block"
+          >
+            Login
+          </span>
+          <span
+            className="rounded-md bg-brand-red px-5 py-2 text-sm font-semibold text-white"
+          >
+            Join Us
+          </span>
+        </div>
+      </div>
+    </header>
+  );
+}
