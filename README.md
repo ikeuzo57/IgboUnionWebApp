@@ -92,8 +92,8 @@ again afterwards to get dates relative to today.
 
 ### Sample events
 
-With the stack running and migrated, load three published events with future dates.
-This only works against a local database, and is safe to run again:
+With the stack running and migrated, load three published events with future dates, plus placeholder Home page counts
+(members, newsletters, programs, sponsors). This only works against a local database, and is safe to run again:
 
 ```sh
 docker compose -f infrastructure/docker/compose.local.yml exec api python -m app.seed

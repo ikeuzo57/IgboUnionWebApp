@@ -6,9 +6,9 @@ const RESOURCES = ["Member Directory", "Event Calendar", "Documents", "FAQs", "P
 
 // Wording is read from the approved prototype, whose small text is blurry; the owner
 // confirms the final copy.
-export function SiteFooter() {
+export function SiteFooter({ flush = false }: { flush?: boolean }) {
   return (
-    <footer className="mt-16 bg-brand-green-dark text-white">
+    <footer className={`${flush ? "" : "mt-16"} bg-brand-green-dark text-white`}>
       <div className="mx-auto grid max-w-7xl gap-8 px-4 py-10 sm:px-6 md:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1.6fr]">
         <div>
           <div className="flex items-center gap-3">

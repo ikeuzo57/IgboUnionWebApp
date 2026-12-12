@@ -23,6 +23,15 @@ export type EventPage = {
   offset: number;
 };
 
+// A count is null until something records it; pages leave that tile out.
+export type PublicStats = {
+  events_this_year: number;
+  members: number | null;
+  newsletters: number | null;
+  programs: number | null;
+  sponsors: number | null;
+};
+
 // Field lists are checked against the contract and the types above.
 export const CATEGORY_FIELDS = ["code", "name"] as const satisfies (keyof Category)[];
 export const EVENT_FIELDS = [
@@ -41,3 +50,10 @@ export const EVENT_PAGE_FIELDS = [
   "limit",
   "offset",
 ] as const satisfies (keyof EventPage)[];
+export const PUBLIC_STATS_FIELDS = [
+  "events_this_year",
+  "members",
+  "newsletters",
+  "programs",
+  "sponsors",
+] as const satisfies (keyof PublicStats)[];

@@ -12,6 +12,7 @@ from app.config import Settings
 from app.db import create_db_engine, parse_database_url
 from app.modules.events.models import Event, EventCategory, EventStatus
 from app.modules.events.service import LOCAL_ZONE
+from app.modules.stats.models import SiteStat, StatKey
 
 # "db" is the PostgreSQL service name in the local Compose file.
 LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1", "db"}
@@ -43,6 +44,10 @@ SAMPLES = [
         ["youth-leadership", "community-service"],
     ),
 ]
+
+
+# Placeholder Home page counts, until each module can calculate its own.
+STATS = {StatKey.MEMBERS: 300, StatKey.NEWSLETTERS: 40, StatKey.PROGRAMS: 15, StatKey.SPONSORS: 25}
 
 
 def require_local(settings: Settings) -> str:
@@ -89,6 +94,11 @@ def seed(session: Session, anchor: date | None = None) -> None:
         )
 
 
+def seed_stats(session: Session) -> None:
+    for key, value in STATS.items():
+        session.merge(SiteStat(key=key.value, value=value))
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Load sample events into a local database")
     parser.add_argument("--anchor", type=date.fromisoformat, metavar="YYYY-MM-DD")
@@ -96,8 +106,9 @@ def main() -> None:
     engine = create_db_engine(require_local(Settings()))
     with Session(engine) as session, session.begin():
         seed(session, args.anchor)
+        seed_stats(session)
     engine.dispose()
-    print(f"Loaded {len(SAMPLES)} sample events")
+    print(f"Loaded {len(SAMPLES)} sample events and {len(STATS)} placeholder counts")
 
 
 if __name__ == "__main__":

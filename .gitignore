@@ -21,3 +21,6 @@ __pycache__/
 # Playwright output
 frontend/test-results/
 frontend/playwright-report/
+
+# Office lock files
+~$*

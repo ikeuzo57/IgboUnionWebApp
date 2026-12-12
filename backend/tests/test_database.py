@@ -86,6 +86,7 @@ def test_migrations_apply_match_models_and_reverse(
         "event_categories",
         "event_category_links",
         "events",
+        "site_stats",
     }
     assert inspect(engine).get_table_names(schema="public") == []
     engine.dispose()
