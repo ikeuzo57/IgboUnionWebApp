@@ -6,6 +6,7 @@ from sqlalchemy.schema import CreateSchema
 from app.config import Settings
 from app.db import SCHEMA, Base, create_db_engine
 from app.modules.events import models as events_models  # noqa: F401 - registers the tables
+from app.modules.stats import models as stats_models  # noqa: F401 - registers the tables
 
 # Tests switch this off so Alembic does not replace pytest's log handlers.
 if context.config.config_file_name and context.config.attributes.get("configure_logger", True):

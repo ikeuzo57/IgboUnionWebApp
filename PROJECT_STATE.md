@@ -9,6 +9,7 @@ Phase 1 --- Foundation
 -   FND-001 repository bootstrap: merged to `uat` and `main`; both CI workflows passed
 -   FND-005 database and migration baseline: merged to `uat` and `main`; CI passed
 -   PUB-001 PR A, events data and API: merged to `uat` and `main`
+-   PUB-001 PR B, events pages: merged to `uat` (PR #9)
 -   Approved Blueprint (v3.5) and proposal (v13)
 -   Approved UI prototype
 -   Frontend changed to Next.js (ADR-011); hosting changed to Docker containers behind Nginx on one DigitalOcean Droplet, Cloudflare DNS/CDN/TLS only (ADR-004/005/011 amended)
@@ -16,40 +17,21 @@ Phase 1 --- Foundation
 
 ## In Progress
 
--   PUB-001 PR B (events pages, branch `feature/pub-001-pages`): built and validated locally; awaiting owner review of screenshots, then PR into `uat`
+-   PUB-002 Home page (branch `chore/backlog-and-pub-002`): built and validated locally; awaiting PR into `uat`. Adds `GET /api/v1/stats` and `app.site_stats`.
 
 ## Next
+
+0.  PUB-002 follow-ups: live counts replace each `site_stats` placeholder as members, newsletters, programs and sponsors modules land; real sponsors in PUB-008.
 
 1.  Set branch protection on `main` and `uat` if not already done. Feature PRs go into `uat`, then `uat` -> `main`.
 2.  Create Supabase UAT project (owner approval if paid).
 3.  Infrastructure task: DigitalOcean setup/deploy/rollback scripts, GHCR, UAT deploy workflow, Nginx TLS and forwarded-header trust (needs Droplet spend approval).
 4.  Export prototype screens to `docs/ui-reference/` as visual baselines.
-5.  Finish PUB-001: merge PR B, then deploy the slice to UAT in the infrastructure task.
+5.  Deploy PUB-001 to UAT in the infrastructure task.
 
 ## Follow-ups
 
--   ESLint 9 is out of support; upgrade to 10 when the Next.js lint plugins support it.
--   TypeScript held at 6.0 until lint tooling supports 7.
--   Starlette's test client prefers `httpx2` over `httpx`.
--   CI still lacks secret scan, dependency scan and OpenAPI diff (playbook section 10).
--   Required before UAT is public (infrastructure task):
-    -   Restrict or rate-limit `/api/v1/health/ready`; it is anonymous and uses a database connection.
-    -   Run migrations with a separate role; limit the API role to data access on `app`.
-    -   Confirm `app` is not in the Supabase Data API's exposed schemas.
-    -   Choose the Supabase connection mode and TLS settings.
-    -   No `db` service or local default credentials in the Droplet Compose file.
-    -   Rate-limit public `/api/v1/` endpoints and set a database statement timeout.
--   Before the pages go public:
-    -   Replace the placeholder hero and event photos with the original files; confirm the footer text.
-    -   The prototype has no phone navigation: header links are hidden below 1024 px. Design a menu for approval.
-    -   Switch on the inactive header, footer and "Host an Event" entries as their pages are built.
--   Before UAT is public: add security headers (CSP, nosniff, referrer policy, frame ancestors) in Nginx.
-    Monitor `/api/v1/health/ready` rather than the status of `/events`: the list streams a loading
-    screen first, so a failing API shows the error page with status 200.
--   Before any write endpoint or sign-in:
-    -   `image_path` must be a validated relative storage key; pages must not use it verbatim.
-    -   Set `Cache-Control`: short public caching for public data, `private, no-store` otherwise.
-    -   Decide whether to add row-level security as a second layer on `app` tables.
+Itemised in [docs/BACKLOG.md](docs/BACKLOG.md), each with the task that must finish it. None blocks feature development; the "Before UAT is public" group blocks the infrastructure task's go-live.
 
 ## Accepted Decisions
 

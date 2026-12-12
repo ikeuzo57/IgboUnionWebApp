@@ -17,3 +17,4 @@ check /api/v1/health '"status":"ok"'
 check /api/v1/health/ready '"status":"ok"'
 # Needs the database migrated: alembic upgrade head.
 check /api/v1/event-categories '"code":"cultural"'
+check /api/v1/stats '"events_this_year"'

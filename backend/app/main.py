@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 from app.config import Settings
 from app.db import create_db_engine, get_session
 from app.modules.events.router import router as events_router
+from app.modules.stats.router import router as stats_router
 
 API_PREFIX = "/api/v1"
 
@@ -63,6 +64,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.engine = create_db_engine(url.get_secret_value()) if url else None
     app.include_router(router)
     app.include_router(events_router, prefix=API_PREFIX)
+    app.include_router(stats_router, prefix=API_PREFIX)
     app.add_exception_handler(OperationalError, database_unavailable)
     # Raised when every pooled connection is busy.
     app.add_exception_handler(PoolTimeoutError, database_unavailable)
