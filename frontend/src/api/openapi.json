@@ -244,6 +244,27 @@
           }
         }
       }
+    },
+    "/api/v1/stats": {
+      "get": {
+        "tags": [
+          "stats"
+        ],
+        "summary": "Public Stats",
+        "operationId": "public_stats_api_v1_stats_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicStats"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -381,6 +402,68 @@
           "this_year"
         ],
         "title": "Period"
+      },
+      "PublicStats": {
+        "properties": {
+          "events_this_year": {
+            "type": "integer",
+            "title": "Events This Year"
+          },
+          "members": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Members"
+          },
+          "newsletters": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Newsletters"
+          },
+          "programs": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Programs"
+          },
+          "sponsors": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sponsors"
+          }
+        },
+        "type": "object",
+        "required": [
+          "events_this_year",
+          "members",
+          "newsletters",
+          "programs",
+          "sponsors"
+        ],
+        "title": "PublicStats",
+        "description": "A count is null when nothing has recorded it yet; pages leave that tile out."
       },
       "ValidationError": {
         "properties": {

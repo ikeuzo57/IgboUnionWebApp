@@ -2,42 +2,17 @@ import { cache } from "react";
 
 import type { Category, EventPage, EventSummary } from "@/api/types";
 import { PAGE_SIZE, type EventsQuery } from "@/lib/events-query";
+import { ApiError, get } from "@/services/api";
 
-// Pages run on the server and call FastAPI over the private container network.
-// The address is never sent to the browser.
-function apiUrl(): string {
-  const url = process.env.API_INTERNAL_URL;
-  if (url) return url;
-  // A missing address in a deployed container would make the web server call itself.
-  if (process.env.NODE_ENV === "production") throw new Error("API_INTERNAL_URL is not set");
-  return "http://localhost:8000";
-}
-const TIMEOUT_MS = 8000;
+export { ApiError };
+
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export class ApiError extends Error {
-  constructor(readonly status: number | null) {
-    super(status ? `API responded ${status}` : "API unreachable");
-  }
-}
-
-async function get<T>(path: string, params?: URLSearchParams): Promise<T | null> {
-  const url = `${apiUrl()}/api/v1${path}${params ? `?${params}` : ""}`;
-  let response: Response;
-  try {
-    // Public data, but never reuse an answer: a draft that was just published must appear.
-    response = await fetch(url, {
-      cache: "no-store",
-      headers: { accept: "application/json" },
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-    });
-  } catch {
-    throw new ApiError(null);
-  }
-  // 422 means the id was not a valid UUID: that is not an event either.
-  if (response.status === 404 || response.status === 422) return null;
-  if (!response.ok) throw new ApiError(response.status);
-  return (await response.json()) as T;
+// The next few events for the Home page.
+export async function listUpcomingEvents(limit: number): Promise<EventSummary[]> {
+  const page = await get<EventPage>("/events", new URLSearchParams({ when: "upcoming", limit: String(limit) }));
+  if (!page) throw new ApiError(404);
+  return page.items;
 }
 
 export async function listEvents(query: EventsQuery): Promise<EventPage> {
