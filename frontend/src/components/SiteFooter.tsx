@@ -1,15 +1,15 @@
 import Image from "next/image";
 import Link from "next/link";
 
-const QUICK_LINKS = ["Home", "About Us", "Programs & Events", "Gallery", "Newsletters", "Membership", "Contact"];
+const QUICK_LINKS = ["Home", "About Us", "Programs & Events", "Gallery", "Membership", "Contact"];
 const RESOURCES = ["Member Directory", "Event Calendar", "Documents", "FAQs", "Privacy Policy", "Terms of Service"];
 
 // Wording is read from the approved prototype, whose small text is blurry; the owner
-// confirms the final copy.
+// confirms the final copy. Newsletters (archive and subscribe form) are deferred to v2.
 export function SiteFooter({ flush = false }: { flush?: boolean }) {
   return (
     <footer className={`${flush ? "" : "mt-16"} bg-brand-green-dark text-white`}>
-      <div className="mx-auto grid max-w-7xl gap-8 px-4 py-10 sm:px-6 md:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1.6fr]">
+      <div className="mx-auto grid max-w-7xl gap-8 px-4 py-10 sm:px-6 md:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr]">
         <div>
           <div className="flex items-center gap-3">
             {/* The logo has a white background, so it sits on a white tile on the dark footer. */}
@@ -65,14 +65,6 @@ export function SiteFooter({ flush = false }: { flush?: boolean }) {
           </ul>
         </nav>
 
-        <div>
-          <h2 className="text-sm font-bold">Subscribe to Newsletter</h2>
-          {/* Shown as designed; subscriptions are built in a later task. */}
-          <div className="mt-3 flex">
-            <span className="flex-1 rounded-l-md bg-white px-3 py-2 text-sm text-gray-400">Enter your email</span>
-            <span className="rounded-r-md bg-brand-green px-4 py-2 text-sm font-semibold">Subscribe</span>
-          </div>
-        </div>
       </div>
 
       <div className="border-t border-white/15">
