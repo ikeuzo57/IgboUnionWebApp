@@ -32,6 +32,16 @@ Known follow-ups, none of which blocks feature development. Each names the task 
 - PUB-006 Membership: confirm membership categories and prices (open decision: final dues categories/rules); Join button stays inactive until MEM-002.
 - PUB-007 Contact: real address, email, phone and office hours; email notification through Brevo; an admin inbox for messages; retention period for stored messages (proposed 12 months, not enforced).
 
+## Meeting minutes and member email (future feature, needs its own task)
+
+Minutes are not newsletters. The Blueprint gives them their own `meeting_minutes` table with a visibility level (public, members, executive-only); newsletters are public by design.
+
+- Upload: an authorized officer uploads the monthly minutes PDF and chooses the visibility. Needs sign-in, roles, Supabase Storage and audit logging, so it follows the auth and Meetings tasks.
+- Reading: members open minutes in the member portal after signing in. Executive-only minutes stay hidden from other members.
+- Email: send members a notice with a link to the signed-in page, not the PDF attached. Needs an email provider (Brevo), an opt-in and opt-out decision and a send log. Sending cannot be undone, so an officer confirms each send.
+- Newsletter issues are published separately to the public archive (PUB-005 plus the admin task).
+- Decisions needed: who may upload and publish minutes; who sees each visibility level; whether members may opt out of email; retention period for minutes.
+
 ## Before any write endpoint or sign-in
 
 - `image_path` must be a validated relative storage key; pages must not use it verbatim.
