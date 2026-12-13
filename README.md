@@ -92,7 +92,8 @@ again afterwards to get dates relative to today.
 
 ### Sample events
 
-With the stack running and migrated, load three published events with future dates, plus placeholder Home page counts
+With the stack running and migrated, load three published events with future dates, five photo albums (their photo files
+do not exist locally, so pages show placeholder tiles) and placeholder Home page counts
 (members, newsletters, programs, sponsors). This only works against a local database, and is safe to run again:
 
 ```sh

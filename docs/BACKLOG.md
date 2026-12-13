@@ -12,6 +12,7 @@ Known follow-ups, none of which blocks feature development. Each names the task 
 - Security headers in Nginx (CSP, nosniff, referrer policy, frame ancestors).
 - Monitor `/api/v1/health/ready`, not the status of `/events`: the list streams a loading screen first, so a failing API shows the error page with status 200.
 - Add a secret scan, dependency scan and OpenAPI diff to CI (playbook section 10).
+- Gallery photos: create the public Storage bucket, set `MEDIA_BASE_URL` for the web container (unset locally, so pages show placeholder tiles), and allow the bucket host in the CSP `img-src`.
 
 ## Before the pages go public (owner input, pages tasks)
 
