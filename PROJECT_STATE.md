@@ -18,8 +18,8 @@ Phase 1 --- Foundation
 
 ## In Progress
 
--   PUB-003 About Us (branch `feature/pub-003-pages`): PR pending
--   PUB-004 Gallery (branch `feature/pub-004-gallery`, stacked on PUB-003): built and validated locally; adds `app.media_assets`, `app.galleries`, `app.gallery_items` (migration 0004) and `GET /api/v1/galleries`
+-   PUB-003 About Us: merged to `uat` (PR #14)
+-   PUB-004 Gallery: merged to `uat` (PR #15); adds `app.media_assets`, `app.galleries`, `app.gallery_items` (migration 0004) and `GET /api/v1/galleries`
 -   Queued: PUB-005 Newsletters, PUB-006 Membership information, PUB-007 Contact (task files approved)
 
 ## Next
