@@ -1,6 +1,6 @@
 # Task PUB-004 --- Gallery
 
-Status: draft, awaiting owner approval.
+Status: approved by the Principal Engineer; built, awaiting PR.
 
 ## ROLE
 

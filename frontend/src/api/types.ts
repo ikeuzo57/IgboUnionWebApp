@@ -23,6 +23,50 @@ export type EventPage = {
   offset: number;
 };
 
+export const GALLERY_CATEGORIES = [
+  { value: "events", label: "Events" },
+  { value: "cultural", label: "Cultural Activities" },
+  { value: "community-service", label: "Community Service" },
+  { value: "youth", label: "Youth Programs" },
+  { value: "meetings", label: "Meetings" },
+] as const;
+export type GalleryCategory = (typeof GALLERY_CATEGORIES)[number]["value"];
+
+// storage_key is a relative key; mediaUrl() turns it into a file address on the server.
+export type Photo = {
+  id: string;
+  storage_key: string;
+  alt_text: string | null;
+  caption: string | null;
+  width: number | null;
+  height: number | null;
+};
+
+export type GallerySummary = {
+  id: string;
+  title: string;
+  category: GalleryCategory;
+  published_at: string;
+  photo_count: number;
+  cover: Photo | null;
+};
+
+export type GalleryPage = {
+  items: GallerySummary[];
+  total: number;
+  limit: number;
+  offset: number;
+};
+
+export type GalleryDetail = {
+  id: string;
+  title: string;
+  category: GalleryCategory;
+  published_at: string;
+  event_id: string | null;
+  photos: Photo[];
+};
+
 // A count is null until something records it; pages leave that tile out.
 export type PublicStats = {
   events_this_year: number;
@@ -57,3 +101,33 @@ export const PUBLIC_STATS_FIELDS = [
   "programs",
   "sponsors",
 ] as const satisfies (keyof PublicStats)[];
+export const PHOTO_FIELDS = [
+  "id",
+  "storage_key",
+  "alt_text",
+  "caption",
+  "width",
+  "height",
+] as const satisfies (keyof Photo)[];
+export const GALLERY_SUMMARY_FIELDS = [
+  "id",
+  "title",
+  "category",
+  "published_at",
+  "photo_count",
+  "cover",
+] as const satisfies (keyof GallerySummary)[];
+export const GALLERY_PAGE_FIELDS = [
+  "items",
+  "total",
+  "limit",
+  "offset",
+] as const satisfies (keyof GalleryPage)[];
+export const GALLERY_DETAIL_FIELDS = [
+  "id",
+  "title",
+  "category",
+  "published_at",
+  "event_id",
+  "photos",
+] as const satisfies (keyof GalleryDetail)[];
