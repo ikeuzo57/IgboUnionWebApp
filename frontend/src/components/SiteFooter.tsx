@@ -38,6 +38,10 @@ export function SiteFooter({ flush = false }: { flush?: boolean }) {
                   <Link href="/about" className="hover:underline">
                     {label}
                   </Link>
+                ) : label === "Gallery" ? (
+                  <Link href="/gallery" className="hover:underline">
+                    {label}
+                  </Link>
                 ) : label === "Programs & Events" ? (
                   <Link href="/events" className="hover:underline">
                     {label}

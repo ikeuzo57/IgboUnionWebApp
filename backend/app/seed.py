@@ -12,6 +12,13 @@ from app.config import Settings
 from app.db import create_db_engine, parse_database_url
 from app.modules.events.models import Event, EventCategory, EventStatus
 from app.modules.events.service import LOCAL_ZONE
+from app.modules.gallery.models import (
+    Gallery,
+    GalleryCategory,
+    GalleryItem,
+    GalleryStatus,
+    MediaAsset,
+)
 from app.modules.stats.models import SiteStat, StatKey
 
 # "db" is the PostgreSQL service name in the local Compose file.
@@ -48,6 +55,17 @@ SAMPLES = [
 
 # Placeholder Home page counts, until each module can calculate its own.
 STATS = {StatKey.MEMBERS: 300, StatKey.NEWSLETTERS: 40, StatKey.PROGRAMS: 15, StatKey.SPONSORS: 25}
+
+
+# (title, category, number of photos). Photo files do not exist locally: the pages show
+# placeholder tiles for them until real files are in Storage.
+GALLERIES = [
+    ("New Yam Festival 2026", GalleryCategory.EVENTS, 6),
+    ("Cultural Night", GalleryCategory.CULTURAL, 4),
+    ("Neighborhood Clean-Up", GalleryCategory.COMMUNITY_SERVICE, 3),
+    ("Youth Excellence Awards", GalleryCategory.YOUTH, 5),
+    ("General Meeting", GalleryCategory.MEETINGS, 0),
+]
 
 
 def require_local(settings: Settings) -> str:
@@ -99,6 +117,49 @@ def seed_stats(session: Session) -> None:
         session.merge(SiteStat(key=key.value, value=value))
 
 
+def seed_galleries(session: Session) -> None:
+    """Safe to run again: the same albums and photos are updated in place."""
+    # Always in the past: albums are only public once published. (Sample events use a far
+    # future anchor for stable screenshots; albums need no such thing, as no date is shown.)
+    published = datetime.combine(date.today(), time(12), LOCAL_ZONE)
+    for index, (title, category, photos) in enumerate(GALLERIES):
+        gallery_id = uuid.uuid5(uuid.NAMESPACE_URL, f"igbo-union-sample/gallery/{title}")
+        session.merge(
+            Gallery(
+                id=gallery_id,
+                title=title,
+                category=category,
+                status=GalleryStatus.PUBLISHED,
+                # A day or more in the past (so it is already public), one day apart, so the
+                # order on the page is the order in this list.
+                published_at=published - timedelta(days=index + 1),
+            )
+        )
+        session.flush()
+        for number in range(1, photos + 1):
+            asset_id = uuid.uuid5(uuid.NAMESPACE_URL, f"igbo-union-sample/photo/{title}/{number}")
+            session.merge(
+                MediaAsset(
+                    id=asset_id,
+                    storage_key=f"sample/{category.value}/{asset_id.hex[:12]}.jpg",
+                    mime_type="image/jpeg",
+                    size_bytes=0,
+                    alt_text=f"Sample photo {number} from {title}",
+                    width=1200,
+                    height=800,
+                )
+            )
+            session.flush()
+            session.merge(
+                GalleryItem(
+                    gallery_id=gallery_id,
+                    media_asset_id=asset_id,
+                    caption=f"Sample caption {number}" if number % 2 else None,
+                    sort_order=number,
+                )
+            )
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Load sample events into a local database")
     parser.add_argument("--anchor", type=date.fromisoformat, metavar="YYYY-MM-DD")
@@ -107,8 +168,12 @@ def main() -> None:
     with Session(engine) as session, session.begin():
         seed(session, args.anchor)
         seed_stats(session)
+        seed_galleries(session)
     engine.dispose()
-    print(f"Loaded {len(SAMPLES)} sample events and {len(STATS)} placeholder counts")
+    print(
+        f"Loaded {len(SAMPLES)} sample events, {len(GALLERIES)} sample albums and "
+        f"{len(STATS)} placeholder counts"
+    )
 
 
 if __name__ == "__main__":
