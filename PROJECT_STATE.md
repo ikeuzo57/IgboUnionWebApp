@@ -10,6 +10,7 @@ Phase 1 --- Foundation
 -   FND-005 database and migration baseline: merged to `uat` and `main`; CI passed
 -   PUB-001 PR A, events data and API: merged to `uat` and `main`
 -   PUB-001 PR B, events pages: merged to `uat` (PR #9)
+-   PUB-002 Home page and `GET /api/v1/stats`: merged to `uat` and `main` (PR #11)
 -   Approved Blueprint (v3.5) and proposal (v13)
 -   Approved UI prototype
 -   Frontend changed to Next.js (ADR-011); hosting changed to Docker containers behind Nginx on one DigitalOcean Droplet, Cloudflare DNS/CDN/TLS only (ADR-004/005/011 amended)
@@ -17,11 +18,11 @@ Phase 1 --- Foundation
 
 ## In Progress
 
--   PUB-002 Home page (branch `chore/backlog-and-pub-002`): built and validated locally; awaiting PR into `uat`. Adds `GET /api/v1/stats` and `app.site_stats`.
+-   PUB-003 About Us (branch `feature/pub-003-pages`): built; remaining pages queued as PUB-004 Gallery, PUB-005 Newsletters, PUB-006 Membership information, PUB-007 Contact (task files drafted and approved)
 
 ## Next
 
-0.  PUB-002 follow-ups: live counts replace each `site_stats` placeholder as members, newsletters, programs and sponsors modules land; real sponsors in PUB-008.
+0.  Live counts replace each `site_stats` placeholder as the members, newsletters, programs and sponsors modules land; real sponsors in PUB-008.
 
 1.  Set branch protection on `main` and `uat` if not already done. Feature PRs go into `uat`, then `uat` -> `main`.
 2.  Create Supabase UAT project (owner approval if paid).

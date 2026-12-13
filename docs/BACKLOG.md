@@ -18,6 +18,18 @@ Known follow-ups, none of which blocks feature development. Each names the task 
 - Real hero and event photos (placeholders for now) and the exact footer wording.
 - Phone navigation: the prototype has none, so header links are hidden below 1024 px. Design a menu for approval.
 - Switch on the inactive header, footer and "Host an Event" entries as their pages are built.
+- About Us (PUB-003): add owner-approved text for Our Mission & Vision (the mission part), Our Values, History & Heritage, Leadership and Community Impact. Add each to `frontend/src/content/about.ts` and to the section menu in `frontend/src/app/about/page.tsx`. Leadership names need each person's consent. Also supply the About banner photo (statue and the Arch); the banner is plain green until then.
+- About Us header menu: the "About Us" chevron suggests a dropdown that does not exist. Decide whether to add one listing the About sections.
+- Banner photos for Gallery, Newsletters, Membership and Contact (the shared `PageBanner` is plain green until supplied).
+- About menu active state: the prototype highlights the current section; the page always highlights the first item and does not track scrolling. The menu icons are generic stand-ins for the prototype's.
+- Browser tests: the header navigation test is skipped on phones until the phone menu exists. Remove the skip in `frontend/e2e/about.spec.ts` when it does.
+
+## Queued pages (task files drafted; owner input needed)
+
+- PUB-004 Gallery: Supabase Storage for real photos and an upload path (admin task); the photo-consent practice for identifiable people; whether gallery categories should be editable.
+- PUB-005 Newsletters: Supabase Storage for PDFs so View and Download work; scheduled publication (deferred to the admin task); footer newsletter subscribe form (needs an email provider).
+- PUB-006 Membership: confirm membership categories and prices (open decision: final dues categories/rules); Join button stays inactive until MEM-002.
+- PUB-007 Contact: real address, email, phone and office hours; email notification through Brevo; an admin inbox for messages; retention period for stored messages (proposed 12 months, not enforced).
 
 ## Before any write endpoint or sign-in
 

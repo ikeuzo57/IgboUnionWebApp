@@ -9,11 +9,12 @@ type Item = { label: string; href?: string; menu?: boolean };
 // that builds it.
 const NAV: Item[] = [
   { label: "Home", href: "/" },
-  { label: "About Us", menu: true },
+  { label: "About Us", href: "/about", menu: true },
   { label: "Programs & Events", href: "/events" },
   { label: "Gallery" },
   { label: "Newsletters" },
   { label: "Membership" },
+  { label: "Contact" },
 ];
 
 export function SiteHeader({ current }: { current?: string }) {
@@ -44,6 +45,7 @@ export function SiteHeader({ current }: { current?: string }) {
                     }`}
                   >
                     {item.label}
+                    {item.menu ? <ChevronDownIcon className="ml-1 inline h-3 w-3" /> : null}
                   </Link>
                 ) : (
                   <span className="inline-flex items-center gap-1 pb-1 text-ink">
