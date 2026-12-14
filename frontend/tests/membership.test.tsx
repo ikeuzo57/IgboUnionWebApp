@@ -19,9 +19,15 @@ test("there is a single kind of membership: no types, age brackets or prices", (
   const { container } = render(<MembershipPage />);
 
   expect(screen.queryAllByRole("radio")).toHaveLength(0);
-  expect(container.textContent).not.toMatch(/family|student|associate|years and above|up to 4/i);
+  expect(container.textContent).not.toMatch(/family|student|associate|up to 4/i);
   expect(container.textContent).not.toMatch(/\$\s?\d/);
   expect(container.textContent).not.toMatch(/per year/i);
+});
+
+test("states the 18-and-over requirement from the prototype", () => {
+  const { container } = render(<MembershipPage />);
+
+  expect(container.textContent).toContain("18 years and above");
 });
 
 test("Join Now is inactive and the page collects nothing", () => {

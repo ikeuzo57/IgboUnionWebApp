@@ -1,5 +1,5 @@
 // Wording for /membership. The Union has a single kind of membership: every member is a
-// regular member, with no age brackets or other types (owner decision), so the prototype's
+// regular member, with no age brackets or other types (owner decision); the only age rule is the prototype's 18-and-over requirement, so the prototype's
 // Family, Student and Associate types are not used. Prices are absent: dues amounts are an
 // open decision (PROJECT_STATE) and nothing is shown until the owner confirms them.
 // "Receive newsletters and updates" is left out of the benefits while newsletters are
@@ -19,7 +19,7 @@ export const BENEFITS = [
 
 export const JOIN = {
   title: "Become a Member",
-  text: "Every member of the Igbo Union is a regular member.",
+  text: "Every member of the Igbo Union is a regular member. Open to individuals 18 years and above.",
 };
 
 export const MEMBERSHIP_QUOTE = "Together we keep our culture alive and build a brighter future.";
