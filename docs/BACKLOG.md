@@ -29,7 +29,7 @@ Known follow-ups, none of which blocks feature development. Each names the task 
 
 - PUB-004 Gallery: Supabase Storage for real photos and an upload path (admin task); the photo-consent practice for identifiable people; whether gallery categories should be editable.
 - PUB-005 Newsletters: DEFERRED to v2 (owner decision, nice to have); the header link, footer link, footer subscribe form and Home stats tile are hidden, and the `newsletters` stat stays in the API. Restore them when it is picked up. Needs: Supabase Storage for PDFs so View and Download work; scheduled publication (deferred to the admin task); footer newsletter subscribe form (needs an email provider).
-- PUB-006 Membership: confirm membership categories and prices (open decision: final dues categories/rules); Join button stays inactive until MEM-002.
+- PUB-006 Membership: built with a single membership and no prices. The owner confirmed there are no membership types or age brackets; the dues amount (and whether to show it) is still to be confirmed. The Join button stays inactive until MEM-002. The "Receive newsletters and updates" benefit is omitted while newsletters are deferred. Banner photo still to be supplied.
 - PUB-007 Contact: real address, email, phone and office hours; email notification through Brevo; an admin inbox for messages; retention period for stored messages (proposed 12 months, not enforced).
 
 ## Meeting minutes and member email (future feature, needs its own task)
@@ -42,6 +42,10 @@ Minutes are not newsletters. The Blueprint gives them their own `meeting_minutes
 - Newsletters are deferred to v2, so nothing here depends on them.
 - Decisions needed: who may upload and publish minutes; who sees each visibility level; whether members may opt out of email; retention period for minutes.
 
+## Membership application (MEM-001 and MEM-002; draft task file)
+
+Owner decisions: fields are first and last name, email, phone, date of birth and how they heard of the Union (no address); one membership type; a privacy notice for a non-profit cultural organization; the approval step states the dues amount. Age requirement: 18 or older, as in the prototype. Open: keep the full date of birth or only the 18+ result, the "how they heard" list, whether to require a constitution statement, retention for rejected applications, the privacy contact, and the dues amount. See `.agents/tasks/MEM-001-002-application.md`, which holds the draft privacy notice.
+
 ## Before any write endpoint or sign-in
 
 - `image_path` must be a validated relative storage key; pages must not use it verbatim.
@@ -50,6 +54,7 @@ Minutes are not newsletters. The Blueprint gives them their own `meeting_minutes
 
 ## Tooling (low priority)
 
+- Vitest sometimes fails every file with "failed to find the current suite"; deleting `frontend/node_modules/.vite` fixes it (a stale cache).
 - ESLint 9 is out of support; move to 10 when the Next.js lint plugins support it.
 - TypeScript is held at 6.0 until lint tooling supports 7.
 - Starlette's test client prefers `httpx2` over `httpx`.

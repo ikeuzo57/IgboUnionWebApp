@@ -20,7 +20,8 @@ Phase 1 --- Foundation
 
 -   PUB-003 About Us: merged to `uat` (PR #14)
 -   PUB-004 Gallery: merged to `uat` (PR #15); adds `app.media_assets`, `app.galleries`, `app.gallery_items` (migration 0004) and `GET /api/v1/galleries`
--   Queued: PUB-006 Membership information, PUB-007 Contact (task files approved)
+-   PUB-006 Membership information (branch `feature/pub-006-membership`): built; a single membership, no prices
+-   Queued: PUB-007 Contact (task file approved)
 -   Deferred to v2 (owner decision): PUB-005 Newsletters, with the footer subscribe form; their header, footer and stats entries are hidden
 
 ## Next
@@ -57,7 +58,7 @@ Itemised in [docs/BACKLOG.md](docs/BACKLOG.md), each with the task that must fin
 -   Membership number format
 -   Final role-to-permission matrix
 -   Member directory privacy defaults
--   Final dues categories/rules
+-   Dues amount and rules (membership has a single type, no age brackets: owner decision)
 -   Approved news-source list
 -   Production domain/subdomain names
 -   Supabase JWT signing (JWKS) and MFA (aal2) enforcement in FastAPI
