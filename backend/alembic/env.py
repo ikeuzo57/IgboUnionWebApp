@@ -5,6 +5,7 @@ from sqlalchemy.schema import CreateSchema
 
 from app.config import Settings
 from app.db import SCHEMA, Base, create_db_engine
+from app.modules.contact import models as contact_models  # noqa: F401 - registers the tables
 from app.modules.events import models as events_models  # noqa: F401 - registers the tables
 from app.modules.gallery import models as gallery_models  # noqa: F401 - registers the tables
 from app.modules.stats import models as stats_models  # noqa: F401 - registers the tables

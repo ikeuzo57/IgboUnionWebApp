@@ -131,3 +131,15 @@ export const GALLERY_DETAIL_FIELDS = [
   "event_id",
   "photos",
 ] as const satisfies (keyof GalleryDetail)[];
+
+// What the Contact form sends. `hp_check` is a hidden trap field that people never fill in (not named like a real field, so autofill leaves it alone).
+export type ContactInput = {
+  name: string;
+  email: string;
+  subject: string;
+  message: string;
+  hp_check: string;
+};
+export const CONTACT_FIELDS = ["name", "email", "subject", "message", "hp_check"] as const satisfies (keyof ContactInput)[];
+// Checked against the contract so the form refuses what the API would refuse.
+export const CONTACT_LIMITS = { name: 100, email: 254, subject: 150, message: 5000 } as const;

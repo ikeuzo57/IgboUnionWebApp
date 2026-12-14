@@ -13,7 +13,7 @@ const NAV: Item[] = [
   { label: "Programs & Events", href: "/events" },
   { label: "Gallery", href: "/gallery" },
   { label: "Membership", href: "/membership" },
-  { label: "Contact" },
+  { label: "Contact", href: "/contact" },
 ];
 
 export function SiteHeader({ current }: { current?: string }) {

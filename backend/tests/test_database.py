@@ -83,6 +83,7 @@ def test_migrations_apply_match_models_and_reverse(
     engine = create_engine(parse_database_url(test_database_url))
     assert set(inspect(engine).get_table_names(schema="app")) == {
         "alembic_version",
+        "contact_messages",
         "event_categories",
         "event_category_links",
         "events",

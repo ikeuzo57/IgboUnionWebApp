@@ -30,7 +30,7 @@ Known follow-ups, none of which blocks feature development. Each names the task 
 - PUB-004 Gallery: Supabase Storage for real photos and an upload path (admin task); the photo-consent practice for identifiable people; whether gallery categories should be editable.
 - PUB-005 Newsletters: DEFERRED to v2 (owner decision, nice to have); the header link, footer link, footer subscribe form and Home stats tile are hidden, and the `newsletters` stat stays in the API. Restore them when it is picked up. Needs: Supabase Storage for PDFs so View and Download work; scheduled publication (deferred to the admin task); footer newsletter subscribe form (needs an email provider).
 - PUB-006 Membership: built with a single membership and no prices. The owner confirmed there are no membership types or age brackets; the dues amount (and whether to show it) is still to be confirmed. The Join button stays inactive until MEM-002. The "Receive newsletters and updates" benefit is omitted while newsletters are deferred. Banner photo still to be supplied.
-- PUB-007 Contact: real address, email, phone and office hours; email notification through Brevo; an admin inbox for messages; retention period for stored messages (proposed 12 months, not enforced).
+- PUB-007 Contact: built with the form only. The owner still supplies the real address, email, phone and office hours (set them in `frontend/src/content/contact.ts`; the details column and a static map then get added). Still needed: email notification through Brevo (until then nobody is told a message arrived; messages sit in `app.contact_messages`), an admin inbox, and a retention period for stored messages (proposed 12 months, not enforced).
 
 ## Meeting minutes and member email (future feature, needs its own task)
 
@@ -46,6 +46,15 @@ Minutes are not newsletters. The Blueprint gives them their own `meeting_minutes
 
 Owner decisions: fields are first and last name, email, phone, date of birth and how they heard of the Union (no address); one membership type; a privacy notice for a non-profit cultural organization; the approval step states the dues amount. Age requirement: 18 or older, as in the prototype. Open: keep the full date of birth or only the 18+ result, the "how they heard" list, whether to require a constitution statement, retention for rejected applications, the privacy contact, and the dues amount. See `.agents/tasks/MEM-001-002-application.md`, which holds the draft privacy notice.
 
+## Contact form: security review follow-ups (PUB-007)
+
+Fixed before merge: the trap field is no longer named like a real field (autofill), an over-long email after lower-casing now returns 422, simultaneous requests cannot overrun the limits (advisory lock), and the body limit counts bytes (40 kB). Open:
+
+- **Before UAT is public (medium):** anyone can fill the overall hourly cap (100) with random email addresses and make every real visitor see "try again later". Add an Nginx `limit_req` for `/api/v1/contact` and `client_max_body_size 40k` for that location. Behind Cloudflare, Nginx must use `set_real_ip_from` (Cloudflare ranges) and `real_ip_header CF-Connecting-IP`, or one address limits everyone.
+- Someone can use a victim's email address to make that person's messages be dropped for an hour (3 per hour per address), and a dropped request is slightly faster than a stored one. Accepted for now. When email arrives, consider keeping over-limit messages with a "throttled" status.
+- When the email notification and admin inbox tasks land: build mail with the standard `email` package default policy (it rejects line breaks in headers) and use the address only as a header value; broaden the character check to Unicode control, line and paragraph separators and bidirectional overrides; show messages only as plain text in React; guard any CSV export against formula injection.
+- Consider an explicit `REVOKE ALL` on the `app` tables from the Supabase `anon` and `authenticated` roles, as a second layer beside not exposing the schema. It applies to every table, so do it once when the Supabase project exists.
+
 ## Before any write endpoint or sign-in
 
 - `image_path` must be a validated relative storage key; pages must not use it verbatim.
@@ -54,7 +63,9 @@ Owner decisions: fields are first and last name, email, phone, date of birth and
 
 ## Tooling (low priority)
 
-- Vitest sometimes fails every file with "failed to find the current suite"; deleting `frontend/node_modules/.vite` fixes it (a stale cache).
+- Add `client_max_body_size` and a request-rate limit for `/api/v1/contact` in Nginx (second layer behind the app's own limits); do it in the infrastructure task.
+- The Contact endpoint refuses bodies without a Content-Length header (chunked uploads); check that Nginx forwards the header, which it does by default.
+- Vitest sometimes fails every file with "failed to find the current suite" on the first run after files change; running it again passes. Cause not found yet.
 - ESLint 9 is out of support; move to 10 when the Next.js lint plugins support it.
 - TypeScript is held at 6.0 until lint tooling supports 7.
 - Starlette's test client prefers `httpx2` over `httpx`.

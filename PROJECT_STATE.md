@@ -21,7 +21,7 @@ Phase 1 --- Foundation
 -   PUB-003 About Us: merged to `uat` (PR #14)
 -   PUB-004 Gallery: merged to `uat` (PR #15); adds `app.media_assets`, `app.galleries`, `app.gallery_items` (migration 0004) and `GET /api/v1/galleries`
 -   PUB-006 Membership information (branch `feature/pub-006-membership`): built; a single membership, no prices
--   Queued: PUB-007 Contact (task file approved)
+-   PUB-007 Contact (branch `feature/pub-007-contact`, stacked on PUB-006): built; adds `app.contact_messages` (migration 0005) and `POST /api/v1/contact` (honeypot, per-email and overall hourly limits, 16 kB body limit, no IP stored)
 -   Deferred to v2 (owner decision): PUB-005 Newsletters, with the footer subscribe form; their header, footer and stats entries are hidden
 
 ## Next

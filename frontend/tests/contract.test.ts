@@ -4,6 +4,8 @@ import { expect, test } from "vitest";
 
 import {
   CATEGORY_FIELDS,
+  CONTACT_FIELDS,
+  CONTACT_LIMITS,
   EVENT_FIELDS,
   EVENT_PAGE_FIELDS,
   GALLERY_CATEGORIES,
@@ -26,16 +28,24 @@ test.each([
   ["GallerySummary", GALLERY_SUMMARY_FIELDS],
   ["GalleryPage", GALLERY_PAGE_FIELDS],
   ["GalleryDetail", GALLERY_DETAIL_FIELDS],
+  ["ContactIn", CONTACT_FIELDS],
 ])("%s matches the frontend types", (schema, fields) => {
   expect([...fields].sort()).toEqual(properties(schema).sort());
 });
 
 test("the endpoints the frontend calls exist", () => {
   expect(Object.keys(contract.paths)).toEqual(
-    expect.arrayContaining(["/api/v1/events", "/api/v1/events/{event_id}", "/api/v1/event-categories", "/api/v1/stats", "/api/v1/galleries", "/api/v1/galleries/{gallery_id}"]),
+    expect.arrayContaining(["/api/v1/events", "/api/v1/events/{event_id}", "/api/v1/event-categories", "/api/v1/stats", "/api/v1/galleries", "/api/v1/galleries/{gallery_id}", "/api/v1/contact"]),
   );
 });
 
 test("gallery categories match the API", () => {
   expect(GALLERY_CATEGORIES.map((c) => c.value).sort()).toEqual([...contract.components.schemas.GalleryCategory.enum].sort());
+});
+
+test("contact limits match the API", () => {
+  const fields = contract.components.schemas.ContactIn.properties;
+  for (const [name, max] of Object.entries(CONTACT_LIMITS)) {
+    expect(fields[name].maxLength).toBe(max);
+  }
 });
