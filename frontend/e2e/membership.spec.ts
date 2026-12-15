@@ -19,7 +19,7 @@ test("Membership shows the benefits and one kind of membership, without prices",
   await expect(page.getByRole("heading", { name: "Become a Member" })).toBeVisible();
   await expect(page.getByRole("radio")).toHaveCount(0);
   await expect(page.getByText(/\$\d/)).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Join Now" })).toBeDisabled();
+  await expect(page.getByRole("link", { name: "Join Now" })).toHaveAttribute("href", "/join");
 });
 
 test("the page does not scroll sideways on any screen", async ({ page }) => {

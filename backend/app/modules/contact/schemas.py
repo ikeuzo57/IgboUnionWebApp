@@ -1,20 +1,11 @@
-import re
-from typing import Annotated
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
-
-# Not a full RFC check: it rejects the obvious mistakes without adding a dependency. The
-# address is only stored; nothing is sent to it.
-EMAIL_SHAPE = re.compile(r"^[^@\s<>]+@[^@\s<>]+\.[^@\s<>]+$")
-# Control characters (other than a newline or tab in the message) have no place in a form.
-CONTROL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
+from app.validation import CONTROL, EMAIL_MAX, EMAIL_SHAPE
+from app.validation import TrimmedText as Text
 
 NAME_MAX = 100
-EMAIL_MAX = 254
 SUBJECT_MAX = 150
 MESSAGE_MAX = 5000
-
-Text = Annotated[str, StringConstraints(strip_whitespace=True)]
 
 
 class ContactIn(BaseModel):

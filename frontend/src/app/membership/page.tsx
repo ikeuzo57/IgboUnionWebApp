@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
 import { PageBanner } from "@/components/PageBanner";
 import { BENEFITS, JOIN, MEMBERSHIP_QUOTE, MEMBERSHIP_STRAPLINE } from "@/content/membership";
@@ -8,8 +9,7 @@ export const metadata: Metadata = {
   description: "The benefits and types of membership in the Igbo Union of Saint Louis.",
 };
 
-// This page collects no applications or payments. The Join button stays inactive until the
-// application flow (MEM-002) exists.
+// This page collects nothing itself: Join Now opens the application form at /join.
 export default function MembershipPage() {
   return (
     <main>
@@ -38,13 +38,12 @@ export default function MembershipPage() {
             {JOIN.title}
           </h2>
           <p className="mt-6 text-muted">{JOIN.text}</p>
-          <button
-            type="button"
-            disabled
-            className="mt-6 w-full rounded-lg bg-brand-green px-6 py-3 font-semibold text-white opacity-60"
+          <Link
+            href="/join"
+            className="mt-6 block w-full rounded-lg bg-brand-green px-6 py-3 text-center font-semibold text-white hover:bg-brand-green-dark"
           >
             Join Now
-          </button>
+          </Link>
         </section>
       </div>
     </main>

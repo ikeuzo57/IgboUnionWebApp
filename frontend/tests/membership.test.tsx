@@ -30,11 +30,10 @@ test("states the 18-and-over requirement from the prototype", () => {
   expect(container.textContent).toContain("18 years and above");
 });
 
-test("Join Now is inactive and the page collects nothing", () => {
+test("Join Now opens the application form and the page collects nothing itself", () => {
   const { container } = render(<MembershipPage />);
 
-  const join = screen.getByRole("button", { name: "Join Now" }) as HTMLButtonElement;
-  expect(join.disabled).toBe(true);
+  expect(screen.getByRole("link", { name: "Join Now" }).getAttribute("href")).toBe("/join");
   expect(container.querySelectorAll("input")).toHaveLength(0);
 });
 

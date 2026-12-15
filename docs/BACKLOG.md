@@ -29,8 +29,37 @@ Known follow-ups, none of which blocks feature development. Each names the task 
 
 - PUB-004 Gallery: Supabase Storage for real photos and an upload path (admin task); the photo-consent practice for identifiable people; whether gallery categories should be editable.
 - PUB-005 Newsletters: DEFERRED to v2 (owner decision, nice to have); the header link, footer link, footer subscribe form and Home stats tile are hidden, and the `newsletters` stat stays in the API. Restore them when it is picked up. Needs: Supabase Storage for PDFs so View and Download work; scheduled publication (deferred to the admin task); footer newsletter subscribe form (needs an email provider).
-- PUB-006 Membership: built with a single membership and no prices. The owner confirmed there are no membership types or age brackets; the dues amount (and whether to show it) is still to be confirmed. The Join button stays inactive until MEM-002. The "Receive newsletters and updates" benefit is omitted while newsletters are deferred. Banner photo still to be supplied.
+- PUB-006 Membership: built with a single membership and no prices. The owner confirmed there are no membership types or age brackets; the dues amount (and whether to show it) is still to be confirmed. Join Now now opens the application form at `/join` (MEM-001/002). The "Receive newsletters and updates" benefit is omitted while newsletters are deferred. Banner photo still to be supplied.
 - PUB-007 Contact: built with the form only. The owner still supplies the real address, email, phone and office hours (set them in `frontend/src/content/contact.ts`; the details column and a static map then get added). Still needed: email notification through Brevo (until then nobody is told a message arrived; messages sit in `app.contact_messages`), an admin inbox, and a retention period for stored messages (proposed 12 months, not enforced).
+
+## Membership application (MEM-001/002, built; review and approval follow)
+
+Decisions taken while building, to confirm with the owner:
+
+- Date of birth: the full date is stored, so an officer can re-check the 18-and-over rule. Alternative: store only that the applicant is 18 or older.
+- "How they heard": a fixed list (friend or member, event, social media, church or community group, somewhere else) plus an optional note for the last. Wording of the options is a proposal.
+- No constitution or participation statement is collected.
+- Privacy notice: the draft in `frontend/src/content/join.ts`. The executive committee or counsel must confirm it before launch. It points to the Contact page for privacy questions; replace that with an official privacy email once the Union has one.
+- Retention: rejected and withdrawn applications are kept; proposed limit 12 months, not enforced until an admin task exists.
+- Age is checked against the server's UTC date, so a birthday can be off by a few hours at the boundary.
+
+Still to build or decide:
+
+- Applicants are not emailed anything (no provider yet): the form only shows an on-screen confirmation. The Brevo task should send a receipt and, later, the approval and invitation.
+- Review queue, approve, reject and request-more-information (MEM-003 to MEM-005), the Supabase invitation (MEM-006) and activation (MEM-007). They need the Supabase UAT project, roles and the audit log.
+- The approval step mentions the dues amount; the amount and who sets it are undecided.
+- Before UAT is public: the Nginx rate and body limits and real client address handling apply to `POST /api/v1/new_membership` as well (see "Before UAT is public").
+- When an officer can read applications, every read and decision needs an audit entry, and date of birth should be shown only where review needs it.
+
+Security review findings kept for later (no critical or high findings; the privacy-notice version, hidden-character and Unicode-email findings were fixed):
+
+- **Emails are not verified (medium, decide before launch).** Anyone can apply first with another person's address and made-up details. That open application blocks the real person, whose own submission is silently dropped while they are told "received". Options: verify the address before an application counts as open (the Supabase invitation can act as that check), show possible duplicates on the review screen, give officers a way to handle "I applied but heard nothing", and make clear to officers that applications are unverified and that rejecting one frees the address.
+- **Privacy notice wording:** the server records a version (`PRIVACY_NOTICE_VERSION` in `backend/app/modules/applications/service.py`) with each acceptance. Change it whenever `frontend/src/content/join.ts` changes the notice.
+- **Waiting on the shared lock (low):** each application and Contact request waits on one database lock while holding a connection, so a burst could briefly use up the pool. Use `pg_try_advisory_xact_lock` or a short `lock_timeout`, together with the Nginx limits.
+- **The per-address limit rarely applies (low):** the one-open-application rule already limits an address, so the 3-per-hour rule only matters after a rejection. Harmless; keep or drop.
+- **Downgrading migration 0006 deletes every application (low):** guard it in the deploy runbook; never run it against production.
+- **CSV exports:** when applications can be exported, escape cells that begin with `=`, `+`, `-` or `@`.
+- The Supabase Data API exposure check for the `app` schema matters more now that the schema holds dates of birth.
 
 ## Meeting minutes and member email (future feature, needs its own task)
 
@@ -94,7 +123,7 @@ Fixed before merge: the trap field is no longer named like a real field (autofil
 
 - Add `client_max_body_size` and a request-rate limit for `/api/v1/contact` in Nginx (second layer behind the app's own limits); do it in the infrastructure task.
 - The Contact endpoint refuses bodies without a Content-Length header (chunked uploads); check that Nginx forwards the header, which it does by default.
-- Vitest sometimes fails every file with "failed to find the current suite" on the first run after files change; running it again passes. Cause not found yet.
+- Vitest fails every file with "failed to find the current suite" when it is started from a path with a lower-case drive letter (`c:\...`): it loads twice. Start it from `C:\...` (in Git Bash: `cd "C:/Development/IgboUnionWebApp2/frontend"`). The editor terminal can start in the lower-case form.
 - ESLint 9 is out of support; move to 10 when the Next.js lint plugins support it.
 - TypeScript is held at 6.0 until lint tooling supports 7.
 - Starlette's test client prefers `httpx2` over `httpx`.

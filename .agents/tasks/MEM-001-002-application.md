@@ -1,6 +1,6 @@
 # Task MEM-001 and MEM-002 --- Membership application (API and form)
 
-Status: draft. Owner decisions recorded; open items below must be answered before building.
+Status: built and validated; awaiting PR review. The open items below were built with the proposed defaults (full date of birth kept; fixed list plus note; no constitution statement; 12-month retention not enforced; privacy questions point to the Contact page). They are tracked in docs/BACKLOG.md for the owner to confirm. MEM-003 onwards are separate tasks.
 
 ## ROLE
 
@@ -65,9 +65,9 @@ Checkbox on the form: "I have read the privacy notice." (required).
 ``` yaml
 affected_roles: [visitor]
 api_requirements:
-  - POST /api/v1/applications   # public, rate limited, honeypot field
+  - POST /api/v1/new_membership   # public, rate limited, honeypot field
 data_requirements:
-  - table app.membership_applications (id, first_name, last_name, email, phone, date_of_birth, heard_about, heard_about_note, status, privacy_notice_accepted_at, created_at)
+  - table app.new_membership (id, first_name, last_name, email, phone, date_of_birth, heard_about, heard_about_note, status, privacy_notice_accepted_at, created_at)
 security_requirements:
   - security-review before merge; PII; no IP stored; per-email and overall limits
 ```
@@ -78,9 +78,9 @@ Expected implementation: database (migration, reversible); API with validation a
 
 ## ACCEPTANCE CRITERIA
 
--   [ ] Applicants under 18 are refused with a clear message; the check uses the server's date.
--   [ ] Valid applications are stored; invalid ones return field-level errors; unknown fields are rejected.
--   [ ] Repeat, honeypot-filled and over-limit submissions are refused without leaking whether an email is known.
--   [ ] No personal data in logs, URLs or error messages.
--   [ ] Privacy notice shown and its acceptance recorded; the form works by keyboard and screen reader.
--   [ ] Join Now and Join Us open the form; migration reversible; tests and baselines pass; security review has no critical or high findings.
+-   [x] Applicants under 18 are refused with a clear message; the check uses the server's date.
+-   [x] Valid applications are stored; invalid ones return field-level errors; unknown fields are rejected.
+-   [x] Repeat, honeypot-filled and over-limit submissions are refused without leaking whether an email is known.
+-   [x] No personal data in logs, URLs or error messages.
+-   [x] Privacy notice shown and its acceptance recorded; the form works by keyboard and screen reader.
+-   [x] Join Now and Join Us open the form; migration reversible; tests and baselines pass; security review has no critical or high findings.

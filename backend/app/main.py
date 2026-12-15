@@ -3,7 +3,8 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, FastAPI, HTTPException, Request
+from fastapi import APIRouter, Depends, FastAPI, HTTPException, Request, status
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
 from sqlalchemy.exc import OperationalError, SQLAlchemyError
@@ -15,6 +16,7 @@ from app.db import create_db_engine, get_session
 from app.modules.contact.router import router as contact_router
 from app.modules.events.router import router as events_router
 from app.modules.gallery.router import router as gallery_router
+from app.modules.new_membership.router import router as new_membership_router
 from app.modules.stats.router import router as stats_router
 
 API_PREFIX = "/api/v1"
@@ -52,6 +54,21 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         app.state.engine.dispose()
 
 
+async def invalid_request(_request: Request, error: RequestValidationError) -> JSONResponse:
+    """The default 422 body, minus the `input` and `ctx` FastAPI adds.
+
+    Those echo back what the visitor sent, such as a date of birth or a message. Where the
+    problem is and why is all the form needs.
+    """
+    problems = [
+        {"type": item["type"], "loc": list(item["loc"]), "msg": item["msg"]}
+        for item in error.errors()
+    ]
+    return JSONResponse(
+        status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, content={"detail": problems}
+    )
+
+
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or Settings()
     docs_enabled = settings.app_env != "production"
@@ -69,6 +86,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(stats_router, prefix=API_PREFIX)
     app.include_router(gallery_router, prefix=API_PREFIX)
     app.include_router(contact_router, prefix=API_PREFIX)
+    app.include_router(new_membership_router, prefix=API_PREFIX)
+    app.add_exception_handler(RequestValidationError, invalid_request)
     app.add_exception_handler(OperationalError, database_unavailable)
     # Raised when every pooled connection is busy.
     app.add_exception_handler(PoolTimeoutError, database_unavailable)

@@ -66,11 +66,12 @@ export function SiteHeader({ current }: { current?: string }) {
           >
             Login
           </span>
-          <span
-            className="rounded-md bg-brand-red px-5 py-2 text-sm font-semibold text-white"
+          <Link
+            href="/join"
+            className="rounded-md bg-brand-red px-5 py-2 text-sm font-semibold text-white hover:opacity-90"
           >
             Join Us
-          </span>
+          </Link>
         </div>
       </div>
     </header>
