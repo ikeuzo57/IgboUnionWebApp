@@ -29,7 +29,7 @@ Phase 1 --- Foundation
 0.  Live counts replace each `site_stats` placeholder as the members, newsletters, programs and sponsors modules land; real sponsors in PUB-008.
 
 1.  Set branch protection on `main` and `uat` if not already done. Feature PRs go into `uat`, then `uat` -> `main`.
-2.  Create Supabase UAT project (owner approval if paid).
+2.  Create Supabase UAT project (FND-004; task file drafted in `.agents/tasks/FND-004-supabase-uat.md`, owner approval and decisions needed).
 3.  Infrastructure task: DigitalOcean setup/deploy/rollback scripts, GHCR, UAT deploy workflow, Nginx TLS and forwarded-header trust (needs Droplet spend approval).
 4.  Export prototype screens to `docs/ui-reference/` as visual baselines.
 5.  Deploy PUB-001 to UAT in the infrastructure task.
