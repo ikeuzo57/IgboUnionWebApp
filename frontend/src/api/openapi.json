@@ -384,6 +384,100 @@
           }
         }
       }
+    },
+    "/api/v1/contact": {
+      "post": {
+        "tags": [
+          "contact"
+        ],
+        "summary": "Send Message",
+        "operationId": "send_message_api_v1_contact_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContactIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContactReceipt"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Message too large"
+          },
+          "429": {
+            "description": "Too many messages"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/new_membership": {
+      "post": {
+        "tags": [
+          "new_membership"
+        ],
+        "summary": "Apply",
+        "operationId": "apply_api_v1_new_membership_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewMembershipIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NewMembershipReceipt"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Request too large"
+          },
+          "429": {
+            "description": "Too many requests"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -405,6 +499,61 @@
           "name"
         ],
         "title": "CategoryOut"
+      },
+      "ContactIn": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "email": {
+            "type": "string",
+            "maxLength": 254,
+            "minLength": 3,
+            "title": "Email"
+          },
+          "subject": {
+            "type": "string",
+            "maxLength": 150,
+            "minLength": 1,
+            "title": "Subject"
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 5000,
+            "minLength": 1,
+            "title": "Message"
+          },
+          "hp_check": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Hp Check",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "email",
+          "subject",
+          "message"
+        ],
+        "title": "ContactIn",
+        "description": "What the visitor may send. Unknown fields are refused."
+      },
+      "ContactReceipt": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "default": "received"
+          }
+        },
+        "type": "object",
+        "title": "ContactReceipt"
       },
       "EventOut": {
         "properties": {
@@ -648,6 +797,90 @@
         },
         "type": "object",
         "title": "HTTPValidationError"
+      },
+      "NewMembershipIn": {
+        "properties": {
+          "first_name": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "First Name"
+          },
+          "last_name": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Last Name"
+          },
+          "email": {
+            "type": "string",
+            "maxLength": 254,
+            "minLength": 3,
+            "title": "Email"
+          },
+          "phone": {
+            "type": "string",
+            "maxLength": 25,
+            "minLength": 7,
+            "title": "Phone"
+          },
+          "date_of_birth": {
+            "type": "string",
+            "format": "date",
+            "title": "Date Of Birth"
+          },
+          "heard_about": {
+            "type": "string",
+            "enum": [
+              "member",
+              "event",
+              "social_media",
+              "community_group",
+              "other"
+            ],
+            "title": "Heard About"
+          },
+          "heard_about_note": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Heard About Note",
+            "default": ""
+          },
+          "privacy_notice_accepted": {
+            "type": "boolean",
+            "title": "Privacy Notice Accepted"
+          },
+          "hp_check": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Hp Check",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "first_name",
+          "last_name",
+          "email",
+          "phone",
+          "date_of_birth",
+          "heard_about",
+          "privacy_notice_accepted"
+        ],
+        "title": "NewMembershipIn",
+        "description": "What an applicant may send. Unknown fields are refused."
+      },
+      "NewMembershipReceipt": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "default": "received"
+          }
+        },
+        "type": "object",
+        "title": "NewMembershipReceipt"
       },
       "Period": {
         "type": "string",

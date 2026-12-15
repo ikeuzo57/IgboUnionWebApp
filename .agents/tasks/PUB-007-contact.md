@@ -1,6 +1,6 @@
 # Task PUB-007 --- Contact page and message form
 
-Status: draft, awaiting owner approval.
+Status: built; waiting on the security review and CI. The page shows no contact details and no map until the owner supplies the real values (set them in `frontend/src/content/contact.ts`).
 
 ## ROLE
 
