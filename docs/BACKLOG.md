@@ -42,6 +42,39 @@ Minutes are not newsletters. The Blueprint gives them their own `meeting_minutes
 - Newsletter issues are published separately to the public archive (PUB-005 plus the admin task).
 - Decisions needed: who may upload and publish minutes; who sees each visibility level; whether members may opt out of email; retention period for minutes.
 
+## Logging, audit and monitoring (needs its own tasks)
+
+Today the app logs only a few fixed-text events: the database being unavailable, and the
+Contact form's refusals (trap field, per-address limit, overall cap). Nothing a visitor
+typed is ever logged, and a test checks this. Accepted messages, oversized requests and
+requests in general are not logged, and there is no audit trail yet.
+
+1. **Application logs** (small task, before UAT is public):
+   - Structured JSON logs with a request ID on every request, plus method, path, status
+     and duration.
+   - Never log names, emails, phone numbers, dates of birth, message text, tokens or
+     passwords.
+   - Keep logs on the Droplet with Docker log rotation, and set the retention period.
+2. **Security events:**
+   - Log trap-field hits, limit hits and oversized requests.
+   - After sign-in exists, also log failed logins and permission denials.
+   - Per-visitor counts need the real client address, which depends on the Nginx and
+     Cloudflare real-IP setup in the infrastructure task.
+3. **Audit log** (with the first admin task; required by the project rules for sensitive
+   mutations):
+   - An append-only table in the database, separate from application logs.
+   - Records who did what to which record, and when. It stores record IDs, never personal
+     details.
+   - Covers application approve and reject, reading and archiving Contact messages, role
+     changes and dues edits.
+4. **Monitoring:**
+   - Uptime check on `/api/v1/health/ready`.
+   - Alerts on spikes of 429 and 5xx responses.
+   - Decide who is notified and how.
+
+Open decisions: log retention period, who can read the audit log, and whether the
+Contact inbox needs a "read by" record.
+
 ## Before any write endpoint or sign-in
 
 - `image_path` must be a validated relative storage key; pages must not use it verbatim.
