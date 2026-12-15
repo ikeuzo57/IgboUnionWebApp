@@ -1,6 +1,6 @@
 # Task PUB-006 --- Membership information page
 
-Status: draft, awaiting owner approval.
+Status: approved and built. Owner decisions: no prices for now; the Union has a single membership (every member is a regular member, no age brackets), so the prototype's Family, Student and Associate types are not used.
 
 ## ROLE
 
