@@ -4,7 +4,8 @@ Known follow-ups, none of which blocks feature development. Each names the task 
 
 ## Before UAT is public (infrastructure task, FND-008)
 
-- Rate-limit public `/api/v1/` endpoints, restrict `/api/v1/health/ready`, and set a database statement timeout.
+- Restrict `/api/v1/health/ready` and set a database statement timeout. (Request rate and body limits are done in `infrastructure/nginx/default.conf`: 6 a minute per address for the two forms, 20 a second for the rest of `/api/v1/`, 40 kB bodies. Still needed here: Cloudflare real-IP handling, below.)
+- **Real client address (required before going public):** Nginx counts limits per address. Behind Cloudflare it sees Cloudflare's address, so one address would limit every visitor. Add `set_real_ip_from` for Cloudflare's published ranges and `real_ip_header CF-Connecting-IP`, and only accept traffic from Cloudflare.
 - Run migrations with a separate database role; limit the API role to data access on `app`.
 - Confirm `app` is not in the Supabase Data API's exposed schemas.
 - Choose the Supabase connection mode and TLS settings.
@@ -48,12 +49,12 @@ Still to build or decide:
 - Applicants are not emailed anything (no provider yet): the form only shows an on-screen confirmation. The Brevo task should send a receipt and, later, the approval and invitation.
 - Review queue, approve, reject and request-more-information (MEM-003 to MEM-005), the Supabase invitation (MEM-006) and activation (MEM-007). They need the Supabase UAT project, roles and the audit log.
 - The approval step mentions the dues amount; the amount and who sets it are undecided.
-- Before UAT is public: the Nginx rate and body limits and real client address handling apply to `POST /api/v1/new_membership` as well (see "Before UAT is public").
+- The Nginx rate and body limits already cover `POST /api/v1/new_membership`; real client address handling is the remaining item (see "Before UAT is public").
 - When an officer can read applications, every read and decision needs an audit entry, and date of birth should be shown only where review needs it.
 
 Security review findings kept for later (no critical or high findings; the privacy-notice version, hidden-character and Unicode-email findings were fixed):
 
-- **Emails are not verified (medium, decide before launch).** Anyone can apply first with another person's address and made-up details. That open application blocks the real person, whose own submission is silently dropped while they are told "received". Options: verify the address before an application counts as open (the Supabase invitation can act as that check), show possible duplicates on the review screen, give officers a way to handle "I applied but heard nothing", and make clear to officers that applications are unverified and that rejecting one frees the address.
+- **Emails are not verified (medium). Owner decision: the Supabase invitation will be the check (MEM-006), so no separate verification is built now.** Until then, anyone can apply first with another person's address and made-up details; that open request blocks the real person, whose own submission is silently dropped while they are told "received". Officers must treat every request as unverified. MEM-003 to MEM-006 should: show possible duplicates on the review screen, let an officer reject a request (which frees the address), give people a way to say "I applied but heard nothing" (the Contact page), and only count an address as taken once its invitation is accepted. Do not take UAT public to real applicants before MEM-006, or accept that risk knowingly.
 - **Privacy notice wording:** the server records a version (`PRIVACY_NOTICE_VERSION` in `backend/app/modules/applications/service.py`) with each acceptance. Change it whenever `frontend/src/content/join.ts` changes the notice.
 - **Waiting on the shared lock (low):** each application and Contact request waits on one database lock while holding a connection, so a burst could briefly use up the pool. Use `pg_try_advisory_xact_lock` or a short `lock_timeout`, together with the Nginx limits.
 - **The per-address limit rarely applies (low):** the one-open-application rule already limits an address, so the 3-per-hour rule only matters after a rejection. Harmless; keep or drop.
@@ -108,7 +109,7 @@ Contact inbox needs a "read by" record.
 
 Fixed before merge: the trap field is no longer named like a real field (autofill), an over-long email after lower-casing now returns 422, simultaneous requests cannot overrun the limits (advisory lock), and the body limit counts bytes (40 kB). Open:
 
-- **Before UAT is public (medium):** anyone can fill the overall hourly cap (100) with random email addresses and make every real visitor see "try again later". Add an Nginx `limit_req` for `/api/v1/contact` and `client_max_body_size 40k` for that location. Behind Cloudflare, Nginx must use `set_real_ip_from` (Cloudflare ranges) and `real_ip_header CF-Connecting-IP`, or one address limits everyone.
+- **Before UAT is public (medium):** anyone can fill the overall hourly cap (100) with random email addresses and make every real visitor see "try again later". The Nginx limit (6 a minute per address, 40 kB bodies) now slows one address; it still needs the Cloudflare real-IP setup to work behind Cloudflare, and a spread-out attack from many addresses can still reach the cap.
 - Someone can use a victim's email address to make that person's messages be dropped for an hour (3 per hour per address), and a dropped request is slightly faster than a stored one. Accepted for now. When email arrives, consider keeping over-limit messages with a "throttled" status.
 - When the email notification and admin inbox tasks land: build mail with the standard `email` package default policy (it rejects line breaks in headers) and use the address only as a header value; broaden the character check to Unicode control, line and paragraph separators and bidirectional overrides; show messages only as plain text in React; guard any CSV export against formula injection.
 - Consider an explicit `REVOKE ALL` on the `app` tables from the Supabase `anon` and `authenticated` roles, as a second layer beside not exposing the schema. It applies to every table, so do it once when the Supabase project exists.
@@ -121,8 +122,7 @@ Fixed before merge: the trap field is no longer named like a real field (autofil
 
 ## Tooling (low priority)
 
-- Add `client_max_body_size` and a request-rate limit for `/api/v1/contact` in Nginx (second layer behind the app's own limits); do it in the infrastructure task.
-- The Contact endpoint refuses bodies without a Content-Length header (chunked uploads); check that Nginx forwards the header, which it does by default.
+- The form endpoints refuse bodies without a Content-Length header (chunked uploads). Nginx forwards the header for normal requests; the smoke test and the browser tests confirm it.
 - Vitest fails every file with "failed to find the current suite" when it is started from a path with a lower-case drive letter (`c:\...`): it loads twice. Start it from `C:\...` (in Git Bash: `cd "C:/Development/IgboUnionWebApp2/frontend"`). The editor terminal can start in the lower-case form.
 - ESLint 9 is out of support; move to 10 when the Next.js lint plugins support it.
 - TypeScript is held at 6.0 until lint tooling supports 7.

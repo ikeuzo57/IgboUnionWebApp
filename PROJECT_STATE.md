@@ -53,6 +53,8 @@ Itemised in [docs/BACKLOG.md](docs/BACKLOG.md), each with the task that must fin
 -   Application tables live in the `app` schema; PostgreSQL 17 locally and in CI; synchronous SQLAlchemy
 -   Approved prototype is UI source of truth for layout and content; colours come from the official logo (ADR-006 amendment, 2026-12-11)
 -   Human approval for production
+-   Membership application emails are not verified separately: the Supabase invitation (MEM-006) is the check (owner decision, 2026-12-14); see docs/BACKLOG.md
+-   Nginx limits the public forms to 6 requests a minute per address (burst 5) and 40 kB bodies, and the rest of `/api/v1/` to 20 a second; real client address handling still needed behind Cloudflare
 
 ## Open Decisions
 
