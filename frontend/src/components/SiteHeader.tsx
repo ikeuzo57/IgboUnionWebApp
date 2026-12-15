@@ -12,8 +12,7 @@ const NAV: Item[] = [
   { label: "About Us", href: "/about", menu: true },
   { label: "Programs & Events", href: "/events" },
   { label: "Gallery", href: "/gallery" },
-  { label: "Newsletters" },
-  { label: "Membership" },
+  { label: "Membership", href: "/membership" },
   { label: "Contact" },
 ];
 

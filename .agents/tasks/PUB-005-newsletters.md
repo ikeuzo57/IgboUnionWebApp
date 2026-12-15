@@ -1,6 +1,6 @@
 # Task PUB-005 --- Newsletters archive
 
-Status: draft, awaiting owner approval.
+Status: DEFERRED to v2 (nice to have; owner decision). Not scheduled. Header, footer and stats entries for newsletters are hidden until it is picked up.
 
 ## ROLE
 
