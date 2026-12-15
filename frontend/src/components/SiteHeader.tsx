@@ -13,7 +13,7 @@ const NAV: Item[] = [
   { label: "Programs & Events", href: "/events" },
   { label: "Gallery", href: "/gallery" },
   { label: "Membership", href: "/membership" },
-  { label: "Contact" },
+  { label: "Contact", href: "/contact" },
 ];
 
 export function SiteHeader({ current }: { current?: string }) {
@@ -66,11 +66,12 @@ export function SiteHeader({ current }: { current?: string }) {
           >
             Login
           </span>
-          <span
-            className="rounded-md bg-brand-red px-5 py-2 text-sm font-semibold text-white"
+          <Link
+            href="/join"
+            className="rounded-md bg-brand-red px-5 py-2 text-sm font-semibold text-white hover:opacity-90"
           >
             Join Us
-          </span>
+          </Link>
         </div>
       </div>
     </header>

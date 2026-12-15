@@ -20,8 +20,9 @@ Phase 1 --- Foundation
 
 -   PUB-003 About Us: merged to `uat` (PR #14)
 -   PUB-004 Gallery: merged to `uat` (PR #15); adds `app.media_assets`, `app.galleries`, `app.gallery_items` (migration 0004) and `GET /api/v1/galleries`
--   PUB-006 Membership information (branch `feature/pub-006-membership`): built; a single membership, no prices
--   Queued: PUB-007 Contact (task file approved)
+-   PUB-006 Membership information: merged to `uat` (PR #20); a single membership, no prices
+-   PUB-007 Contact (branch `feature/pub-007-contact`, stacked on PUB-006): built; adds `app.contact_messages` (migration 0005) and `POST /api/v1/contact` (honeypot, per-email and overall hourly limits, 16 kB body limit, no IP stored)
+-   MEM-001/002 membership application (branch `feature/mem-001-002-application`, stacked on PUB-007): built; adds `app.new_membership` (migration 0006), `POST /api/v1/new_membership` and the `/join` form behind Join Us and Join Now. Stores first and last name, email, phone, date of birth (18+ enforced on the server), how they heard and when the privacy notice was accepted; no address, IP or payment data. Nothing reads or approves applications yet (MEM-003 onwards, needs the Supabase UAT project)
 -   Deferred to v2 (owner decision): PUB-005 Newsletters, with the footer subscribe form; their header, footer and stats entries are hidden
 
 ## Next
@@ -52,6 +53,8 @@ Itemised in [docs/BACKLOG.md](docs/BACKLOG.md), each with the task that must fin
 -   Application tables live in the `app` schema; PostgreSQL 17 locally and in CI; synchronous SQLAlchemy
 -   Approved prototype is UI source of truth for layout and content; colours come from the official logo (ADR-006 amendment, 2026-12-11)
 -   Human approval for production
+-   Membership application emails are not verified separately: the Supabase invitation (MEM-006) is the check (owner decision, 2026-12-14); see docs/BACKLOG.md
+-   Nginx limits the public forms to 6 requests a minute per address (burst 5) and 40 kB bodies, and the rest of `/api/v1/` to 20 a second; real client address handling still needed behind Cloudflare
 
 ## Open Decisions
 

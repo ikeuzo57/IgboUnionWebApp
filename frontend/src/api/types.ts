@@ -131,3 +131,33 @@ export const GALLERY_DETAIL_FIELDS = [
   "event_id",
   "photos",
 ] as const satisfies (keyof GalleryDetail)[];
+
+// What the Contact form sends. `hp_check` is a hidden trap field that people never fill in (not named like a real field, so autofill leaves it alone).
+export type ContactInput = {
+  name: string;
+  email: string;
+  subject: string;
+  message: string;
+  hp_check: string;
+};
+export const CONTACT_FIELDS = ["name", "email", "subject", "message", "hp_check"] as const satisfies (keyof ContactInput)[];
+// Checked against the contract so the form refuses what the API would refuse.
+export const CONTACT_LIMITS = { name: 100, email: 254, subject: 150, message: 5000 } as const;
+
+// What the membership application form sends. `hp_check` is a hidden trap field that people never fill in (not named like a real field, so autofill leaves it alone).
+export const HEARD_ABOUT = ["member", "event", "social_media", "community_group", "other"] as const;
+export type HeardAbout = (typeof HEARD_ABOUT)[number];
+export type NewMembershipInput = {
+  first_name: string;
+  last_name: string;
+  email: string;
+  phone: string;
+  date_of_birth: string; // YYYY-MM-DD
+  heard_about: HeardAbout;
+  heard_about_note: string;
+  privacy_notice_accepted: boolean;
+  hp_check: string;
+};
+export const NEW_MEMBERSHIP_FIELDS = ["first_name", "last_name", "email", "phone", "date_of_birth", "heard_about", "heard_about_note", "privacy_notice_accepted", "hp_check"] as const satisfies (keyof NewMembershipInput)[];
+// Checked against the contract so the form refuses what the API would refuse.
+export const NEW_MEMBERSHIP_LIMITS = { first_name: 100, last_name: 100, email: 254, phone: 25, heard_about_note: 200 } as const;

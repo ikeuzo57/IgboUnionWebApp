@@ -4,7 +4,8 @@ Known follow-ups, none of which blocks feature development. Each names the task 
 
 ## Before UAT is public (infrastructure task, FND-008)
 
-- Rate-limit public `/api/v1/` endpoints, restrict `/api/v1/health/ready`, and set a database statement timeout.
+- Restrict `/api/v1/health/ready` and set a database statement timeout. (Request rate and body limits are done in `infrastructure/nginx/default.conf`: 6 a minute per address for the two forms, 20 a second for the rest of `/api/v1/`, 40 kB bodies. Still needed here: Cloudflare real-IP handling, below.)
+- **Real client address (required before going public):** Nginx counts limits per address. Behind Cloudflare it sees Cloudflare's address, so one address would limit every visitor. Add `set_real_ip_from` for Cloudflare's published ranges and `real_ip_header CF-Connecting-IP`, and only accept traffic from Cloudflare.
 - Run migrations with a separate database role; limit the API role to data access on `app`.
 - Confirm `app` is not in the Supabase Data API's exposed schemas.
 - Choose the Supabase connection mode and TLS settings.
@@ -29,8 +30,37 @@ Known follow-ups, none of which blocks feature development. Each names the task 
 
 - PUB-004 Gallery: Supabase Storage for real photos and an upload path (admin task); the photo-consent practice for identifiable people; whether gallery categories should be editable.
 - PUB-005 Newsletters: DEFERRED to v2 (owner decision, nice to have); the header link, footer link, footer subscribe form and Home stats tile are hidden, and the `newsletters` stat stays in the API. Restore them when it is picked up. Needs: Supabase Storage for PDFs so View and Download work; scheduled publication (deferred to the admin task); footer newsletter subscribe form (needs an email provider).
-- PUB-006 Membership: built with a single membership and no prices. The owner confirmed there are no membership types or age brackets; the dues amount (and whether to show it) is still to be confirmed. The Join button stays inactive until MEM-002. The "Receive newsletters and updates" benefit is omitted while newsletters are deferred. Banner photo still to be supplied.
-- PUB-007 Contact: real address, email, phone and office hours; email notification through Brevo; an admin inbox for messages; retention period for stored messages (proposed 12 months, not enforced).
+- PUB-006 Membership: built with a single membership and no prices. The owner confirmed there are no membership types or age brackets; the dues amount (and whether to show it) is still to be confirmed. Join Now now opens the application form at `/join` (MEM-001/002). The "Receive newsletters and updates" benefit is omitted while newsletters are deferred. Banner photo still to be supplied.
+- PUB-007 Contact: built with the form only. The owner still supplies the real address, email, phone and office hours (set them in `frontend/src/content/contact.ts`; the details column and a static map then get added). Still needed: email notification through Brevo (until then nobody is told a message arrived; messages sit in `app.contact_messages`), an admin inbox, and a retention period for stored messages (proposed 12 months, not enforced).
+
+## Membership application (MEM-001/002, built; review and approval follow)
+
+Decisions taken while building, to confirm with the owner:
+
+- Date of birth: the full date is stored, so an officer can re-check the 18-and-over rule. Alternative: store only that the applicant is 18 or older.
+- "How they heard": a fixed list (friend or member, event, social media, church or community group, somewhere else) plus an optional note for the last. Wording of the options is a proposal.
+- No constitution or participation statement is collected.
+- Privacy notice: the draft in `frontend/src/content/join.ts`. The executive committee or counsel must confirm it before launch. It points to the Contact page for privacy questions; replace that with an official privacy email once the Union has one.
+- Retention: rejected and withdrawn applications are kept; proposed limit 12 months, not enforced until an admin task exists.
+- Age is checked against the server's UTC date, so a birthday can be off by a few hours at the boundary.
+
+Still to build or decide:
+
+- Applicants are not emailed anything (no provider yet): the form only shows an on-screen confirmation. The Brevo task should send a receipt and, later, the approval and invitation.
+- Review queue, approve, reject and request-more-information (MEM-003 to MEM-005), the Supabase invitation (MEM-006) and activation (MEM-007). They need the Supabase UAT project, roles and the audit log.
+- The approval step mentions the dues amount; the amount and who sets it are undecided.
+- The Nginx rate and body limits already cover `POST /api/v1/new_membership`; real client address handling is the remaining item (see "Before UAT is public").
+- When an officer can read applications, every read and decision needs an audit entry, and date of birth should be shown only where review needs it.
+
+Security review findings kept for later (no critical or high findings; the privacy-notice version, hidden-character and Unicode-email findings were fixed):
+
+- **Emails are not verified (medium). Owner decision: the Supabase invitation will be the check (MEM-006), so no separate verification is built now.** Until then, anyone can apply first with another person's address and made-up details; that open request blocks the real person, whose own submission is silently dropped while they are told "received". Officers must treat every request as unverified. MEM-003 to MEM-006 should: show possible duplicates on the review screen, let an officer reject a request (which frees the address), give people a way to say "I applied but heard nothing" (the Contact page), and only count an address as taken once its invitation is accepted. Do not take UAT public to real applicants before MEM-006, or accept that risk knowingly.
+- **Privacy notice wording:** the server records a version (`PRIVACY_NOTICE_VERSION` in `backend/app/modules/applications/service.py`) with each acceptance. Change it whenever `frontend/src/content/join.ts` changes the notice.
+- **Waiting on the shared lock (low):** each application and Contact request waits on one database lock while holding a connection, so a burst could briefly use up the pool. Use `pg_try_advisory_xact_lock` or a short `lock_timeout`, together with the Nginx limits.
+- **The per-address limit rarely applies (low):** the one-open-application rule already limits an address, so the 3-per-hour rule only matters after a rejection. Harmless; keep or drop.
+- **Downgrading migration 0006 deletes every application (low):** guard it in the deploy runbook; never run it against production.
+- **CSV exports:** when applications can be exported, escape cells that begin with `=`, `+`, `-` or `@`.
+- The Supabase Data API exposure check for the `app` schema matters more now that the schema holds dates of birth.
 
 ## Meeting minutes and member email (future feature, needs its own task)
 
@@ -75,6 +105,15 @@ requests in general are not logged, and there is no audit trail yet.
 Open decisions: log retention period, who can read the audit log, and whether the
 Contact inbox needs a "read by" record.
 
+## Contact form: security review follow-ups (PUB-007)
+
+Fixed before merge: the trap field is no longer named like a real field (autofill), an over-long email after lower-casing now returns 422, simultaneous requests cannot overrun the limits (advisory lock), and the body limit counts bytes (40 kB). Open:
+
+- **Before UAT is public (medium):** anyone can fill the overall hourly cap (100) with random email addresses and make every real visitor see "try again later". The Nginx limit (6 a minute per address, 40 kB bodies) now slows one address; it still needs the Cloudflare real-IP setup to work behind Cloudflare, and a spread-out attack from many addresses can still reach the cap.
+- Someone can use a victim's email address to make that person's messages be dropped for an hour (3 per hour per address), and a dropped request is slightly faster than a stored one. Accepted for now. When email arrives, consider keeping over-limit messages with a "throttled" status.
+- When the email notification and admin inbox tasks land: build mail with the standard `email` package default policy (it rejects line breaks in headers) and use the address only as a header value; broaden the character check to Unicode control, line and paragraph separators and bidirectional overrides; show messages only as plain text in React; guard any CSV export against formula injection.
+- Consider an explicit `REVOKE ALL` on the `app` tables from the Supabase `anon` and `authenticated` roles, as a second layer beside not exposing the schema. It applies to every table, so do it once when the Supabase project exists.
+
 ## Before any write endpoint or sign-in
 
 - `image_path` must be a validated relative storage key; pages must not use it verbatim.
@@ -83,7 +122,8 @@ Contact inbox needs a "read by" record.
 
 ## Tooling (low priority)
 
-- Vitest sometimes fails every file with "failed to find the current suite"; deleting `frontend/node_modules/.vite` fixes it (a stale cache).
+- The form endpoints refuse bodies without a Content-Length header (chunked uploads). Nginx forwards the header for normal requests; the smoke test and the browser tests confirm it.
+- Vitest fails every file with "failed to find the current suite" when it is started from a path with a lower-case drive letter (`c:\...`): it loads twice. Start it from `C:\...` (in Git Bash: `cd "C:/Development/IgboUnionWebApp2/frontend"`). The editor terminal can start in the lower-case form.
 - ESLint 9 is out of support; move to 10 when the Next.js lint plugins support it.
 - TypeScript is held at 6.0 until lint tooling supports 7.
 - Starlette's test client prefers `httpx2` over `httpx`.
