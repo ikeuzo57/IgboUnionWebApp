@@ -1,6 +1,6 @@
 # FND-004 — Supabase UAT project
 
-Status: draft, awaiting owner approval. Several steps are done by the owner in the Supabase dashboard; Claude prepares the runbook, the code and config changes, and the checks. Nothing here touches production.
+Status: code, runbook and check script built and reviewed (no critical or high findings; findings fixed). The owner's dashboard steps in `docs/runbooks/supabase-uat.md` and the acceptance checks against a real UAT project are still to do. Nothing here touches production.
 
 ## ROLE
 Infrastructure and backend implementation agent (database, fastapi and security-review skills). The owner performs the dashboard steps; Claude never receives passwords or keys in chat.
@@ -67,10 +67,16 @@ security_requirements:
 Expected: `docs/runbooks/supabase-uat.md`; `MIGRATION_DATABASE_URL` support in the backend and Alembic with tests; timeout settings for the API role; `infrastructure/supabase/check-uat.sh`; updated `.env.example` (placeholders only), README and PROJECT_STATE; the backlog items this closes removed.
 
 ## ACCEPTANCE CRITERIA
-- [ ] A Union-owned UAT project exists; sign-up is disabled; `app` is not served by the Data API.
-- [ ] The API connects over TLS using the API role; `/api/v1/health/ready` returns 200 against UAT.
-- [ ] Alembic runs with the migration role only; the API role cannot create or drop tables.
-- [ ] The check script passes against UAT, including the "anonymous request cannot read `app`" test.
-- [ ] No connection string, key or password appears in Git, logs, responses or the frontend bundle.
-- [ ] Local development and CI still work with the local PostgreSQL container, unchanged.
-- [ ] Lint and tests pass; both CI workflows pass; security review has no critical or high findings.
+- [x] A Union-owned UAT project exists; sign-up is disabled; `app` is not served by the Data API. (Project `igbo-union-uat` exists on the Free plan, region us-east-1, under the organization "Igbo Union of STL"; sign-up disabled and `app` refused by the web API, HTTP 406, both verified. The owner confirmed on 2026-12-17 that a second Union officer accepted the invitation and is an Administrator. The Owner role is still held by one person: add a second Owner before production; see docs/BACKLOG.md.)
+- [x] The API connects over TLS using the API role; `/api/v1/health/ready` returns 200 against UAT. (Verified 2026-12-17 by starting the app in `uat` mode with only the API role's URL.)
+- [x] Alembic runs with the migration role only; the API role cannot create or drop tables. (Migrations 0001 to 0006 applied with the migration role; the API role was refused creating tables, schemas and objects in `public`.)
+- [x] The check script passes against UAT, including the "anonymous request cannot read `app`" test.
+- [x] No connection string, key or password appears in Git, logs, responses or the frontend bundle. (None is in Git. One database password was printed into a development session by a tool warning on 2026-12-16; the owner confirmed on 2026-12-17 that the role passwords were replaced and the `postgres` password was reset afterwards, so the exposed value is no longer valid. The runbook now warns about the cause.)
+- [ ] Local development and CI still work with the local PostgreSQL container, unchanged. (Local tests pass; the CI run is pending.)
+- [ ] Lint and tests pass; both CI workflows pass; security review has no critical or high findings. (Lint, 177 backend tests and the security review pass; CI pending.)
+
+## RESULT (2026-12-17)
+- UAT project `igbo-union-uat` created (Free plan, us-east-1, session pooler). Sign-up disabled; Enforce SSL on; `app` not served by the web API.
+- Roles `igbo_migrator` and `igbo_api` created per the runbook; the schema is owned by the migration role.
+- Migrations applied through 0006 (10 tables in `app`; the 7 event categories seeded).
+- Done: the owner ran `revoke insert, update, delete on app.alembic_version from igbo_api;` and it was verified (the API role keeps SELECT only). Open: Network Restrictions are skipped on the Free plan and revisited with the Droplet and production.
