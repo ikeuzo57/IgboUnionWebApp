@@ -4,11 +4,16 @@ Known follow-ups, none of which blocks feature development. Each names the task 
 
 ## Before UAT is public (infrastructure task, FND-008)
 
-- Restrict `/api/v1/health/ready` and set a database statement timeout. (Request rate and body limits are done in `infrastructure/nginx/default.conf`: 6 a minute per address for the two forms, 20 a second for the rest of `/api/v1/`, 40 kB bodies. Still needed here: Cloudflare real-IP handling, below.)
+- Restrict `/api/v1/health/ready`. (The database statement, lock and idle timeouts are set on the API role by the runbook SQL.) (Request rate and body limits are done in `infrastructure/nginx/default.conf`: 6 a minute per address for the two forms, 20 a second for the rest of `/api/v1/`, 40 kB bodies. Still needed here: Cloudflare real-IP handling, below.)
 - **Real client address (required before going public):** Nginx counts limits per address. Behind Cloudflare it sees Cloudflare's address, so one address would limit every visitor. Add `set_real_ip_from` for Cloudflare's published ranges and `real_ip_header CF-Connecting-IP`, and only accept traffic from Cloudflare.
-- Run migrations with a separate database role; limit the API role to data access on `app`.
-- Confirm `app` is not in the Supabase Data API's exposed schemas.
-- Choose the Supabase connection mode and TLS settings.
+- Run migrations with a separate database role; limit the API role to data access on `app`. Built in FND-004 (`MIGRATION_DATABASE_URL`, the role SQL in `docs/runbooks/supabase-uat.md`, tested on a two-role local database); done once the owner has run the runbook against the UAT project.
+- The API's interactive docs (`/api/v1/docs`) are on in every environment except production, so on UAT they are public. Decide whether to restrict them in Nginx or turn them off for UAT before it goes public.
+- Account ownership: the Supabase organization has one Owner and one Administrator. Before production, add a second Owner (a Union officer), turn on two-step login for every Owner and Administrator, and keep a checklist of who owns the Supabase, DigitalOcean, Cloudflare, domain and GitHub accounts for the handover.
+- Network Restrictions in Supabase were skipped for UAT (a paid-plan feature at the time; Free plan in use). Revisit with the Droplet's address and for production.
+- Confirm `app` is not in the Supabase Data API's exposed schemas: runbook step 2, verified by `infrastructure/supabase/check-uat.sh`.
+- Move the database connection from `sslmode=require` to `verify-full` with Supabase's CA certificate (mounted into the API container), so the server's identity is checked as well as the encryption. Enforce SSL and Network Restrictions cover the gap until then.
+- Pin the `postgres:17-alpine` image used by `infrastructure/supabase/check-uat.sh` to a digest.
+- Supabase connection mode and TLS: proposal is the session pooler with `sslmode=require`, which the API and Alembic now insist on outside local development; the owner confirms the mode.
 - No `db` service or local default credentials in the Droplet Compose file.
 - Security headers in Nginx (CSP, nosniff, referrer policy, frame ancestors).
 - Monitor `/api/v1/health/ready`, not the status of `/events`: the list streams a loading screen first, so a failing API shows the error page with status 200.

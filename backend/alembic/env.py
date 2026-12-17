@@ -4,7 +4,7 @@ from alembic import context
 from sqlalchemy.schema import CreateSchema
 
 from app.config import Settings
-from app.db import SCHEMA, Base, create_db_engine
+from app.db import SCHEMA, Base, create_db_engine, require_tls_outside_local
 from app.modules.contact import models as contact_models  # noqa: F401 - registers the tables
 from app.modules.events import models as events_models  # noqa: F401 - registers the tables
 from app.modules.gallery import models as gallery_models  # noqa: F401 - registers the tables
@@ -22,13 +22,21 @@ def include_name(name: str | None, type_: str, parent_names: dict) -> bool:
 
 
 def run_migrations() -> None:
-    url = Settings().database_url
+    settings = Settings()
+    # The migration role may change tables; the API role may not, so Alembic prefers its own URL.
+    url = settings.migration_database_url or settings.database_url
     if url is None:
         raise SystemExit("DATABASE_URL is not set")
+    require_tls_outside_local(url.get_secret_value(), settings.app_env)
     engine = create_db_engine(url.get_secret_value())
     with engine.connect() as connection:
-        # Must exist before Alembic can create its version table inside it.
-        connection.execute(CreateSchema(SCHEMA, if_not_exists=True))
+        # Must exist before Alembic can create its version table inside it. On Supabase the
+        # schema is created by the owner in the runbook, because the migration role has no
+        # right to create schemas; CREATE SCHEMA IF NOT EXISTS would still be refused.
+        if not connection.dialect.has_schema(connection, SCHEMA):
+            connection.execute(CreateSchema(SCHEMA))
+        # Always end the transaction the check above started. If it stayed open, Alembic
+        # would join it instead of committing, and every migration would be rolled back.
         connection.commit()
         context.configure(
             connection=connection,

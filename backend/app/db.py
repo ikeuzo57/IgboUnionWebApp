@@ -35,6 +35,25 @@ def parse_database_url(value: str) -> URL:
     return url
 
 
+TLS_MODES = ("require", "verify-ca", "verify-full")
+LOOPBACK_HOSTS = ("localhost", "127.0.0.1", "::1")
+
+
+def require_tls_outside_local(value: str, app_env: str) -> None:
+    """Refuse a database URL that would send credentials unencrypted outside local development."""
+    url = parse_database_url(value)
+    if app_env == "local":
+        return
+    # "?host=" and "?hostaddr=" override the host in the URL, which would defeat the exemption.
+    if "host" in url.query or "hostaddr" in url.query:
+        raise ValueError("The database URL must not override its host with a query parameter")
+    # Nothing crosses a network when the database is on this machine.
+    if url.host in LOOPBACK_HOSTS:
+        return
+    if url.query.get("sslmode") not in TLS_MODES:
+        raise ValueError("The database URL must set sslmode=require (or stronger) outside local")
+
+
 def create_db_engine(value: str) -> Engine:
     return create_engine(
         parse_database_url(value),

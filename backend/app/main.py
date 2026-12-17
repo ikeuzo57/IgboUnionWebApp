@@ -12,7 +12,7 @@ from sqlalchemy.exc import TimeoutError as PoolTimeoutError
 from sqlalchemy.orm import Session
 
 from app.config import Settings
-from app.db import create_db_engine, get_session
+from app.db import create_db_engine, get_session, require_tls_outside_local
 from app.modules.contact.router import router as contact_router
 from app.modules.events.router import router as events_router
 from app.modules.gallery.router import router as gallery_router
@@ -79,7 +79,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         redoc_url=None,
         lifespan=lifespan,
     )
+    if settings.migration_database_url and settings.app_env != "local":
+        # It belongs to the migration job only. An API that holds it could change tables.
+        raise ValueError("MIGRATION_DATABASE_URL must not be set for the API outside local")
     url = settings.database_url
+    if url:
+        require_tls_outside_local(url.get_secret_value(), settings.app_env)
     app.state.engine = create_db_engine(url.get_secret_value()) if url else None
     app.include_router(router)
     app.include_router(events_router, prefix=API_PREFIX)
