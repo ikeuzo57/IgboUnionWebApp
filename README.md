@@ -100,6 +100,14 @@ do not exist locally, so pages show placeholder tiles) and placeholder Home page
 docker compose -f infrastructure/docker/compose.local.yml exec api python -m app.seed
 ```
 
+### Supabase (UAT)
+
+The UAT database is a separate Supabase project. The owner's setup steps, the SQL that creates the two database roles, and the checks are in [docs/runbooks/supabase-uat.md](docs/runbooks/supabase-uat.md). In short:
+
+- `DATABASE_URL` is the API role's URL. `MIGRATION_DATABASE_URL` is the migration role's URL and is read by Alembic only.
+- Outside local development both URLs must include `sslmode=require`; the API and Alembic refuse to start without it.
+- Keep these values in your untracked `backend/.env` or a password manager, never in Git or chat.
+
 ## Checks
 
 ```sh

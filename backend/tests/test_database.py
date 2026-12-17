@@ -3,9 +3,10 @@ import logging
 import pytest
 from alembic import command
 from alembic.config import Config
+from alembic.script import ScriptDirectory
 from conftest import require_test_database
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine, inspect
+from sqlalchemy import create_engine, inspect, text
 
 from app.config import Settings
 from app.db import parse_database_url
@@ -100,4 +101,23 @@ def test_migrations_apply_match_models_and_reverse(
         assert api.get("/api/v1/health/ready").json() == {"status": "ok"}
 
     command.downgrade(alembic_config, "base")
+    # The schema exists at this point, as it does on Supabase. A migration run that left a
+    # transaction open would be rolled back without any error, so check on a new connection
+    # that the downgrade really happened.
+    engine = create_engine(parse_database_url(test_database_url))
+    assert "events" not in inspect(engine).get_table_names(schema="app")
+    engine.dispose()
+    # On Supabase the owner creates the app schema first (the migration role may not), so
+    # the upgrade must work, and commit, when the schema already exists.
+    engine = create_engine(parse_database_url(test_database_url))
+    with engine.begin() as connection:
+        connection.execute(text("create schema if not exists app"))
     command.upgrade(alembic_config, "head")
+
+    # What the last upgrade did must have been committed, not just run: read it back on a
+    # new connection.
+    with engine.connect() as connection:
+        version = connection.execute(text("select version_num from app.alembic_version")).scalar()
+    assert version == ScriptDirectory.from_config(alembic_config).get_current_head()
+    assert "events" in inspect(engine).get_table_names(schema="app")
+    engine.dispose()

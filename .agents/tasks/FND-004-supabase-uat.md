@@ -1,6 +1,6 @@
 # FND-004 — Supabase UAT project
 
-Status: draft, awaiting owner approval. Several steps are done by the owner in the Supabase dashboard; Claude prepares the runbook, the code and config changes, and the checks. Nothing here touches production.
+Status: code, runbook and check script built and reviewed (no critical or high findings; findings fixed). The owner's dashboard steps in `docs/runbooks/supabase-uat.md` and the acceptance checks against a real UAT project are still to do. Nothing here touches production.
 
 ## ROLE
 Infrastructure and backend implementation agent (database, fastapi and security-review skills). The owner performs the dashboard steps; Claude never receives passwords or keys in chat.
