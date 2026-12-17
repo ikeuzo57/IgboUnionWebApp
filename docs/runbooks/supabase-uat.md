@@ -9,11 +9,13 @@ Steps marked "decision" depend on the open decisions in the task file; the defau
 1. Sign in to Supabase with a **Union-owned** email and create an organization for the Union. Add the Principal Engineer as a member.
 2. Create a project named `igbo-union-uat`. Decisions: plan (proposal: free for UAT; production later on a paid plan with backups) and region (a US region near the Droplet).
 3. When Supabase asks for a database password, generate a long random one and save it in your password manager (or, for UAT only, write it on paper and keep it somewhere safe). This is the `postgres` password, the administrator's. **Section 3 below** uses it once, to set the other two passwords from your own computer. It never goes in an env file, because neither the API nor Alembic uses it. If you lose it, reset it in the Supabase dashboard (Settings, Database, reset database password) and set the two role passwords again from `psql`.
-4. Settings, Database: turn on **Enforce SSL on incoming connections**, so the server refuses unencrypted connections whatever a client asks for. Turn on **Network Restrictions** and allow only the Droplet's IP address (once it exists) and the owner's own address. Both are free.
+4. Database settings: click the **Database** icon (a cylinder) in the narrow bar at the far left of the dashboard, then **Settings** under **Configuration** (the project Settings menu no longer lists Database). The page address ends in `/database/settings`:
+   - Under **SSL Configuration**, turn on **Enforce SSL on incoming connections**, so the server refuses unencrypted connections whatever a client asks for. Do this now.
+   - Under **Network Restrictions**, allow only the Droplet's IP address and the owner's own address. Do this once the Droplet exists, because restricting earlier would lock the deployed API out. This feature may need a paid plan: if the dashboard offers it only on a paid plan, skip it for UAT (the strong role passwords and Enforce SSL remain) and revisit it for production. Check the current plan limits in the dashboard; they change.
 
 ## 2. Close sign-up and the web API (owner)
 
-1. Authentication, Sign In / Providers: turn **off** "Allow new users to sign up". Membership is invite-only. Keep "Confirm email" on.
+1. Authentication, Sign In / Providers (the exact menu names change; look for the sign-up switch): turn **off** "Allow new users to sign up". Membership is invite-only. Keep "Confirm email" on.
 2. Leave the Site URL and redirect URLs alone until the UAT domain exists (decision).
 3. Settings, Data API: remove `app` from the exposed schemas. Preferably turn the Data API off entirely: every business request goes through FastAPI.
 4. Do not create or copy the secret (service-role) key. It is first needed by MEM-006.
@@ -71,7 +73,7 @@ DATABASE_URL=postgresql+psycopg://igbo_api.<project-ref>:<API PASSWORD>@<pooler-
 MIGRATION_DATABASE_URL=postgresql+psycopg://igbo_migrator.<project-ref>:<MIGRATOR PASSWORD>@<pooler-host>:5432/postgres?sslmode=require
 ```
 
-Percent-encode any special character in a password (for example `@` becomes `%40`). Store both in the password manager. For UAT only, keeping the two URLs in the untracked file `backend/.env.uat` is an acceptable minimum, because every password can be reset from the dashboard. If you run commands against UAT from your machine, load that file with `uv run --env-file <file> ...`, so the passwords never land in your shell history. **The API container gets `DATABASE_URL` only.** If `MIGRATION_DATABASE_URL` is set for the API outside local development, the API refuses to start.
+Generate each password from letters and digits only, 32 characters or more: no `\`, `@`, `:`, `/`, `#`, spaces or quotes. Those characters break the env-file format or the URL, and `uv` prints the whole offending line (password included) when it cannot parse an env file, so a bad character can leak a password into your terminal and logs. If a password must contain a special character, percent-encode it (for example `@` becomes `%40`) and check the file before use. Store both in the password manager. For UAT only, keeping the two URLs in the untracked file `backend/.env.uat` is an acceptable minimum, because every password can be reset from the dashboard. If you run commands against UAT from your machine, load that file with `uv run --env-file <file> ...`, so the passwords never land in your shell history. **The API container gets `DATABASE_URL` only.** If `MIGRATION_DATABASE_URL` is set for the API outside local development, the API refuses to start.
 
 ## 5. Run the migrations (needs the owner's go-ahead each time)
 
