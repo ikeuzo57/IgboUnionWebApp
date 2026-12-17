@@ -1,6 +1,6 @@
 # Runbook: Supabase UAT project
 
-For FND-004 (`.agents/tasks/FND-004-supabase-uat.md`). The owner does the dashboard steps; nothing here touches production. **Never paste a password, key or connection string into chat, Git, logs or the frontend.** Keep them in a password manager, then in GitHub environment secrets (`uat`) and the Droplet's env file.
+For FND-004 (`.agents/tasks/FND-004-supabase-uat.md`). The owner does the dashboard steps; nothing here touches production. **Never paste a password, key or connection string into chat, Git, logs or the frontend.** Keep them in a password manager, then in GitHub environment secrets and the Droplet's env file. For UAT only, an untracked env file on your own computer (see section 4) is an acceptable minimum; production needs a password manager owned by the Union (see "Where credentials live" at the end).
 
 Steps marked "decision" depend on the open decisions in the task file; the defaults shown are the proposals.
 
@@ -8,7 +8,7 @@ Steps marked "decision" depend on the open decisions in the task file; the defau
 
 1. Sign in to Supabase with a **Union-owned** email and create an organization for the Union. Add the Principal Engineer as a member.
 2. Create a project named `igbo-union-uat`. Decisions: plan (proposal: free for UAT; production later on a paid plan with backups) and region (a US region near the Droplet).
-3. Generate a long random database password and store it in the password manager. This is the `postgres` password; step 3 uses it once, to set the other two passwords from your own computer.
+3. When Supabase asks for a database password, generate a long random one and save it in your password manager (or, for UAT only, write it on paper and keep it somewhere safe). This is the `postgres` password, the administrator's. **Section 3 below** uses it once, to set the other two passwords from your own computer. It never goes in an env file, because neither the API nor Alembic uses it. If you lose it, reset it in the Supabase dashboard (Settings, Database, reset database password) and set the two role passwords again from `psql`.
 4. Settings, Database: turn on **Enforce SSL on incoming connections**, so the server refuses unencrypted connections whatever a client asks for. Turn on **Network Restrictions** and allow only the Droplet's IP address (once it exists) and the owner's own address. Both are free.
 
 ## 2. Close sign-up and the web API (owner)
@@ -71,7 +71,7 @@ DATABASE_URL=postgresql+psycopg://igbo_api.<project-ref>:<API PASSWORD>@<pooler-
 MIGRATION_DATABASE_URL=postgresql+psycopg://igbo_migrator.<project-ref>:<MIGRATOR PASSWORD>@<pooler-host>:5432/postgres?sslmode=require
 ```
 
-Percent-encode any special character in a password (for example `@` becomes `%40`). Store both in the password manager. If you run commands against UAT from your machine, keep the URLs in an untracked env file and load it with `uv run --env-file <file> ...`, so the passwords never land in your shell history. **The API container gets `DATABASE_URL` only.** If `MIGRATION_DATABASE_URL` is set for the API outside local development, the API refuses to start.
+Percent-encode any special character in a password (for example `@` becomes `%40`). Store both in the password manager. For UAT only, keeping the two URLs in the untracked file `backend/.env.uat` is an acceptable minimum, because every password can be reset from the dashboard. If you run commands against UAT from your machine, load that file with `uv run --env-file <file> ...`, so the passwords never land in your shell history. **The API container gets `DATABASE_URL` only.** If `MIGRATION_DATABASE_URL` is set for the API outside local development, the API refuses to start.
 
 ## 5. Run the migrations (needs the owner's go-ahead each time)
 
@@ -104,3 +104,9 @@ It reads `DATABASE_URL` (the API role), `SUPABASE_URL` and `SUPABASE_PUBLISHABLE
 - Rotate both database passwords after anyone who saw them leaves, and at least once a year. After rotating, update the secrets and restart the API.
 - The publishable key and the project URL are the only Supabase values the frontend may receive.
 - `sslmode=require` encrypts the connection but does not prove the server's identity. Enforce SSL and Network Restrictions (step 1) cover this for now; moving to `verify-full` with Supabase's CA certificate is a follow-up in `docs/BACKLOG.md`.
+
+## Where credentials live
+
+- **UAT, minimum:** the two role URLs in `backend/.env.uat` (ignored by Git; `.env.*` is in `.gitignore`), and the `postgres` password saved offline. Losing them is an inconvenience, not a disaster: reset the `postgres` password in the dashboard, then set the role passwords again with `\password`.
+- **Before production:** move every credential (Supabase, DigitalOcean, Cloudflare, GitHub, the database passwords) into a password manager that the Union owns, with a vault shared with at least one other trusted officer, so access does not depend on one person's laptop. The project's handover requires the Union to own these accounts.
+- **Never** in a `.env.example` file (it is tracked in Git), anywhere in `frontend/` (the frontend may only receive the project URL and the publishable key), chat messages, email or the SQL editor.
