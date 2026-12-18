@@ -31,6 +31,7 @@ Phase 1 --- Foundation
 
 1.  Set branch protection on `main` and `uat` if not already done. Feature PRs go into `uat`, then `uat` -> `main`.
 2.  Supabase UAT project (FND-004): created and verified on 2026-12-17 (Free plan, us-east-1; migrations at 0006; `check-uat.sh` passes). A second officer is an Administrator on the Supabase organization (confirmed 2026-12-17). The API role can no longer edit `app.alembic_version` (revoke applied and verified 2026-12-17). Remaining: CI for `feature/fnd-004-supabase-uat`.
+2b. Authentication (AUTH-001): sign-in, session, roles and the first Super Admin; task file drafted in `.agents/tasks/AUTH-001-sign-in-and-roles.md`, owner approval and decisions needed. It unblocks the admin content pages (images, gallery, sponsors) and the membership review tasks.
 3.  Infrastructure task: DigitalOcean setup/deploy/rollback scripts, GHCR, UAT deploy workflow, Nginx TLS and forwarded-header trust (needs Droplet spend approval).
 4.  Export prototype screens to `docs/ui-reference/` as visual baselines.
 5.  Deploy PUB-001 to UAT in the infrastructure task.
