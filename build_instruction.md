@@ -1,0 +1,174 @@
+# Local build instructions
+
+Commands are for **PowerShell** on Windows, run from the project root
+(`C:\Development\IgboUnionWebApp2`).
+
+## Prerequisites
+
+- Docker Desktop, running
+- Node 24
+- Python 3.14
+- uv 0.13.14 or later
+
+Install uv (once):
+
+```powershell
+winget install --id astral-sh.uv -e
+```
+
+Then close and reopen VS Code. To fix only the current terminal:
+
+```powershell
+$env:Path = [Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [Environment]::GetEnvironmentVariable('Path','User')
+uv --version
+```
+
+## Get the latest code
+
+```powershell
+git switch uat
+git pull
+```
+
+## Run the whole stack in Docker
+
+Build and start:
+
+```powershell
+docker compose -f infrastructure/docker/compose.local.yml up --build --wait
+```
+
+| URL | Served by |
+|---|---|
+| http://localhost:8080/ | Next.js |
+| http://localhost:8080/health | Next.js |
+| http://localhost:8080/api/v1/health | FastAPI |
+| http://localhost:8080/api/v1/docs | FastAPI API docs |
+
+Status, logs and stop:
+
+```powershell
+docker compose -f infrastructure/docker/compose.local.yml ps
+docker compose -f infrastructure/docker/compose.local.yml logs -f   # Ctrl+C to exit
+docker compose -f infrastructure/docker/compose.local.yml down
+```
+
+After changing code, run the `up --build --wait` command again.
+
+Smoke test (Git Bash, with the stack running):
+
+```bash
+sh infrastructure/docker/smoke-test.sh
+```
+
+## Local workflow with live reload and sign-in
+
+Three things run: the database (Docker), the API (port 8000) and the web app (port 3000).
+Use port 3000 for sign-in, not the Docker stack on 8080: Supabase's Site URL points at 3000.
+
+### One-time setup
+
+Add to `backend/.env` (create it from `.env.example` only if you have none, because copying
+overwrites it):
+
+```
+APP_ENV=local
+DATABASE_URL=postgresql+psycopg://igbo:igbo_local_only@localhost:5432/igbo
+SUPABASE_URL=https://<project-ref>.supabase.co
+```
+
+Create `frontend/.env.local`:
+
+```
+SUPABASE_URL=https://<project-ref>.supabase.co
+SUPABASE_PUBLISHABLE_KEY=<publishable key>
+API_INTERNAL_URL=http://localhost:8000
+```
+
+Both files are ignored by Git. The publishable key and project address are not secrets, but the
+Supabase **secret** (service-role) key must never go in either file.
+
+### Every time
+
+1. Start Docker Desktop and wait for **Engine running**.
+2. Start only the database (project root):
+
+   ```powershell
+   docker compose -f infrastructure/docker/compose.local.yml up -d db
+   ```
+
+3. Terminal 1, the API (http://localhost:8000/api/v1/docs):
+
+   ```powershell
+   cd backend
+   uv sync
+   uv run --env-file .env alembic upgrade head
+   uv run --env-file .env uvicorn app.main:app --reload
+   ```
+
+4. Terminal 2, the web app (http://localhost:3000):
+
+   ```powershell
+   cd frontend
+   npm ci
+   npm run dev
+   ```
+
+`--reload` and `npm run dev` pick up code changes, but not `.env` changes: restart them after
+editing an env file.
+
+Sample events and albums (optional, from `backend/`):
+
+```powershell
+uv run --env-file .env python -m app.seed
+```
+
+### Sign in locally
+
+1. In the Supabase dashboard: **Authentication > Users > Add user > Create new user**, with a
+   password and auto-confirm. (Invitation emails wait for custom SMTP; see `docs/BACKLOG.md`.)
+2. Copy the user's UID and give them a role in your local database (from `backend/`):
+
+   ```powershell
+   uv run --env-file .env python -m app.bootstrap_roles grant --auth-user-id <uid> --role SUPER_ADMIN --reason "local test" --confirm
+   ```
+
+   If a Super Admin already exists locally, add `--break-glass`. Use `revoke` in place of
+   `grant` to remove a role.
+3. Sign in at http://localhost:3000/login. The account page shows your email and role. The note
+   about a second sign-in step is expected until those screens are built.
+
+## Tests and checks
+
+From the project root:
+
+```powershell
+cd frontend
+npm run lint; npm run typecheck; npm test; npm run build
+cd ..
+```
+
+```powershell
+cd backend
+uv run ruff check .; uv run ruff format --check .; uv run pytest
+cd ..
+```
+
+## Troubleshooting
+
+- **`uv` not recognized:** reload PATH as shown under Prerequisites.
+- **MSYS2 (UCRT64) terminal:** it does not use the Windows PATH. Use PowerShell.
+- **Port 8080 in use:** stop the other program, or change the port in
+  `infrastructure/docker/compose.local.yml`.
+- **Unhealthy container:** check the logs command above.
+- **`Connection refused ... port 5432`:** Docker Desktop or the database container is not
+  running. Start both (steps 1 and 2 above).
+- **"We could not load your account right now":** the API is not running on port 8000, or
+  `SUPABASE_URL` is missing from `backend/.env` (restart the API after adding it).
+- **"Sign-in is not available right now":** the Supabase values are missing from
+  `frontend/.env.local` (restart `npm run dev` after adding them).
+
+## Server deployment
+
+Not available yet. UAT and production deployment come with the later
+infrastructure task.
