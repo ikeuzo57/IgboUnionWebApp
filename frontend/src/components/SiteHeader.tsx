@@ -61,11 +61,12 @@ export function SiteHeader({ current }: { current?: string }) {
           <span aria-hidden="true" className="hidden text-ink sm:block">
             <SearchIcon />
           </span>
-          <span
-            className="hidden rounded-md border-2 border-brand-green px-5 py-1.5 text-sm font-semibold text-brand-green sm:inline-block"
+          <Link
+            href="/login"
+            className="hidden rounded-md border-2 border-brand-green px-5 py-1.5 text-sm font-semibold text-brand-green hover:bg-brand-green-soft sm:inline-block"
           >
             Login
-          </span>
+          </Link>
           <Link
             href="/join"
             className="rounded-md bg-brand-red px-5 py-2 text-sm font-semibold text-white hover:opacity-90"

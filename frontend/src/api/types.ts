@@ -161,3 +161,14 @@ export type NewMembershipInput = {
 export const NEW_MEMBERSHIP_FIELDS = ["first_name", "last_name", "email", "phone", "date_of_birth", "heard_about", "heard_about_note", "privacy_notice_accepted", "hp_check"] as const satisfies (keyof NewMembershipInput)[];
 // Checked against the contract so the form refuses what the API would refuse.
 export const NEW_MEMBERSHIP_LIMITS = { first_name: 100, last_name: 100, email: 254, phone: 25, heard_about_note: 200 } as const;
+
+// The signed-in person, from GET /api/v1/me.
+export type Me = {
+  id: string;
+  email: string | null;
+  roles: string[];
+  permissions: string[];
+  mfa_required: boolean;
+  mfa_verified: boolean;
+};
+export const ME_FIELDS = ["id", "email", "roles", "permissions", "mfa_required", "mfa_verified"] as const satisfies (keyof Me)[];

@@ -107,6 +107,7 @@ The UAT database is a separate Supabase project. The owner's setup steps, the SQ
 - `DATABASE_URL` is the API role's URL. `MIGRATION_DATABASE_URL` is the migration role's URL and is read by Alembic only.
 - Outside local development both URLs must include `sslmode=require`; the API and Alembic refuse to start without it.
 - Keep these values in your untracked `backend/.env` or a password manager, never in Git or chat.
+- The web container also reads `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` at run time (server only; never `NEXT_PUBLIC_`). Without them `/login` says sign-in is unavailable.
 - `SUPABASE_URL` is the public project address (https). The API checks sign-in tokens against the keys it publishes; without it, `/api/v1/me` and every other signed-in route answer 503. See [docs/runbooks/supabase-auth.md](docs/runbooks/supabase-auth.md).
 
 ## Checks

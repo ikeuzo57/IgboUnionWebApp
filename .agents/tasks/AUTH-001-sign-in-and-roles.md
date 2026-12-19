@@ -1,6 +1,6 @@
 # AUTH-001 — Sign-in, session and roles
 
-Status: backend slice built on `feature/auth-001-backend` (migration 0007, token checks, `/me`, bootstrap command, tests); frontend slice, Nginx limit and the manual UAT sign-in are still to do. The playbook has no AUTH epic: this task takes the identity groundwork out of MEM-007 (activation and login) and ADM-009 (roles) so that every later task that needs a signed-in user (membership review, the admin content pages, the member portal) can build on it. MEM-007 is then mostly done by this task; ADM-009 (screens for managing roles) stays separate.
+Status: backend slice merged; frontend slice built on `feature/auth-001-frontend` (server-side sign-in, `/login`, `/auth/callback`, `/auth/set-password`, `/account`, sign-out, proxy, Nginx limit). Still to do: applying migration 0007 to UAT, the first Super Admin invitation and the manual UAT sign-in check (each needs the owner's go-ahead). The playbook has no AUTH epic: this task takes the identity groundwork out of MEM-007 (activation and login) and ADM-009 (roles) so that every later task that needs a signed-in user (membership review, the admin content pages, the member portal) can build on it. MEM-007 is then mostly done by this task; ADM-009 (screens for managing roles) stays separate.
 
 ## ROLE
 Full-stack implementation agent (fastapi, nextjs, database, testing and security-review skills). Security review is mandatory: this task touches Supabase Auth, JWTs, roles and PII.
@@ -130,6 +130,6 @@ Expected: backend verification, dependencies, migration, `/me`, bootstrap comman
 - [x] The role-to-permission map comes from seeded data, and changing it needs a migration, not a code deploy of scattered checks.
 - [ ] The first Super Admin is created through an invitation and the bootstrap command, which writes an audit entry; the command refuses to run without confirmation.
 - [ ] An invited person can accept the link, set a password and sign in; signing out clears the session; a protected page redirects a signed-out visitor to `/login`.
-- [ ] No access or refresh token, or Supabase client, is present in browser JavaScript, `localStorage`, logs, URLs or the frontend bundle.
+- [x] No access or refresh token, or Supabase client, is present in browser JavaScript, `localStorage`, logs, URLs or the frontend bundle. (Checked in the build output: no Supabase code, key name or storage use in the browser files; session cookies are `httpOnly`.)
 - [x] The service-role key is not used or present anywhere.
 - [ ] Lint, type checks and tests pass; both CI workflows pass; the security review has no critical or high findings.
