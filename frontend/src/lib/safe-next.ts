@@ -18,6 +18,9 @@ export function safeNext(value: string | null | undefined): string {
     const parsed = new URL(value, "http://same-site.invalid");
     if (parsed.origin !== "http://same-site.invalid") return DEFAULT_AFTER_SIGN_IN;
     // Signing in must not loop back to the sign-in pages.
+    // The one exception: a password reset by someone with an authenticator passes through the
+    // code page on its way to choosing the password.
+    if (parsed.pathname === "/auth/set-password") return "/auth/set-password";
     if (parsed.pathname === "/login" || parsed.pathname.startsWith("/auth/")) return DEFAULT_AFTER_SIGN_IN;
     return parsed.pathname + parsed.search;
   } catch {

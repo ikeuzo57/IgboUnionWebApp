@@ -1,18 +1,35 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { AuthCard, PRIMARY_BUTTON } from "@/components/auth/AuthCard";
-import { ROLE_LABELS } from "@/content/auth";
+import { LAST_AUTHENTICATOR, ROLE_LABELS } from "@/content/auth";
+import { MAX_AUTHENTICATORS, enrolUrl, nextStep } from "@/lib/second-step";
+import { readSecondStep } from "@/lib/supabase/factors";
+import { createSupabase } from "@/lib/supabase/server";
 import { getMe } from "@/services/session";
 
-import { signOut } from "./actions";
+import { removeAuthenticator, signOut } from "./actions";
 
 export const metadata: Metadata = { title: "Your Account | Igbo Union of Saint Louis" };
 
-export default async function AccountPage() {
-  let me;
+const NOTICES: Record<string, string> = {
+  last: LAST_AUTHENTICATOR,
+  failed: "That authenticator could not be removed. Please try again.",
+};
+
+async function load() {
+  const me = await getMe();
+  if (!me) return { me: null, step: null };
+  const supabase = await createSupabase();
+  return { me, step: supabase ? await readSecondStep(supabase) : null };
+}
+
+export default async function AccountPage({ searchParams }: { searchParams: Promise<{ notice?: string }> }) {
+  const notice = NOTICES[(await searchParams).notice ?? ""];
+  let loaded;
   try {
-    me = await getMe();
+    loaded = await load();
   } catch {
     return (
       <AuthCard title="Your Account">
@@ -22,8 +39,12 @@ export default async function AccountPage() {
       </AuthCard>
     );
   }
+  const { me, step } = loaded;
   // The proxy only checks that a session cookie exists; FastAPI is what decided this one is no good.
-  if (!me) redirect("/login?next=%2Faccount");
+  if (!me || !step) redirect("/login?next=%2Faccount");
+  // Someone who still has the second step to do, or to set up, goes there first.
+  const destination = nextStep({ hasAuthenticator: step.verified.length > 0, passed: me.mfa_verified, required: me.mfa_required, next: "/account" });
+  if (destination !== "/account") redirect(destination);
   return (
     <AuthCard title="Your Account">
       <dl className="space-y-4 text-sm">
@@ -38,11 +59,38 @@ export default async function AccountPage() {
           </dd>
         </div>
       </dl>
-      {me.mfa_required && !me.mfa_verified ? (
-        <p role="status" className="mt-5 rounded-md bg-brand-green-soft p-3 text-sm text-brand-green-dark">
-          Your role needs a second sign-in step before officer tools can be used. Setting it up will be available soon.
-        </p>
-      ) : null}
+      <section aria-labelledby="second-step" className="mt-6 border-t border-gray-200 pt-5 text-sm">
+        <h2 id="second-step" className="font-bold">
+          Second sign-in step
+        </h2>
+        {notice ? (
+          <p role="alert" className="mt-2 text-brand-red">
+            {notice}
+          </p>
+        ) : null}
+        {step.verified.length === 0 ? (
+          <p className="mt-2 text-muted">Off. You can protect your account with an authenticator app.</p>
+        ) : (
+          <ul className="mt-2 space-y-2">
+            {step.verified.map((authenticator) => (
+              <li key={authenticator.id} className="flex items-center justify-between gap-3">
+                <span className="text-muted">{authenticator.name}</span>
+                <form action={removeAuthenticator}>
+                  <input type="hidden" name="factor_id" value={authenticator.id} />
+                  <button type="submit" className="font-semibold text-brand-red underline" aria-label={`Remove ${authenticator.name}`}>
+                    Remove
+                  </button>
+                </form>
+              </li>
+            ))}
+          </ul>
+        )}
+        {step.verified.length < MAX_AUTHENTICATORS ? (
+          <Link href={enrolUrl("/account")} prefetch={false} className="mt-3 inline-block font-semibold text-brand-green underline">
+            {step.verified.length === 0 ? "Set up an authenticator" : "Add a backup authenticator"}
+          </Link>
+        ) : null}
+      </section>
       <form action={signOut} className="mt-6">
         <button type="submit" className={PRIMARY_BUTTON}>
           Sign Out
