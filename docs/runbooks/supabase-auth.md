@@ -12,6 +12,9 @@ Written for the project owner. Nothing here prints or needs a password, key or t
   `http://localhost:3000/auth/callback`. Change both to the UAT domain once it exists.
 - **Authentication > Sign In / Providers.** Sign-ups off, Confirm email on, minimum password
   length 12.
+- **Secure password change** (Authentication > Sign In / Providers > Email, if your plan offers
+  it): require a recent sign-in before a password can be changed. Without it, any old session can
+  set a new password without knowing the current one.
 
 ## Tell the API which project to trust
 
@@ -63,6 +66,22 @@ from using the token up. Make sure **Site URL** is the address the person will u
 
 Every officer must enrol an authenticator before any permission works. The enrolment screens
 come with AUTH-002.
+
+## Logs
+
+The invitation and reset link carries a one-time token in its query string. Nginx logs the
+sign-in and callback routes without the query string, but **Cloudflare's own logs and any
+browser extension or proxy in between may still hold the full link**. Treat the invitation email
+like a password reset: ask officers to use it soon after it arrives, and send a fresh one if it
+may have been seen. Keep Nginx, Cloudflare and Droplet log access to the named few.
+
+## Supabase's rate limits see one address
+
+Every sign-in and session refresh reaches Supabase from the server, so Supabase's per-address
+limits count the whole site as one visitor. Someone hammering the site can use them up and make
+real people see "too many attempts". The site limits form posts in Nginx first, but also check
+the project's Auth rate-limit settings (Authentication > Rate Limits) and raise them to suit a
+Union of this size.
 
 ## Manual sign-in check on UAT (after the steps above)
 

@@ -11,6 +11,10 @@ export function supabaseConfig(): SupabaseConfig | null {
   return url && key ? { url, key } : null;
 }
 
+// Supabase names its session cookies sb-<project>-auth-token, in numbered chunks (.0, .1) when
+// the value is long. Other sb- cookies (such as a code verifier) are not a session.
+export const SESSION_COOKIE = /^sb-.+-auth-token(\.\d+)?$/;
+
 // The session lives in cookies the browser's JavaScript can never read. @supabase/ssr sets
 // them readable by default because it expects a browser client; there is none here.
 export const AUTH_COOKIE_OPTIONS = {

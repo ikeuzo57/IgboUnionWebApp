@@ -72,11 +72,32 @@ test("without a configured project a session cookie is simply ignored", async ()
   expect(getClaims).not.toHaveBeenCalled();
 });
 
+test("only a real session cookie counts: a code verifier or an empty value does not", async () => {
+  await proxy(request("/events", "sb-example-auth-token-code-verifier=abc"));
+  await proxy(request("/events", "sb-example-auth-token="));
+  await proxy(request("/events", "sb-=abc"));
+  expect(getClaims).not.toHaveBeenCalled();
+
+  await proxy(request("/events", "sb-example-auth-token.0=abc"));
+  expect(getClaims).toHaveBeenCalledOnce();
+});
+
 test("static files and images are not run through the proxy", () => {
   const matcher = new RegExp(`^${config.matcher[0]}$`);
 
   expect(matcher.test("/_next/static/chunk.js")).toBe(false);
   expect(matcher.test("/images/hero/skyline.webp")).toBe(false);
+  expect(matcher.test("/health")).toBe(false);
+  expect(matcher.test("/favicon.ico")).toBe(false);
+  expect(matcher.test("/icon.png")).toBe(false);
   expect(matcher.test("/login")).toBe(true);
   expect(matcher.test("/account")).toBe(true);
+});
+
+test("a path that merely starts like an excluded one is still covered", () => {
+  const matcher = new RegExp(`^${config.matcher[0]}$`);
+
+  expect(matcher.test("/health-fund")).toBe(true);
+  expect(matcher.test("/imagesgallery")).toBe(true);
+  expect(matcher.test("/icon.png.html")).toBe(true);
 });

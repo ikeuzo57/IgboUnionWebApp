@@ -1,7 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-import { hardenCookie, supabaseConfig } from "@/lib/supabase/config";
+import { SESSION_COOKIE, hardenCookie, supabaseConfig } from "@/lib/supabase/config";
 
 // Pages that need someone signed in. This is a convenience only: it saves a trip to a page that
 // would just redirect. The real checks are in the page and, above all, in FastAPI.
@@ -13,8 +13,8 @@ const startsWith = (path: string, prefixes: string[]) => prefixes.some((p) => pa
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  // Supabase names its session cookies sb-<project>-auth-token, in chunks for long values.
-  const hasSession = request.cookies.getAll().some((cookie) => cookie.name.startsWith("sb-"));
+  // Only a real session cookie counts: anything else would make us ask Supabase to check it.
+  const hasSession = request.cookies.getAll().some((cookie) => SESSION_COOKIE.test(cookie.name) && cookie.value);
 
   if (!hasSession && startsWith(pathname, PROTECTED)) {
     const target = new URL("/login", request.url);
@@ -46,6 +46,7 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Everything except static files and images.
-  matcher: ["/((?!_next/static|_next/image|images|favicon.ico|icon.png|health).*)"],
+  // Everything except static files and images. Each exclusion ends at a "/" or the end of the
+  // path, so a future route such as /health-fund is not skipped by accident.
+  matcher: ["/((?!_next/static|_next/image|images/|favicon\\.ico$|icon\\.png$|health$).*)"],
 };
