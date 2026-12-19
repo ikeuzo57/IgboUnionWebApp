@@ -33,6 +33,12 @@ test("so is a visitor to the set-password page", async () => {
   expect(response.status).toBe(307);
 });
 
+test.each(["/auth/enrol", "/auth/verify-code"])("%s needs someone signed in", async (path) => {
+  const response = await proxy(request(path));
+
+  expect(response.status).toBe(307);
+});
+
 test("public pages are untouched and an anonymous visitor costs no Supabase call", async () => {
   const response = await proxy(request("/events"));
 
@@ -100,4 +106,10 @@ test("a path that merely starts like an excluded one is still covered", () => {
   expect(matcher.test("/health-fund")).toBe(true);
   expect(matcher.test("/imagesgallery")).toBe(true);
   expect(matcher.test("/icon.png.html")).toBe(true);
+});
+
+test("the answer to a server action posted to an ordinary page is never cached", async () => {
+  const response = await proxy(new NextRequest("http://localhost:3000/events", { method: "POST", headers: { "next-action": "abc" } }));
+
+  expect(response.headers.get("cache-control")).toBe("private, no-store");
 });

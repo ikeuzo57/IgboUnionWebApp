@@ -7,6 +7,8 @@ test.each([
   ["/events", "/events"],
   ["/events?category=social&page=2", "/events?category=social&page=2"],
   ["/gallery/123", "/gallery/123"],
+  // A password reset passes through the code page on its way here.
+  ["/auth/set-password", "/auth/set-password"],
 ])("a path on this site is kept: %s", (value, expected) => {
   expect(safeNext(value)).toBe(expected);
 });
@@ -28,7 +30,8 @@ test.each([
   ["/login"],
   ["/login?next=/account"],
   ["/auth/callback"],
-  ["/auth/set-password"],
+  ["/auth/enrol"],
+  ["/auth/set-password/extra"],
   ["/" + "a".repeat(250)],
   ["/%2f%2fevil.example"],
   ["/%5cevil.example"],

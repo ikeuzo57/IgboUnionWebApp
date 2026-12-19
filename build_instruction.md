@@ -135,8 +135,13 @@ uv run --env-file .env python -m app.seed
 
    If a Super Admin already exists locally, add `--break-glass`. Use `revoke` in place of
    `grant` to remove a role.
-3. Sign in at http://localhost:3000/login. The account page shows your email and role. The note
-   about a second sign-in step is expected until those screens are built.
+3. Sign in at http://localhost:3000/login. An officer is taken to set up the second step: scan
+   the QR code with an authenticator app on your phone and enter the code. At the next sign-in
+   you are asked for a code after your password. The account page shows your email, role and
+   authenticators.
+
+To start the second step again for a test user, remove their factor in the Supabase dashboard
+(**Authentication > Users**, open the user).
 
 ## Tests and checks
 

@@ -6,6 +6,7 @@ import { AUTH_UNAVAILABLE, LOGIN_BUSY, LOGIN_FIELD_ERROR, LOGIN_REFUSED } from "
 import { safeNext } from "@/lib/safe-next";
 import { padTo } from "@/lib/timing";
 import { createSupabase } from "@/lib/supabase/server";
+import { destinationAfterPassword } from "@/services/session";
 
 export type LoginState = { error?: string; email?: string };
 
@@ -22,7 +23,7 @@ export async function signIn(_previous: LoginState, form: FormData): Promise<Log
   if (!supabase) return { error: AUTH_UNAVAILABLE, email };
   // Nothing from the form is logged. The password is never kept or echoed back.
   const startedAt = Date.now();
-  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) {
     // Refusals for an unknown address and for a wrong password take the same time.
     await padTo(startedAt);
@@ -30,5 +31,6 @@ export async function signIn(_previous: LoginState, form: FormData): Promise<Log
     if (!error.status || error.status >= 500) return { error: AUTH_UNAVAILABLE, email };
     return { error: LOGIN_REFUSED, email };
   }
-  redirect(next);
+  const hasAuthenticator = data.user?.factors?.some((factor) => factor.status === "verified") ?? false;
+  redirect(await destinationAfterPassword(data.session?.access_token, hasAuthenticator, next));
 }
