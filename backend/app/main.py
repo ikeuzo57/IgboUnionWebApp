@@ -13,6 +13,8 @@ from sqlalchemy.orm import Session
 
 from app.config import Settings
 from app.db import create_db_engine, get_session, require_tls_outside_local
+from app.modules.auth.router import router as auth_router
+from app.modules.auth.tokens import TokenVerifier
 from app.modules.contact.router import router as contact_router
 from app.modules.events.router import router as events_router
 from app.modules.gallery.router import router as gallery_router
@@ -86,7 +88,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     if url:
         require_tls_outside_local(url.get_secret_value(), settings.app_env)
     app.state.engine = create_db_engine(url.get_secret_value()) if url else None
+    app.state.token_verifier = (
+        TokenVerifier.for_project(settings.supabase_url) if settings.supabase_url else None
+    )
     app.include_router(router)
+    app.include_router(auth_router, prefix=API_PREFIX)
     app.include_router(events_router, prefix=API_PREFIX)
     app.include_router(stats_router, prefix=API_PREFIX)
     app.include_router(gallery_router, prefix=API_PREFIX)

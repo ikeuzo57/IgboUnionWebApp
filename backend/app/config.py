@@ -1,6 +1,6 @@
 from typing import Literal
 
-from pydantic import SecretStr
+from pydantic import SecretStr, field_validator
 from pydantic_settings import BaseSettings
 
 
@@ -12,3 +12,17 @@ class Settings(BaseSettings):
     # Used only by Alembic, with a database role that may change tables. Without it Alembic uses
     # DATABASE_URL. The API role in DATABASE_URL should not be able to create or drop tables.
     migration_database_url: SecretStr | None = None
+    # The public Supabase project address, such as https://<project-ref>.supabase.co. It is not a
+    # secret. Sign-in tokens are checked against the signing keys it publishes. Without it, every
+    # request that needs a signed-in user is refused with 503.
+    supabase_url: str | None = None
+
+    @field_validator("supabase_url")
+    @classmethod
+    def supabase_url_must_be_https(cls, value: str | None) -> str | None:
+        # An empty value (an unset variable passed through Compose) means "not configured".
+        if not value:
+            return None
+        if not value.startswith("https://"):
+            raise ValueError("SUPABASE_URL must start with https://")
+        return value

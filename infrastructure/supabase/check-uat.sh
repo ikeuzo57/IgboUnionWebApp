@@ -85,6 +85,21 @@ rights=$(printf '%s\n' \
 [ "$rights" = "f" ] || fail "API role can create schemas or objects in public (got '$rights')"
 pass "API role cannot create schemas or objects in public"
 
+# 2b. From migration 0007 on: the API role cannot rewrite what a role may do, nor alter or remove
+#     audit entries. (If igbo_api had another name, the migration's REVOKE would have done nothing.)
+grants=$(printf '%s\n' \
+    "select case when to_regclass('app.role_permissions') is null then 'absent'" \
+    "  when has_table_privilege(current_user, 'app.roles', 'INSERT, UPDATE, DELETE')" \
+    "    or has_table_privilege(current_user, 'app.permissions', 'INSERT, UPDATE, DELETE')" \
+    "    or has_table_privilege(current_user, 'app.role_permissions', 'INSERT, UPDATE, DELETE')" \
+    "    or has_table_privilege(current_user, 'app.audit_logs', 'UPDATE, DELETE, TRUNCATE') then 'writable'" \
+    "  else 'ok' end;" | run_sql 2>/dev/null || true)
+case "$grants" in
+    ok) pass "API role cannot change the role map or the audit log" ;;
+    absent) echo "skip role-map check: migration 0007 is not applied yet" ;;
+    *) fail "API role can change the role map or the audit log (got '$grants')" ;;
+esac
+
 # 3. The Supabase web API does not serve app to an anonymous caller. Only the answers that mean
 #    "refused" pass: anything else (no network, a mistyped URL, a server error, 200) is a failure.
 code=$(curl --silent --output /dev/null --write-out '%{http_code}' --max-time 15 \

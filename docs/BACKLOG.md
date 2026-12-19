@@ -119,6 +119,20 @@ Fixed before merge: the trap field is no longer named like a real field (autofil
 - When the email notification and admin inbox tasks land: build mail with the standard `email` package default policy (it rejects line breaks in headers) and use the address only as a header value; broaden the character check to Unicode control, line and paragraph separators and bidirectional overrides; show messages only as plain text in React; guard any CSV export against formula injection.
 - Consider an explicit `REVOKE ALL` on the `app` tables from the Supabase `anon` and `authenticated` roles, as a second layer beside not exposing the schema. It applies to every table, so do it once when the Supabase project exists.
 
+## Sign-in and roles (AUTH-001 backend, follow-ups)
+
+- **Ratify the permission map (ADR-013).** The executive committee confirms it matches the constitution and bylaws before officers use it with real data. Also name who sees applications in the privacy notice (`frontend/src/content/join.ts`, then bump `PRIVACY_NOTICE_VERSION`).
+- **Grant alerts** to the President and Vice President need the email provider. Until then grants are visible only in the audit log.
+- **Audit log:** a periodic export to a place the database roles cannot write, a retention period (suggested: at least a year), and the viewer (ADM-010). Today it is read in the database with the migration role.
+- **Lost authenticator procedure** and the written break-glass steps move into the runbook with AUTH-002.
+- **Enter-and-approve checks** (`approver != creator`, and the President or Vice President as a flagged backup) are built with the dues and membership approval tasks. They need `created_by` on those records.
+- **Audit entry when sensitive records are read or exported** (President and Vice President read everything).
+- **Enforce no self-grant and second-Super-Admin confirmation** in the role screens (ADM-009). The command-line step cannot know who runs it.
+- **Officer terms and office titles** (start and end dates, who holds which office) arrive with ADM-009; until then the handover checklist in `docs/runbooks/supabase-auth.md` applies.
+- **Local Compose** does not pass `SUPABASE_URL` to the API yet, so `/api/v1/me` answers 503 there. Add it with the frontend slice.
+- **Reviewer's low-priority notes (AUTH-001):** the key-list fetch follows no redirects but its timeout applies per network operation, not to the whole fetch; the application's database role can still write an audit entry naming any actor id (the database sets only the time), so the audit viewer (ADM-010) should flag entries from the command line.
+- **Request ids** are not generated yet, so `audit_logs.request_id` stays empty. Add them with the request-logging plan.
+
 ## Before any write endpoint or sign-in
 
 - `image_path` must be a validated relative storage key; pages must not use it verbatim.

@@ -84,6 +84,7 @@ def test_migrations_apply_match_models_and_reverse(
     engine = create_engine(parse_database_url(test_database_url))
     assert set(inspect(engine).get_table_names(schema="app")) == {
         "alembic_version",
+        "audit_logs",
         "contact_messages",
         "event_categories",
         "event_category_links",
@@ -92,7 +93,11 @@ def test_migrations_apply_match_models_and_reverse(
         "gallery_items",
         "media_assets",
         "new_membership",
+        "permissions",
+        "role_permissions",
+        "roles",
         "site_stats",
+        "user_roles",
     }
     assert inspect(engine).get_table_names(schema="public") == []
     engine.dispose()
@@ -120,4 +125,34 @@ def test_migrations_apply_match_models_and_reverse(
         version = connection.execute(text("select version_num from app.alembic_version")).scalar()
     assert version == ScriptDirectory.from_config(alembic_config).get_current_head()
     assert "events" in inspect(engine).get_table_names(schema="app")
+    engine.dispose()
+
+
+def test_downgrading_will_not_delete_audit_entries_unless_told_to(
+    test_database_url: str, alembic_config: Config, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    command.upgrade(alembic_config, "head")
+    engine = create_engine(parse_database_url(test_database_url))
+    # Committed for real, because the downgrade runs on its own connection.
+    with engine.begin() as connection:
+        connection.execute(
+            text(
+                "insert into app.audit_logs (id, actor_kind, action, target_type, target_id) "
+                "values (gen_random_uuid(), 'system', 'test.entry', 'test', '1')"
+            )
+        )
+    monkeypatch.delenv("ALLOW_AUDIT_LOG_DROP", raising=False)
+
+    with pytest.raises(RuntimeError, match="audit log"):
+        command.downgrade(alembic_config, "0006")
+    with engine.connect() as connection:
+        kept = connection.execute(text("select count(*) from app.audit_logs")).scalar()
+    assert kept == 1
+
+    monkeypatch.setenv("ALLOW_AUDIT_LOG_DROP", "yes")
+    command.downgrade(alembic_config, "0006")
+    command.upgrade(alembic_config, "head")
+    with engine.connect() as connection:
+        left = connection.execute(text("select count(*) from app.audit_logs")).scalar()
+    assert left == 0
     engine.dispose()
