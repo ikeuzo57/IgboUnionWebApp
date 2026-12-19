@@ -1,6 +1,6 @@
 # AUTH-001 — Sign-in, session and roles
 
-Status: draft, awaiting owner approval. The playbook has no AUTH epic: this task takes the identity groundwork out of MEM-007 (activation and login) and ADM-009 (roles) so that every later task that needs a signed-in user (membership review, the admin content pages, the member portal) can build on it. MEM-007 is then mostly done by this task; ADM-009 (screens for managing roles) stays separate.
+Status: backend slice built on `feature/auth-001-backend` (migration 0007, token checks, `/me`, bootstrap command, tests); frontend slice, Nginx limit and the manual UAT sign-in are still to do. The playbook has no AUTH epic: this task takes the identity groundwork out of MEM-007 (activation and login) and ADM-009 (roles) so that every later task that needs a signed-in user (membership review, the admin content pages, the member portal) can build on it. MEM-007 is then mostly done by this task; ADM-009 (screens for managing roles) stays separate.
 
 ## ROLE
 Full-stack implementation agent (fastapi, nextjs, database, testing and security-review skills). Security review is mandatory: this task touches Supabase Auth, JWTs, roles and PII.
@@ -26,7 +26,7 @@ The Union has Executives and Members. Access is driven by role, and a role is a 
 | Tech (developer) | SUPER_ADMIN | Technical administration: role assignment, settings, audit view. No business writes (decision 3). |
 | Members | MEMBER | Their own profile and member pages only. |
 
-Seeded now but held by no office: CONTENT_MANAGER (for a future delegate) and ADMIN.
+Seeded now but held by no office: CONTENT_MANAGER (for a future delegate) and ADMIN. The President's limited Super Admin power is a separate role, `ROLE_CONFIRMER` (`roles.confirm` and `audit.read`), held alongside EXECUTIVE; it needs its own role because SUPER_ADMIN also carries `roles.manage` and `settings.manage`. The mapping is recorded in [ADR-013](../../docs/adr/013-offices-roles-permissions.md).
 
 **Initial permissions** (seeded by the migration, so the role-to-permission map is data, not code): `view.all`, `members.read`, `members.approve`, `dues.manage`, `finance.records.manage`, `approvals.backup`, `roles.confirm`, `attendance.manage`, `documents.manage`, `content.manage`, `audit.read`, `roles.manage`, `settings.manage`. The exact list is finalised with the owner; the principle is one permission per kind of write.
 
@@ -120,16 +120,16 @@ security_requirements:
 Expected: backend verification, dependencies, migration, `/me`, bootstrap command and tests; Next.js sign-in, callback, set-password, account and sign-out pages, middleware and a server helper for calling FastAPI with the session; unit and Playwright tests with screenshots of the login and account pages; `docs/runbooks/supabase-auth.md`; Nginx limit for the auth routes; updated PROJECT_STATE, README and backlog.
 
 ## ACCEPTANCE CRITERIA
-- [ ] A token with a bad signature, wrong issuer, wrong audience, expired, not yet valid, missing `sub`, `alg: none`, or an HMAC algorithm is refused with 401 and no detail.
-- [ ] A valid token for a user without the required role gets 403; with it, 200.
-- [ ] `require_mfa` refuses a token that is not `aal2` and accepts one that is.
-- [ ] An unknown key id triggers at most one key refresh in a set period.
-- [ ] `/me` returns only id, email, roles and permissions, with `private, no-store`.
-- [ ] A permission test matrix passes for every office: President and Vice President are refused on every write permission; Treasurer and Financial Secretary can use finance and approval permissions but not content, attendance or role changes; Secretary and Assistant Secretary can use attendance, documents and content but not finance or role changes; Tech can manage roles and settings but not finance or content; a Member is refused all of them.
-- [ ] `revoke` removes a role at once: the next request from that person is refused. Grant and revoke each write an audit entry, and the API role can insert into `audit_logs` but not update or delete it.
-- [ ] The role-to-permission map comes from seeded data, and changing it needs a migration, not a code deploy of scattered checks.
+- [x] A token with a bad signature, wrong issuer, wrong audience, expired, not yet valid, missing `sub`, `alg: none`, or an HMAC algorithm is refused with 401 and no detail.
+- [x] A valid token for a user without the required role gets 403; with it, 200.
+- [x] `require_mfa` refuses a token that is not `aal2` and accepts one that is.
+- [x] An unknown key id triggers at most one key refresh in a set period.
+- [x] `/me` returns only id, email, roles and permissions, with `private, no-store`.
+- [x] A permission test matrix passes for every office: President and Vice President are refused on every write permission; Treasurer and Financial Secretary can use finance and approval permissions but not content, attendance or role changes; Secretary and Assistant Secretary can use attendance, documents and content but not finance or role changes; Tech can manage roles and settings but not finance or content; a Member is refused all of them.
+- [x] `revoke` removes a role at once: the next request from that person is refused. Grant and revoke each write an audit entry, and the API role can insert into `audit_logs` but not update or delete it.
+- [x] The role-to-permission map comes from seeded data, and changing it needs a migration, not a code deploy of scattered checks.
 - [ ] The first Super Admin is created through an invitation and the bootstrap command, which writes an audit entry; the command refuses to run without confirmation.
 - [ ] An invited person can accept the link, set a password and sign in; signing out clears the session; a protected page redirects a signed-out visitor to `/login`.
 - [ ] No access or refresh token, or Supabase client, is present in browser JavaScript, `localStorage`, logs, URLs or the frontend bundle.
-- [ ] The service-role key is not used or present anywhere.
+- [x] The service-role key is not used or present anywhere.
 - [ ] Lint, type checks and tests pass; both CI workflows pass; the security review has no critical or high findings.
