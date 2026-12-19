@@ -5,7 +5,7 @@ import { SESSION_COOKIE, hardenCookie, supabaseConfig } from "@/lib/supabase/con
 
 // Pages that need someone signed in. This is a convenience only: it saves a trip to a page that
 // would just redirect. The real checks are in the page and, above all, in FastAPI.
-const PROTECTED = ["/account", "/auth/set-password"];
+const PROTECTED = ["/account", "/auth/set-password", "/auth/enrol", "/auth/verify-code"];
 // Pages whose answers belong to one person, so no shared cache may keep them.
 const PRIVATE = ["/login", "/account", "/auth"];
 
@@ -41,7 +41,10 @@ export async function proxy(request: NextRequest) {
     // Verifies the token and refreshes it when it is about to expire.
     await supabase.auth.getClaims();
   }
-  if (startsWith(pathname, PRIVATE)) response.headers.set("Cache-Control", "private, no-store");
+  // A Server Action can be posted to any page, and its answer may carry an authenticator key.
+  if (startsWith(pathname, PRIVATE) || request.headers.has("next-action")) {
+    response.headers.set("Cache-Control", "private, no-store");
+  }
   return response;
 }
 

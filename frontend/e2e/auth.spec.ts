@@ -83,6 +83,13 @@ test("so does the set-password page", async ({ page }) => {
   await expect(page).toHaveURL(/\/login\?next=%2Fauth%2Fset-password$/);
 });
 
+test("the second-step pages send a signed-out visitor to sign in", async ({ page }) => {
+  for (const path of ["/auth/enrol", "/auth/verify-code"]) {
+    await page.goto(path);
+    await expect(page).toHaveURL(new RegExp(`/login\\?next=${encodeURIComponent(path)}$`));
+  }
+});
+
 test("an invitation link with nothing valid in it explains itself", async ({ page }) => {
   await page.goto("/auth/callback");
 

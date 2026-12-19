@@ -64,8 +64,42 @@ from using the token up. Make sure **Site URL** is the address the person will u
    (keep the reason short and free of personal details). Running it again prints `unchanged:`
    and writes nothing.
 
-Every officer must enrol an authenticator before any permission works. The enrolment screens
-come with AUTH-002.
+Every officer must enrol an authenticator before any permission works (next section).
+
+## The second sign-in step (authenticator app)
+
+Check that **Authentication > Multi-Factor** has the authenticator app (TOTP) enabled.
+
+**Appointing an officer, in this order:**
+1. Create or invite the account.
+2. The person signs in and, at `/auth/enrol`, scans the QR code with an authenticator app (or
+   types the key) and enters the code. At this point they have no role, so they reach it from
+   **Your Account > Set up an authenticator**.
+3. Confirm with them, by phone or in person, that **they** set it up.
+4. Only then grant the role.
+
+The order matters: until someone has enrolled, anyone who knows their password could enrol an
+authenticator of their own. For the first Super Admins, where the role may be granted first,
+enrol the same day the account is created. Recommend that officers add a backup authenticator
+(for example on a second device) from **Your Account**.
+
+**Before release, and after any manual grant:** check that every officer role holder has an
+authenticator (**Authentication > Users**, open each one). Revoke the roles of anyone who does not
+until they have enrolled: without one, whoever has their password could enrol their own.
+
+The app's rule that an officer keeps at least one authenticator is a guard against mistakes only:
+someone already signed in with the code could remove it directly in Supabase, which would merely
+stop their officer permissions working.
+
+**Lost or replaced phone:**
+1. Two officers confirm the person's identity.
+2. Revoke their officer roles (command below), so the event is in our audit log.
+3. A Supabase dashboard member removes the authenticator: **Authentication > Users**, open the
+   user, remove the factor.
+4. The person signs in and enrols again; confirm with them, then grant the roles again.
+
+If the person still has a backup authenticator, they sign in with it and remove the lost one on
+**Your Account**; no revoke is needed. Supabase offers no recovery codes.
 
 ## Logs
 
@@ -89,8 +123,10 @@ Automated tests never use the real project, so do this once by hand with the fir
 
 1. Open the invitation email, follow the link, press **Accept Invitation**, choose a password of
    at least 12 characters. You land on **Your Account**.
-2. It shows your email and your role, and (for an officer) says a second sign-in step is needed.
-3. **Sign Out**, then sign in again at `/login`. Try a wrong password: the message is the same
+2. An officer is taken to set up an authenticator: scan the QR code, enter the code. **Your
+   Account** then shows your email, role and the authenticator.
+3. **Sign Out**, then sign in again at `/login`: after the password you are asked for the code. A
+   wrong code is refused. Try a wrong password: the message is the same
    whether or not the address exists.
 4. Open `/account` in a private window: you are sent to `/login`.
 5. In your browser's developer tools, **Application > Cookies**: the `sb-...-auth-token` cookies
@@ -110,9 +146,7 @@ Automated tests never use the real project, so do this once by hand with the fir
 
 ## When things go wrong
 
-- **Lost authenticator.** Not yet automated. Two Super Admins agree the person's identity, then
-  one resets their factor in the dashboard (Authentication > Users). A written procedure comes
-  with AUTH-002.
+- **Lost authenticator.** See "The second sign-in step" above.
 - **Both Super Admins unreachable.** The Supabase organization Owner runs the command with
   `--break-glass` instead of `--operator`. The audit entry is flagged `break_glass`. Treat it as
   a last resort and tell the other officers afterwards.
