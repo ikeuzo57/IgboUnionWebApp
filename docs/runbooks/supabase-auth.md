@@ -19,6 +19,27 @@ Set `SUPABASE_URL` (for example `https://<project-ref>.supabase.co`, no trailing
 API's environment. It is not a secret. Without it every signed-in request is refused with 503.
 The API contacts only that project's key list, over https, and caches it.
 
+## Tell the web site which project to use
+
+The Next.js container needs two values at run time (not build time, so one image serves every
+environment): `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`. Both come from the dashboard's
+Connect dialog. The publishable key is not a secret, but it is still kept out of Git and read
+only on the server: the site has no Supabase code in the browser. **Never** give the web site the
+secret (service-role) key. For local Compose, put both in your shell or an untracked `.env` next
+to the Compose file; without them the sign-in page says sign-in is unavailable.
+
+## Invitation and password-reset emails
+
+The site accepts links of the form `<site>/auth/callback?token_hash=...&type=invite` (or
+`recovery`). In the dashboard, **Authentication > Email Templates**, change the links:
+
+- **Invite user:** `{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&type=invite`
+- **Reset password:** `{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&type=recovery`
+
+The link only opens a page with an **Accept Invitation** button; the one-time token is used when
+the person presses it. That keeps email security scanners, which open every link in a message,
+from using the token up. Make sure **Site URL** is the address the person will use.
+
 ## First Super Admin and the second Super Admin
 
 1. In the Supabase dashboard, **Authentication > Users > Add user > Send invitation**, using
@@ -42,6 +63,20 @@ The API contacts only that project's key list, over https, and caches it.
 
 Every officer must enrol an authenticator before any permission works. The enrolment screens
 come with AUTH-002.
+
+## Manual sign-in check on UAT (after the steps above)
+
+Automated tests never use the real project, so do this once by hand with the first Super Admin:
+
+1. Open the invitation email, follow the link, press **Accept Invitation**, choose a password of
+   at least 12 characters. You land on **Your Account**.
+2. It shows your email and your role, and (for an officer) says a second sign-in step is needed.
+3. **Sign Out**, then sign in again at `/login`. Try a wrong password: the message is the same
+   whether or not the address exists.
+4. Open `/account` in a private window: you are sent to `/login`.
+5. In your browser's developer tools, **Application > Cookies**: the `sb-...-auth-token` cookies
+   are marked **HttpOnly** (and **Secure** over https), and **Local Storage** holds nothing from
+   this site.
 
 ## Taking a role away (change of office, or suspected compromise)
 

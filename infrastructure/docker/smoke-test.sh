@@ -34,3 +34,16 @@ for _ in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15; do
 done
 [ "$limited" = "1" ] || { echo "FAIL form rate limit: no 429 after 15 quick requests" >&2; exit 1; }
 echo "ok   form rate limit answers 429"
+
+# The sign-in routes have their own, stricter limit, which counts form posts only.
+code=$(status "$base/login")
+[ "$code" = "200" ] || { echo "FAIL the sign-in page itself should load freely: got $code" >&2; exit 1; }
+limited=0
+i=0
+while [ "$i" -lt 40 ]; do
+    code=$(status --request POST --data 'x=1' "$base/login")
+    [ "$code" = "429" ] && limited=1
+    i=$((i + 1))
+done
+[ "$limited" = "1" ] || { echo "FAIL sign-in rate limit: no 429 after 40 quick posts" >&2; exit 1; }
+echo "ok   sign-in posts are rate limited (429)"

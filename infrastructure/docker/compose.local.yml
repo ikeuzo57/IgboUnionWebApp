@@ -6,6 +6,10 @@ services:
     environment:
       # Pages call the API over the private network, not through Nginx.
       API_INTERNAL_URL: http://api:8000
+      # Sign-in is off until these are set in your shell or an untracked .env next to this file.
+      # The publishable key is not a secret, but it is read on the server only.
+      SUPABASE_URL: ${SUPABASE_URL:-}
+      SUPABASE_PUBLISHABLE_KEY: ${SUPABASE_PUBLISHABLE_KEY:-}
     expose: ["3000"]
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
@@ -36,6 +40,8 @@ services:
     environment:
       APP_ENV: local
       DATABASE_URL: postgresql+psycopg://igbo:igbo_local_only@db:5432/igbo
+      # The project whose sign-in tokens the API trusts. Empty means signed-in routes answer 503.
+      SUPABASE_URL: ${SUPABASE_URL:-}
     depends_on:
       db:
         condition: service_healthy

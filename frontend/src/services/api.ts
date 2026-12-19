@@ -15,21 +15,23 @@ export class ApiError extends Error {
   }
 }
 
-export async function get<T>(path: string, params?: URLSearchParams): Promise<T | null> {
+export async function get<T>(path: string, params?: URLSearchParams, token?: string): Promise<T | null> {
   const url = `${apiUrl()}/api/v1${path}${params ? `?${params}` : ""}`;
   let response: Response;
   try {
     // Public data, but never reuse an answer: a draft that was just published must appear.
     response = await fetch(url, {
       cache: "no-store",
-      headers: { accept: "application/json" },
+      // The bearer token is the visitor's own, sent only over the private network, never logged.
+      headers: token ? { accept: "application/json", authorization: `Bearer ${token}` } : { accept: "application/json" },
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
   } catch {
     throw new ApiError(null);
   }
-  // 422 means the id was not a valid UUID: that is not an event either.
-  if (response.status === 404 || response.status === 422) return null;
+  // 422 means the id was not a valid UUID: that is not an event either. 401 means the token was
+  // not accepted, which the caller treats as "not signed in".
+  if (response.status === 404 || response.status === 422 || response.status === 401) return null;
   if (!response.ok) throw new ApiError(response.status);
   return (await response.json()) as T;
 }
