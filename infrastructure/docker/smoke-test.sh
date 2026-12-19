@@ -34,3 +34,21 @@ for _ in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15; do
 done
 [ "$limited" = "1" ] || { echo "FAIL form rate limit: no 429 after 15 quick requests" >&2; exit 1; }
 echo "ok   form rate limit answers 429"
+
+# Form posts are limited site-wide, because a Server Action is chosen by a header and not by the
+# address. Posts to an ordinary page must run into the limit...
+code=$(status "$base/login")
+[ "$code" = "200" ] || { echo "FAIL the sign-in page itself should load freely: got $code" >&2; exit 1; }
+limited=0
+i=0
+while [ "$i" -lt 40 ]; do
+    code=$(status --request POST --data 'x=1' "$base/events")
+    [ "$code" = "429" ] && limited=1
+    i=$((i + 1))
+done
+[ "$limited" = "1" ] || { echo "FAIL post rate limit: no 429 after 40 quick posts to /events" >&2; exit 1; }
+echo "ok   form posts to any page are rate limited (429)"
+# ...and the sign-in routes share the same allowance, so they are limited too.
+code=$(status --request POST --data 'x=1' "$base/login")
+[ "$code" = "429" ] || { echo "FAIL sign-in posts are not limited: got $code" >&2; exit 1; }
+echo "ok   sign-in posts are rate limited (429)"

@@ -129,7 +129,15 @@ Fixed before merge: the trap field is no longer named like a real field (autofil
 - **Audit entry when sensitive records are read or exported** (President and Vice President read everything).
 - **Enforce no self-grant and second-Super-Admin confirmation** in the role screens (ADM-009). The command-line step cannot know who runs it.
 - **Officer terms and office titles** (start and end dates, who holds which office) arrive with ADM-009; until then the handover checklist in `docs/runbooks/supabase-auth.md` applies.
-- **Local Compose** does not pass `SUPABASE_URL` to the API yet, so `/api/v1/me` answers 503 there. Add it with the frontend slice.
+- **Supabase sees one client address** for all sign-ins. Check whether the project can rate-limit on a forwarded client address and send it; otherwise raise the Auth rate limits (see the auth runbook). A session refresh that fails with 429 makes the library delete the session, so heavy load could sign real people out.
+- **Cloudflare keeps full URLs in its logs**, including the invitation token. Decide a log-retention period and who may read them (FND-008).
+- **The proxy checks the session on every page load** for people who hold one. Fine at this size; if it becomes a cost, check only on routes that need it and refresh on a timer.
+- **Test the invitation flow end to end (deferred by the owner, 2026-12-19).** Needs custom SMTP so the Supabase invite and reset email templates can be edited; the owner will set up Brevo when the email provider is taken up (record it in a short ADR). Then: change both templates (see `docs/runbooks/supabase-auth.md`), invite a test user, check **Accept Invitation** leads to the password page, and test a reset link too. Until then test sign-in with **Add user > Create new user**. Required before real officers are invited.
+- **Password reset request form** (`/forgot-password`): today a member who forgets a password must ask an officer for a new link. Needs the email provider for volume, and a Supabase reset request (`resetPasswordForEmail`).
+- **Session lifetime and "sign out everywhere".** Supabase's defaults apply (about an hour for the access token, refreshed on use). Decide inactivity timeouts, and whether revoking a role should also end the person's sessions.
+- **Header does not show who is signed in** (it would make every public page per-request). A small signed-in indicator can come with the admin page, which is per-request anyway.
+- **Security headers (CSP, frame and referrer policy) for the sign-in pages** belong with the FND-008 headers work; the invitation page already sends `Referrer-Policy: no-referrer` through metadata.
+- **Browser tests cannot sign in** (no test Supabase project). A signed-in flow could run against a local Supabase stack later; today it is the manual check in the auth runbook.
 - **Reviewer's low-priority notes (AUTH-001):** the key-list fetch follows no redirects but its timeout applies per network operation, not to the whole fetch; the application's database role can still write an audit entry naming any actor id (the database sets only the time), so the audit viewer (ADM-010) should flag entries from the command line.
 - **Request ids** are not generated yet, so `audit_logs.request_id` stays empty. Add them with the request-logging plan.
 
