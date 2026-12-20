@@ -26,6 +26,7 @@ import {
   ADMIN_EVENT_PAGE_FIELDS,
   ADMIN_EVENT_SUMMARY_FIELDS,
   EVENT_INPUT_FIELDS,
+  EVENT_SAVED_FIELDS,
 } from "@/api/types";
 import { EVENT_LIMITS } from "@/content/admin-events";
 
@@ -51,6 +52,7 @@ test.each([
   ["AdminEventPage", ADMIN_EVENT_PAGE_FIELDS],
   ["AdminEventDetail", ADMIN_EVENT_DETAIL_FIELDS],
   ["EventIn", EVENT_INPUT_FIELDS],
+  ["EventSaved", EVENT_SAVED_FIELDS],
 ])("%s matches the frontend types", (schema, fields) => {
   expect([...fields].sort()).toEqual(properties(schema).sort());
 });

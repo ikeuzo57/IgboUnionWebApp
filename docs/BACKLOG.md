@@ -115,7 +115,9 @@ Contact inbox needs a "read by" record.
 
 ## Events management: follow-ups (ADM-006)
 
-- Still to build: event pictures, registration, managing categories, restoring a cancelled event.
+- Event pictures are built (ADM-006b). The public bucket, `MEDIA_BASE_URL` and `SUPABASE_SECRET_KEY` must also be set on the server (FND-008), with the bucket host in the CSP `img-src`. A failed delete leaves a stray file, named in the API log.
+- Low security finding, accepted: the 6 MB request size applies to every Server Action reached through `/admin/events`, including anonymous ones; the Nginx post limit contains it.
+- Still to build: registration, managing categories, restoring a cancelled event.
 - Low security review findings, accepted for now: the audit log says which fields of an event changed, not what they said, and a deleted draft cannot be identified afterwards; nothing limits how long an event may last, so a mistyped year keeps it under Upcoming; saving an event whose times have seconds rounds them to the minute.
 - When gallery management lands, deleting a draft that an album points to must be refused or audited.
 

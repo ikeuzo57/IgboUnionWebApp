@@ -3,19 +3,22 @@ import Link from "next/link";
 import type { EventSummary } from "@/api/types";
 import { ArrowRightIcon, ClockIcon, LeafIcon, PinIcon } from "@/components/icons";
 import { dateBlock, formatStart } from "@/lib/format";
+import { mediaUrl } from "@/lib/media";
 
 function HomeEventCard({ event }: { event: EventSummary }) {
   const date = dateBlock(event.starts_at);
+  const picture = event.image_path ? mediaUrl(event.image_path) : null;
   return (
     <li>
       <article className="flex h-full flex-col">
-        {/* Stand-in until original event photos are supplied (image_path is not shown yet). */}
-        <div
-          aria-hidden="true"
-          className="relative flex h-44 items-center justify-center rounded-xl bg-gradient-to-br from-brand-green to-brand-green-dark text-brand-lime"
-        >
-          <LeafIcon className="h-12 w-12" />
-          <p className="absolute -bottom-6 left-4 rounded-lg bg-white px-3 py-1.5 text-center font-bold uppercase leading-tight text-ink shadow">
+        <div className="relative flex h-44 items-center justify-center rounded-xl bg-gradient-to-br from-brand-green to-brand-green-dark text-brand-lime">
+          {picture ? (
+            // eslint-disable-next-line @next/next/no-img-element -- served by Storage, already sized by the API
+            <img src={picture} alt={event.title} className="h-full w-full rounded-xl object-cover" />
+          ) : (
+            <LeafIcon className="h-12 w-12" />
+          )}
+          <p aria-hidden="true" className="absolute -bottom-6 left-4 rounded-lg bg-white px-3 py-1.5 text-center font-bold uppercase leading-tight text-ink shadow">
             <span className="block text-xs">{date.month}</span>
             <span className="block text-2xl">{date.day}</span>
           </p>

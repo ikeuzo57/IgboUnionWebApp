@@ -16,6 +16,9 @@ class Settings(BaseSettings):
     # secret. Sign-in tokens are checked against the signing keys it publishes. Without it, every
     # request that needs a signed-in user is refused with 503.
     supabase_url: str | None = None
+    # The project's secret (service_role) key, used only to store and remove pictures. It grants
+    # full access to the project: never give it to the web app. Without it uploads answer 503.
+    supabase_secret_key: SecretStr | None = None
 
     @field_validator("supabase_url")
     @classmethod
