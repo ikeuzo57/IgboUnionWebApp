@@ -1,9 +1,30 @@
 // The sections of the officers' portal and the permissions that show each one. This only decides
 // what is offered; FastAPI decides what is allowed.
-export const SECTIONS = [{ href: "/admin/applications", label: "Membership Applications", any: ["members.read", "view.all"] }] as const;
+export const SECTIONS = [
+  { href: "/admin/applications", label: "Membership Applications", any: ["members.read", "view.all"] },
+  { href: "/admin/events", label: "Events Management", any: ["content.manage", "view.all"] },
+] as const;
 
 export function visibleSections(permissions: string[]) {
   return SECTIONS.filter((section) => section.any.some((permission) => permissions.includes(permission)));
+}
+
+// Whether this person is offered the section at this address.
+export function canOpen(permissions: string[], href: string): boolean {
+  return visibleSections(permissions).some((section) => section.href === href);
+}
+
+export const EVENT_VIEWS = [
+  { value: "upcoming", label: "Upcoming" },
+  { value: "past", label: "Past" },
+  { value: "drafts", label: "Drafts" },
+  { value: "cancelled", label: "Cancelled" },
+  { value: "all", label: "All" },
+] as const;
+export type EventView = (typeof EVENT_VIEWS)[number]["value"];
+
+export function eventViewFrom(value: string | undefined): EventView {
+  return EVENT_VIEWS.find((view) => view.value === value)?.value ?? "upcoming";
 }
 
 export const VIEWS = [

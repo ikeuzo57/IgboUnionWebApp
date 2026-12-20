@@ -8,8 +8,9 @@ import { StatusBadge } from "@/components/admin/StatusBadge";
 import { MATCH_LABELS, NOTICES } from "@/content/admin";
 import { HEARD_ABOUT_OPTIONS } from "@/content/join";
 import { formatDay } from "@/lib/format";
-import { UUID_SHAPE, visibleSections } from "@/lib/portal";
-import { getApplication, portalUser } from "@/services/applications";
+import { UUID_SHAPE, canOpen } from "@/lib/portal";
+import { getApplication } from "@/services/applications";
+import { portalUser } from "@/services/portal";
 
 import { approveApplication } from "./actions";
 
@@ -30,13 +31,13 @@ export default async function ApplicationPage({ params, searchParams }: Props) {
   const { id } = await params;
   if (!UUID_SHAPE.test(id)) notFound();
   const me = await portalUser(`/admin/applications/${id}`);
-  if (visibleSections(me.permissions).length === 0) return <NoAccess />;
+  if (!canOpen(me.permissions, "/admin/applications")) return <NoAccess />;
   const application = await getApplication(id);
   if (!application) notFound();
   const notice = NOTICES[(await searchParams).notice ?? ""];
   const heard = HEARD_ABOUT_OPTIONS.find((option) => option.value === application.heard_about)?.label ?? application.heard_about;
   return (
-    <PortalShell permissions={me.permissions} title={`${application.first_name} ${application.last_name}`}>
+    <PortalShell permissions={me.permissions} current="/admin/applications" title={`${application.first_name} ${application.last_name}`}>
       <p className="text-sm">
         <Link href="/admin/applications" prefetch={false} className="font-semibold text-brand-green underline">
           Back to all applications

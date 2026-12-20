@@ -5,8 +5,9 @@ import { redirect } from "next/navigation";
 import { NoAccess, PortalShell } from "@/components/admin/PortalShell";
 import { StatusBadge } from "@/components/admin/StatusBadge";
 import { formatDay } from "@/lib/format";
-import { PAGE_SIZE, VIEWS, pageFrom, viewFrom, visibleSections, type View } from "@/lib/portal";
-import { listApplications, portalUser } from "@/services/applications";
+import { PAGE_SIZE, VIEWS, canOpen, pageFrom, viewFrom, type View } from "@/lib/portal";
+import { listApplications } from "@/services/applications";
+import { portalUser } from "@/services/portal";
 
 export const metadata: Metadata = { title: "Membership Applications | Igbo Union of Saint Louis" };
 
@@ -17,12 +18,12 @@ export default async function ApplicationsPage({ searchParams }: { searchParams:
   const view = viewFrom(query.view);
   const page = pageFrom(query.page);
   const me = await portalUser("/admin/applications");
-  if (visibleSections(me.permissions).length === 0) return <NoAccess />;
+  if (!canOpen(me.permissions, "/admin/applications")) return <NoAccess />;
   const applications = await listApplications(view, page);
   if (!applications) redirect("/login?next=%2Fadmin%2Fapplications");
   const pages = Math.max(1, Math.ceil(applications.total / PAGE_SIZE));
   return (
-    <PortalShell permissions={me.permissions} title="Membership Applications" intro="Review requests to join the Union.">
+    <PortalShell permissions={me.permissions} current="/admin/applications" title="Membership Applications" intro="Review requests to join the Union.">
       <nav aria-label="Filter by status" className="flex flex-wrap gap-2">
         {VIEWS.map((item) => (
           <Link
