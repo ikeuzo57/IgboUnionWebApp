@@ -1,11 +1,13 @@
 """Officers managing events. Every change is audited in the same transaction, with the event's id
 and fixed words only."""
 
+import logging
 import uuid
 from datetime import UTC, datetime
 
 from sqlalchemy.orm import Session
 
+from app.images import clean_picture
 from app.modules.auth.dependencies import CurrentUser
 from app.modules.auth.service import record_audit
 from app.modules.events import admin_repository as repository
@@ -19,6 +21,12 @@ from app.modules.events.admin_schemas import (
     EventUpdateIn,
 )
 from app.modules.events.models import Event, EventStatus
+from app.storage import StorageUnavailable, SupabaseStorage
+
+logger = logging.getLogger(__name__)
+
+# The public bucket. A stored key is "<bucket>/<name>"; only keys in it are ever deleted.
+BUCKET = "event-images"
 
 MANAGE_PERMISSION = "content.manage"
 READ_PERMISSIONS = (MANAGE_PERMISSION, "view.all")
@@ -81,6 +89,7 @@ def read(session: Session, user: CurrentUser, event_id: uuid.UUID) -> AdminEvent
         **_summary(event),
         description=event.description,
         categories=[category.code for category in event.categories],
+        image_path=event.image_path,
         version=event.updated_at,
         can_edit=manage and event.status in EDITABLE,
         can_publish=manage and event.status == EventStatus.DRAFT,
@@ -104,7 +113,7 @@ def create(session: Session, user: CurrentUser, data: EventIn) -> EventSaved:
         categories=_categories(session, data.categories),
     )
     repository.add(session, event)
-    saved = EventSaved(id=event.id, status=event.status)
+    saved = EventSaved(id=event.id, status=event.status, version=event.updated_at)
     _audit(session, user, "create", event.id)
     session.commit()
     return saved
@@ -134,7 +143,7 @@ def update(
         setattr(event, name, getattr(data, name))
     event.categories = categories
     event.updated_at = datetime.now(UTC)
-    saved = EventSaved(id=event.id, status=event.status)
+    saved = EventSaved(id=event.id, status=event.status, version=event.updated_at)
     _audit(session, user, "update", event_id, {"fields": changed})
     session.commit()
     return saved
@@ -152,10 +161,11 @@ def _set_status(
     event = _locked(session, event_id, version, allowed)
     previous = event.status
     event.status = status
-    event.updated_at = datetime.now(UTC)
+    moment = datetime.now(UTC)
+    event.updated_at = moment
     _audit(session, user, action, event_id, {"from": previous})
     session.commit()
-    return EventSaved(id=event_id, status=status)
+    return EventSaved(id=event_id, status=status, version=moment)
 
 
 def publish(session: Session, user: CurrentUser, event_id: uuid.UUID, version: datetime):
@@ -176,9 +186,84 @@ def cancel(session: Session, user: CurrentUser, event_id: uuid.UUID, version: da
     )
 
 
-def delete(session: Session, user: CurrentUser, event_id: uuid.UUID, version: datetime):
+def _discard(storage: SupabaseStorage | None, key: str | None) -> None:
+    """Delete a picture no event uses any more. A failure leaves a stray file, nothing worse."""
+    if storage is None or not key or not key.startswith(f"{BUCKET}/"):
+        return
+    try:
+        storage.delete(key)
+    except StorageUnavailable:
+        # The key is a random name, so it is safe to log and lets someone remove the file.
+        logger.warning("Stored picture was not deleted: %s", key)
+
+
+def set_image(
+    session: Session,
+    storage: SupabaseStorage | None,
+    user: CurrentUser,
+    event_id: uuid.UUID,
+    version: datetime,
+    data: bytes,
+) -> EventSaved:
+    if storage is None:
+        raise StorageUnavailable
+    picture = clean_picture(data)
+    # Checked before uploading so a stale or forbidden change sends nothing, and again, with the
+    # row locked, afterwards. The row is not held while the file is on its way.
+    event = repository.get(session, event_id)
+    if event is None:
+        raise NotFound
+    if event.updated_at != version or event.status not in EDITABLE:
+        raise Conflict
+    session.commit()
+    key = f"{BUCKET}/{uuid.uuid4().hex}.{picture.extension}"
+    storage.upload(key, picture.data, picture.content_type)
+    try:
+        event = _locked(session, event_id, version, EDITABLE)
+        previous = event.image_path
+        moment = datetime.now(UTC)
+        event.image_path = key
+        event.updated_at = moment
+        saved = EventSaved(id=event_id, status=event.status, version=moment)
+        _audit(session, user, "image.set", event_id)
+        session.commit()
+    except Exception:
+        _discard(storage, key)
+        raise
+    _discard(storage, previous)
+    return saved
+
+
+def remove_image(
+    session: Session,
+    storage: SupabaseStorage | None,
+    user: CurrentUser,
+    event_id: uuid.UUID,
+    version: datetime,
+) -> EventSaved:
+    event = _locked(session, event_id, version, EDITABLE)
+    previous = event.image_path
+    moment = datetime.now(UTC)
+    event.image_path = None
+    event.updated_at = moment
+    saved = EventSaved(id=event_id, status=event.status, version=moment)
+    _audit(session, user, "image.remove", event_id)
+    session.commit()
+    _discard(storage, previous)
+    return saved
+
+
+def delete(
+    session: Session,
+    storage: SupabaseStorage | None,
+    user: CurrentUser,
+    event_id: uuid.UUID,
+    version: datetime,
+):
     event = _locked(session, event_id, version, (EventStatus.DRAFT,))
+    picture = event.image_path
     repository.delete(session, event)
     _audit(session, user, "delete", event_id)
     session.commit()
-    return EventSaved(id=event_id, status=EventStatus.DRAFT)
+    _discard(storage, picture)
+    return EventSaved(id=event_id, status=EventStatus.DRAFT, version=version)

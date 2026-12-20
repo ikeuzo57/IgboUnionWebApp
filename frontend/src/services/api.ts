@@ -8,6 +8,7 @@ function apiUrl(): string {
   return "http://localhost:8000";
 }
 const TIMEOUT_MS = 8000;
+const UPLOAD_TIMEOUT_MS = 40_000;
 
 export class ApiError extends Error {
   constructor(readonly status: number | null) {
@@ -49,6 +50,31 @@ export async function post(path: string, token: string, body?: unknown): Promise
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
     return response.status;
+  } catch {
+    throw new ApiError(null);
+  }
+}
+
+// Like post, for the changes whose answer is needed: the status, and the body when it worked.
+export async function postFor<T>(path: string, token: string, body: unknown): Promise<{ status: number; data: T | null }> {
+  return request<T>(path, token, JSON.stringify(body), "application/json", TIMEOUT_MS);
+}
+
+// A file, sent as it is. It takes longer than other requests: the API stores it elsewhere.
+export async function upload<T>(path: string, token: string, file: Blob): Promise<{ status: number; data: T | null }> {
+  return request<T>(path, token, await file.arrayBuffer(), "application/octet-stream", UPLOAD_TIMEOUT_MS);
+}
+
+async function request<T>(path: string, token: string, body: BodyInit, type: string, timeout: number) {
+  try {
+    const response = await fetch(`${apiUrl()}/api/v1${path}`, {
+      method: "POST",
+      cache: "no-store",
+      headers: { accept: "application/json", authorization: `Bearer ${token}`, "content-type": type },
+      body,
+      signal: AbortSignal.timeout(timeout),
+    });
+    return { status: response.status, data: response.ok ? ((await response.json()) as T) : null };
   } catch {
     throw new ApiError(null);
   }

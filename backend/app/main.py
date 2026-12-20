@@ -22,6 +22,7 @@ from app.modules.gallery.router import router as gallery_router
 from app.modules.new_membership.review_router import router as review_router
 from app.modules.new_membership.router import router as new_membership_router
 from app.modules.stats.router import router as stats_router
+from app.storage import SupabaseStorage
 
 API_PREFIX = "/api/v1"
 
@@ -103,6 +104,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         TokenVerifier.for_project(settings.supabase_url) if settings.supabase_url else None
     )
     app.middleware("http")(keep_admin_private)
+    secret = settings.supabase_secret_key
+    app.state.storage = (
+        SupabaseStorage(settings.supabase_url, secret.get_secret_value())
+        if settings.supabase_url and secret and secret.get_secret_value()
+        else None
+    )
     app.include_router(router)
     app.include_router(auth_router, prefix=API_PREFIX)
     app.include_router(events_router, prefix=API_PREFIX)

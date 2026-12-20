@@ -1,24 +1,12 @@
 import Link from "next/link";
 
 import type { EventSummary } from "@/api/types";
-import { ClockIcon, LeafIcon, PinIcon } from "@/components/icons";
+import { EventImage } from "@/components/events/EventImage";
+import { ClockIcon, PinIcon } from "@/components/icons";
 import { dateBlock, formatStart } from "@/lib/format";
 
 // As in the prototype, all chips on a card share a colour and the cards alternate.
 const CHIP = ["bg-brand-gold-soft text-brand-gold-dark", "bg-brand-red-soft text-brand-red"];
-
-export function EventImagePlaceholder() {
-  // Stand-in until original event photos are supplied. Event images are not shown yet, so
-  // an unvalidated stored path never reaches the page.
-  return (
-    <div
-      aria-hidden="true"
-      className="flex h-48 w-full items-center justify-center rounded-2xl bg-gradient-to-br from-brand-green to-brand-green-dark text-brand-lime sm:h-44 sm:w-44 lg:h-52 lg:w-52"
-    >
-      <LeafIcon className="h-12 w-12" />
-    </div>
-  );
-}
 
 export function EventCard({ event, position = 0 }: { event: EventSummary; position?: number }) {
   const date = dateBlock(event.starts_at);
@@ -26,7 +14,7 @@ export function EventCard({ event, position = 0 }: { event: EventSummary; positi
     <li>
       <article className="flex flex-col gap-4 sm:flex-row sm:items-start sm:gap-5">
         <div className="shrink-0">
-          <EventImagePlaceholder />
+          <EventImage path={event.image_path} title={event.title} />
         </div>
 
         <div className="flex gap-4 sm:flex-1">

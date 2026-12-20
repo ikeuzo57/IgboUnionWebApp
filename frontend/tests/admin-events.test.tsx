@@ -1,7 +1,8 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import type { AdminEventDetail, Me } from "@/api/types";
+import { EventForm } from "@/components/admin/EventForm";
 import { fromZonedInput, toZonedInput } from "@/lib/zoned-time";
 
 const ID = "11111111-2222-3333-4444-555555555555";
@@ -11,7 +12,14 @@ vi.mock("@/services/session", () => ({ getMe: async () => me, accessToken: async
 
 const get = vi.fn();
 const post = vi.fn();
-vi.mock("@/services/api", () => ({ get: (...args: unknown[]) => get(...args), post: (...args: unknown[]) => post(...args) }));
+const postFor = vi.fn();
+const upload = vi.fn();
+vi.mock("@/services/api", () => ({
+  get: (...args: unknown[]) => get(...args),
+  post: (...args: unknown[]) => post(...args),
+  postFor: (...args: unknown[]) => postFor(...args),
+  upload: (...args: unknown[]) => upload(...args),
+}));
 vi.mock("next/navigation", () => ({
   redirect: (to: string) => {
     throw new Error(`redirect:${to}`);
@@ -44,6 +52,7 @@ const event: AdminEventDetail = {
   ends_at: "2098-09-01T22:00:00Z",
   status: "draft",
   categories: ["cultural"],
+  image_path: null,
   version: "2098-01-01T00:00:00.123456Z",
   can_edit: true,
   can_publish: true,
@@ -136,12 +145,19 @@ test("a reader of one event gets no form and no buttons", async () => {
   expect(screen.getByText("All are welcome.")).toBeTruthy();
 });
 
-test("a new event is sent in UTC and saved as a draft", async () => {
-  post.mockResolvedValue(201);
+const saved = { status: 200, data: { id: ID, status: "draft", version: "v2" } };
+const withPicture = (values: Record<string, string>, bytes = 10) => {
+  const data = form(values);
+  data.set("image", new File([new Uint8Array(bytes)], "photo.jpg", { type: "image/jpeg" }));
+  return data;
+};
 
-  await expect(saveEvent({}, form(typed))).rejects.toThrow("redirect:/admin/events?view=drafts&notice=created");
+test("a new event is sent in UTC and opens as a draft", async () => {
+  postFor.mockResolvedValue({ ...saved, status: 201 });
 
-  expect(post).toHaveBeenCalledWith("/admin/events", "t", {
+  await expect(saveEvent({}, form(typed))).rejects.toThrow(`redirect:/admin/events/${ID}?notice=created`);
+
+  expect(postFor).toHaveBeenCalledWith("/admin/events", "t", {
     title: "Festival",
     location: "Park",
     description: "Welcome",
@@ -149,6 +165,42 @@ test("a new event is sent in UTC and saved as a draft", async () => {
     starts_at: "2098-09-01T17:00:00.000Z",
     ends_at: "2098-09-01T22:00:00.000Z",
   });
+  expect(upload).not.toHaveBeenCalled();
+});
+
+test("a chosen picture follows the text, with the version that save produced", async () => {
+  postFor.mockResolvedValue({ ...saved, status: 201 });
+  upload.mockResolvedValue(saved);
+
+  await expect(saveEvent({}, withPicture(typed))).rejects.toThrow("?notice=created");
+
+  expect(upload.mock.calls[0][0]).toBe(`/admin/events/${ID}/image?version=v2`);
+});
+
+test.each([
+  [422, "badPicture"],
+  [503, "noPicture"],
+])("a picture refused with %i leaves the event saved and says so", async (status, notice) => {
+  postFor.mockResolvedValue(saved);
+  upload.mockResolvedValue({ status, data: null });
+
+  await expect(saveEvent({}, withPicture({ ...typed, id: ID, version: "v1" }))).rejects.toThrow(`?notice=${notice}`);
+});
+
+test("removing the picture is its own change after the save", async () => {
+  postFor.mockResolvedValue(saved);
+  post.mockResolvedValue(200);
+
+  await expect(saveEvent({}, form({ ...typed, id: ID, version: "v1", remove_image: "on" }))).rejects.toThrow("?notice=saved");
+
+  expect(post).toHaveBeenCalledWith(`/admin/events/${ID}/image/delete`, "t", { version: "v2" });
+});
+
+test("an oversized picture saves nothing and asks for it again", async () => {
+  const state = await saveEvent({}, withPicture(typed, 5 * 1024 * 1024 + 1));
+
+  expect(state.error).toMatch(/5 MB or smaller.*Choose the picture again/);
+  expect(postFor).not.toHaveBeenCalled();
 });
 
 test.each([
@@ -160,22 +212,23 @@ test.each([
 
   expect(state.error).toMatch(message);
   expect(state.values?.location).toBe("Park");
-  expect(post).not.toHaveBeenCalled();
+  expect(postFor).not.toHaveBeenCalled();
 });
 
 test.each([
   [409, /Someone else changed/],
   [422, /could not be saved/],
   [403, /Please try again/],
-])("a save answered with %i keeps what was typed", async (status, message) => {
-  post.mockResolvedValue(status);
+])("a save answered with %i keeps what was typed and sends no picture", async (status, message) => {
+  postFor.mockResolvedValue({ status, data: null });
 
-  const state = await saveEvent({}, form({ ...typed, id: ID, version: event.version }));
+  const state = await saveEvent({}, withPicture({ ...typed, id: ID, version: event.version }));
 
   expect(state.error).toMatch(message);
   expect(state.values?.title).toBe("Festival");
-  expect(post.mock.calls[0][0]).toBe(`/admin/events/${ID}`);
-  expect(post.mock.calls[0][2].version).toBe(event.version);
+  expect(postFor.mock.calls[0][0]).toBe(`/admin/events/${ID}`);
+  expect(postFor.mock.calls[0][2].version).toBe(event.version);
+  expect(upload).not.toHaveBeenCalled();
 });
 
 test("publishing sends the version on screen, and a conflict says so", async () => {
@@ -189,4 +242,56 @@ test("an id that is not an id never reaches the API", async () => {
   await expect(publishEvent(form({ id: "../me" }))).rejects.toThrow("redirect:/admin/events");
   await expect(saveEvent({}, form({ ...typed, id: "../me" }))).rejects.toThrow("redirect:/admin/events");
   expect(post).not.toHaveBeenCalled();
+  expect(postFor).not.toHaveBeenCalled();
+});
+
+test("a chosen picture is shown in both frames before anything is sent", () => {
+  URL.createObjectURL = vi.fn(() => "blob:chosen");
+  URL.revokeObjectURL = vi.fn();
+  render(<EventForm categories={[]} />);
+  const field = screen.getByLabelText("Choose a picture (optional)");
+  const pick = (bytes: number) => fireEvent.change(field, { target: { files: [new File([new Uint8Array(bytes)], "a.jpg", { type: "image/jpeg" })] } });
+
+  expect(screen.queryByRole("img")).toBeNull();
+  pick(10);
+  expect(screen.getAllByRole("img").map((image) => image.getAttribute("src"))).toEqual(["blob:chosen", "blob:chosen"]);
+  expect(screen.getByText(/1200 × 900/)).toBeTruthy();
+  expect(upload).not.toHaveBeenCalled();
+
+  pick(5 * 1024 * 1024 + 1);
+  expect(screen.queryByRole("img")).toBeNull();
+  expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:chosen");
+});
+
+const stored = { id: ID, version: "v1", title: "T", location: "L", description: "D", starts: "2098-09-01T12:00", ends: "2098-09-01T13:00", categories: [] };
+const click = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+const removal = (container: HTMLElement) => container.querySelector('input[name="remove_image"]');
+
+test("a saved picture can be marked for deletion and kept again before saving", () => {
+  const { container } = render(<EventForm categories={[]} event={{ ...stored, hasImage: true, imageUrl: "https://media.example/a.jpg" }} />);
+  expect(removal(container)).toBeNull();
+
+  click("Delete picture");
+  expect(removal(container)).toBeTruthy();
+  expect(screen.queryByRole("img")).toBeNull();
+  expect(screen.getByRole("status").textContent).toMatch(/when you save/);
+
+  click("Keep the picture");
+  expect(removal(container)).toBeNull();
+  expect(screen.getAllByRole("img")).toHaveLength(2);
+});
+
+test("a chosen file can be cleared, which brings the saved picture back", () => {
+  URL.createObjectURL = vi.fn(() => "blob:chosen");
+  URL.revokeObjectURL = vi.fn();
+  render(<EventForm categories={[]} event={{ ...stored, hasImage: true, imageUrl: "https://media.example/a.jpg" }} />);
+  const field = screen.getByLabelText("Replace it with") as HTMLInputElement;
+  fireEvent.change(field, { target: { files: [new File(["x"], "a.jpg", { type: "image/jpeg" })] } });
+  expect(screen.queryByRole("button", { name: "Delete picture" })).toBeNull();
+
+  click("Clear chosen picture");
+
+  expect(field.value).toBe("");
+  expect(screen.getAllByRole("img")[0].getAttribute("src")).toBe("https://media.example/a.jpg");
+  expect(screen.getByRole("button", { name: "Delete picture" })).toBeTruthy();
 });

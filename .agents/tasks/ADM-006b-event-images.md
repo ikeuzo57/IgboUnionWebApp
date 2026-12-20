@@ -1,6 +1,6 @@
 # ADM-006b — Upload an event picture
 
-Status: decisions agreed; being built. Storage setup below is needed for the manual check. Built before PUB-008.
+Status: built; automated checks and security review done. Unticked items wait for the storage setup, the owner's check and CI. Built before PUB-008.
 
 ## ROLE
 Full-stack implementation agent (fastapi, nextjs, testing and security-review skills). Security
@@ -57,16 +57,16 @@ Gallery uploads, sponsor logos, cropping, several pictures per event, drag and d
 
 ## ACCEPTANCE CRITERIA
 - [ ] A picture chosen on Add Event appears on the published event's card and page.
-- [ ] It can be replaced and removed, and the old file is deleted.
-- [ ] Wrong types, oversized files and disguised files are refused.
-- [ ] Unauthorized people and officers without the second factor cannot upload or remove.
-- [ ] The secret key appears nowhere outside the API's environment.
-- [ ] Every change has an audit entry.
+- [x] It can be replaced and removed, and the old file is deleted.
+- [x] Wrong types, oversized files and disguised files are refused.
+- [x] Unauthorized people and officers without the second factor cannot upload or remove.
+- [x] The secret key appears nowhere outside the API's environment.
+- [x] Every change has an audit entry.
 
 ## VALIDATION
-- [ ] lint and type checks
-- [ ] unit and integration tests
-- [ ] smoke test of the size limits
-- [ ] screenshots on desktop and phone
+- [x] lint and type checks
+- [x] unit and integration tests
+- [x] smoke test of the size limits
+- [x] screenshots on desktop and phone
 - [ ] manual check with the real bucket
-- [ ] security review
+- [x] security review

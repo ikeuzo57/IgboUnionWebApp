@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { EventImagePlaceholder } from "@/components/events/EventCard";
+import { EventImage } from "@/components/events/EventImage";
 import { ClockIcon, PinIcon } from "@/components/icons";
 import { eventsHref } from "@/lib/events-query";
 import { formatRange } from "@/lib/format";
@@ -31,7 +31,7 @@ export default async function EventPage({ params }: Props) {
 
       <article className="mt-6 flex flex-col gap-8 md:flex-row">
         <div className="shrink-0">
-          <EventImagePlaceholder />
+          <EventImage path={event.image_path} title={event.title} />
         </div>
         <div className="min-w-0 flex-1">
           <h1 className="font-serif text-3xl font-bold sm:text-4xl">{event.title}</h1>

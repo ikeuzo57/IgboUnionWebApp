@@ -1188,6 +1188,149 @@
           }
         }
       }
+    },
+    "/api/v1/admin/events/{event_id}/image/delete": {
+      "post": {
+        "tags": [
+          "event management"
+        ],
+        "summary": "Remove Event Image",
+        "operationId": "remove_event_image_api_v1_admin_events__event_id__image_delete_post",
+        "parameters": [
+          {
+            "name": "event_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Event Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VersionIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventSaved"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "Not allowed"
+          },
+          "404": {
+            "description": "No such event"
+          },
+          "409": {
+            "description": "Changed by someone else"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/events/{event_id}/image": {
+      "post": {
+        "tags": [
+          "event management"
+        ],
+        "summary": "Set Event Image",
+        "operationId": "set_event_image_api_v1_admin_events__event_id__image_post",
+        "parameters": [
+          {
+            "name": "event_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Event Id"
+            }
+          },
+          {
+            "name": "version",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "title": "Version"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventSaved"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "Not allowed"
+          },
+          "404": {
+            "description": "No such event"
+          },
+          "409": {
+            "description": "Changed by someone else"
+          },
+          "413": {
+            "description": "Too large"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "format": "binary"
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1231,6 +1374,17 @@
             "type": "array",
             "title": "Categories"
           },
+          "image_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Path"
+          },
           "version": {
             "type": "string",
             "format": "date-time",
@@ -1263,6 +1417,7 @@
           "status",
           "description",
           "categories",
+          "image_path",
           "version",
           "can_edit",
           "can_publish",
@@ -1766,12 +1921,18 @@
           },
           "status": {
             "$ref": "#/components/schemas/EventStatus"
+          },
+          "version": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Version"
           }
         },
         "type": "object",
         "required": [
           "id",
-          "status"
+          "status",
+          "version"
         ],
         "title": "EventSaved"
       },
