@@ -5,9 +5,9 @@ import { SESSION_COOKIE, hardenCookie, supabaseConfig } from "@/lib/supabase/con
 
 // Pages that need someone signed in. This is a convenience only: it saves a trip to a page that
 // would just redirect. The real checks are in the page and, above all, in FastAPI.
-const PROTECTED = ["/account", "/auth/set-password", "/auth/enrol", "/auth/verify-code"];
+const PROTECTED = ["/account", "/auth/set-password", "/auth/enrol", "/auth/verify-code", "/admin"];
 // Pages whose answers belong to one person, so no shared cache may keep them.
-const PRIVATE = ["/login", "/account", "/auth"];
+const PRIVATE = ["/login", "/account", "/auth", "/admin"];
 
 const startsWith = (path: string, prefixes: string[]) => prefixes.some((p) => path === p || path.startsWith(`${p}/`));
 

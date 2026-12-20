@@ -52,7 +52,10 @@ Decisions taken while building, to confirm with the owner:
 Still to build or decide:
 
 - Applicants are not emailed anything (no provider yet): the form only shows an on-screen confirmation. The Brevo task should send a receipt and, later, the approval and invitation.
-- Review queue, approve, reject and request-more-information (MEM-003 to MEM-005), the Supabase invitation (MEM-006) and activation (MEM-007). They need the Supabase UAT project, roles and the audit log.
+- The review queue, approve and reject are built (MEM-003 to MEM-005). Still to build: request more information (needs the email provider), the Supabase invitation (MEM-006) and activation (MEM-007).
+- **MEM-006 must stop an invited person's application being rejected** from the review screen; today an approved application can be rejected to correct a mistake. It invites those already approved, and nobody has been told of a decision until then.
+- **Application review, low security findings (MEM-003 to MEM-005), to take up with the audit viewer and monitoring:** refused decisions (own application, no permission) are not audited; audit entries have no request id; nothing limits or alerts on an officer reading every application quickly; the own-application check compares exact email addresses, so a second address gets round it (compare accounts once MEM-007 links them); rejecting after approval overwrites who approved, which then survives only in the audit log.
+- **Before real applicants (needs the owner's wording):** the privacy notice must say which officers see applications, then bump `PRIVACY_NOTICE_VERSION`.
 - The approval step mentions the dues amount; the amount and who sets it are undecided.
 - The Nginx rate and body limits already cover `POST /api/v1/new_membership`; real client address handling is the remaining item (see "Before UAT is public").
 - When an officer can read applications, every read and decision needs an audit entry, and date of birth should be shown only where review needs it.

@@ -18,6 +18,10 @@ import {
   PHOTO_FIELDS,
   PUBLIC_STATS_FIELDS,
   ME_FIELDS,
+  APPLICATION_DETAIL_FIELDS,
+  APPLICATION_PAGE_FIELDS,
+  APPLICATION_SUMMARY_FIELDS,
+  REJECT_REASON_MAX,
 } from "@/api/types";
 
 const contract = JSON.parse(readFileSync("src/api/openapi.json", "utf-8"));
@@ -35,13 +39,16 @@ test.each([
   ["ContactIn", CONTACT_FIELDS],
   ["NewMembershipIn", NEW_MEMBERSHIP_FIELDS],
   ["MeOut", ME_FIELDS],
+  ["ApplicationSummary", APPLICATION_SUMMARY_FIELDS],
+  ["ApplicationPage", APPLICATION_PAGE_FIELDS],
+  ["ApplicationDetail", APPLICATION_DETAIL_FIELDS],
 ])("%s matches the frontend types", (schema, fields) => {
   expect([...fields].sort()).toEqual(properties(schema).sort());
 });
 
 test("the endpoints the frontend calls exist", () => {
   expect(Object.keys(contract.paths)).toEqual(
-    expect.arrayContaining(["/api/v1/events", "/api/v1/events/{event_id}", "/api/v1/event-categories", "/api/v1/stats", "/api/v1/galleries", "/api/v1/galleries/{gallery_id}", "/api/v1/contact", "/api/v1/new_membership", "/api/v1/me"]),
+    expect.arrayContaining(["/api/v1/events", "/api/v1/events/{event_id}", "/api/v1/event-categories", "/api/v1/stats", "/api/v1/galleries", "/api/v1/galleries/{gallery_id}", "/api/v1/contact", "/api/v1/new_membership", "/api/v1/me", "/api/v1/admin/applications", "/api/v1/admin/applications/{application_id}", "/api/v1/admin/applications/{application_id}/approve", "/api/v1/admin/applications/{application_id}/reject"]),
   );
 });
 
@@ -65,4 +72,8 @@ test("application limits match the API", () => {
 
 test("application answers match the API", () => {
   expect([...HEARD_ABOUT].sort()).toEqual([...contract.components.schemas.NewMembershipIn.properties.heard_about.enum].sort());
+});
+
+test("the rejection reason limit matches the API", () => {
+  expect(contract.components.schemas.RejectIn.properties.reason.maxLength).toBe(REJECT_REASON_MAX);
 });

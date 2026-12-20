@@ -99,6 +99,21 @@ def require_permission(*permissions: str, mfa: bool = True) -> Callable[..., Cur
     return dependency
 
 
+def require_any_permission(*permissions: str) -> Callable[..., CurrentUser]:
+    """A route dependency that needs at least one of the listed permissions and a second factor."""
+    if not permissions:
+        raise ValueError("require_any_permission needs at least one permission")
+    accepted = frozenset(permissions)
+
+    def dependency(user: Annotated[CurrentUser, Depends(current_user)]) -> CurrentUser:
+        if not accepted & user.permissions or not user.mfa_verified:
+            logger.info("Permission refused")
+            raise forbidden()
+        return user
+
+    return dependency
+
+
 def require_roles(*roles: str, mfa: bool = True) -> Callable[..., CurrentUser]:
     """A route dependency that needs any one of the listed roles. Prefer require_permission."""
     if not roles:

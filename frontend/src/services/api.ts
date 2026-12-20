@@ -35,3 +35,21 @@ export async function get<T>(path: string, params?: URLSearchParams, token?: str
   if (!response.ok) throw new ApiError(response.status);
   return (await response.json()) as T;
 }
+
+// A change made as the signed-in person. Only the status comes back to the caller, which decides
+// what to tell them; the body of a refusal is never shown.
+export async function post(path: string, token: string, body?: unknown): Promise<number> {
+  try {
+    const response = await fetch(`${apiUrl()}/api/v1${path}`, {
+      method: "POST",
+      cache: "no-store",
+      headers: { accept: "application/json", authorization: `Bearer ${token}`, "content-type": "application/json" },
+      // The API refuses a request that does not say how long it is, so there is always a body.
+      body: JSON.stringify(body ?? {}),
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+    return response.status;
+  } catch {
+    throw new ApiError(null);
+  }
+}

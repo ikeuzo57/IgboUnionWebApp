@@ -123,3 +123,11 @@ test("pressing the button with no project configured sends the person back to si
   await expect(page).toHaveURL(/\/login\?error=link$/);
   await expect(page.locator("main").getByRole("alert")).toContainText("expired or was already used");
 });
+
+test("the admin portal sends a signed-out visitor to sign in and is never cached", async ({ page }) => {
+  for (const path of ["/admin", "/admin/applications", "/admin/applications/00000000-0000-0000-0000-000000000000"]) {
+    const response = await page.goto(path);
+    await expect(page).toHaveURL(new RegExp(`/login\\?next=${encodeURIComponent(path)}$`));
+    expect(response?.headers()["cache-control"]).toContain("no-store");
+  }
+});

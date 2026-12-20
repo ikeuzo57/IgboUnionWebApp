@@ -54,7 +54,7 @@ test("someone holding a session has it checked and refreshed", async () => {
   expect(getClaims).toHaveBeenCalledOnce();
 });
 
-test.each(["/login", "/account", "/auth/callback", "/auth/set-password"])(
+test.each(["/login", "/account", "/auth/callback", "/auth/set-password", "/admin/applications"])(
   "%s is never kept by a shared cache",
   async (path) => {
     const response = await proxy(request(path, "sb-example-auth-token=abc"));

@@ -1,6 +1,6 @@
 # MEM-003 to MEM-005 — Review and decide membership applications
 
-Status: draft, waiting for the owner's decisions below.
+Status: built on `feature/mem-003-application-review`; automated checks and security review done; unticked items wait for the owner's check and CI.
 
 ## ROLE
 Full-stack implementation agent (database, fastapi, nextjs, testing and security-review skills).
@@ -35,6 +35,9 @@ application items in `docs/BACKLOG.md`.
    see them. All data and actions go through FastAPI.
 6. The detail page marks possible duplicates (same phone, or same first and last name) and says that
    the email address has not been verified.
+7. The portal has one sidebar for every officer. It lists only the sections the person's
+   permissions allow (an account with several roles gets all of them). Only "Membership
+   Applications" exists in this task.
 
 ## CONSTRAINTS
 - FastAPI checks permission and second factor on every request; pages and links grant nothing.
@@ -46,24 +49,23 @@ application items in `docs/BACKLOG.md`.
 - No new dependency and no service-role key.
 - Do not modify unrelated modules.
 
-## UNCERTAINTY: DECISIONS FOR THE OWNER
-Each has a proposed answer. Building starts once these are agreed.
+## DECISIONS (owner agreed to all eight, 2026-12-19)
 
 1. **Who sees applications:** Treasurer, Financial Secretary, Secretary, Assistant Secretary,
-   President and Vice President. Tech (Super Admin) does not, as ADR-013 says. (proposed)
+   President and Vice President. Tech (Super Admin) does not, as ADR-013 says.
 2. **Who decides:** Treasurer and Financial Secretary; President and Vice President as a flagged
-   backup, at any time. (proposed)
+   backup, at any time.
 3. **Request more information:** left for the email provider task, since there is no way to reach the
-   applicant from the site. Officers contact them directly meanwhile. (proposed)
-4. **Rejection reason:** required, up to 500 characters, seen by officers only. (proposed)
+   applicant from the site. Officers contact them directly meanwhile.
+4. **Rejection reason:** required, up to 500 characters, seen by officers only.
 5. **Date of birth:** officers see the age, not the date. The server already refuses under-18s.
-   (proposed)
+  
 6. **Mistakes:** an approved application can still be rejected until an invitation is sent; a
-   rejected person applies again. (proposed)
+   rejected person applies again.
 7. **Own application:** nobody can decide an application that uses their own sign-in email.
-   (proposed)
+  
 8. **Approving before invitations exist:** approval records the decision only. MEM-006 later invites
-   the people already approved; until then nobody is told. (proposed)
+   the people already approved; until then nobody is told.
 
 ## INPUT
 ```yaml
@@ -85,17 +87,17 @@ of the Admin Dashboard (counts, other sidebar items), CSV export, retention clea
 log viewer.
 
 ## ACCEPTANCE CRITERIA
-- [ ] A signed-out visitor, a member, a Super Admin without another role and an officer without the
+- [x] A signed-out visitor, a member, a Super Admin without another role and an officer without the
       second factor are all refused by the API.
-- [ ] A permitted officer sees the list and an application; a Secretary cannot approve or reject.
-- [ ] Approve and reject work once; a second decision gets 409.
-- [ ] Every read and decision has an audit entry without personal data.
-- [ ] Rejecting frees the email address to apply again.
-- [ ] The list and detail pages follow the prototype on desktop and phone.
+- [x] A permitted officer sees the list and an application; a Secretary cannot approve or reject.
+- [x] Approve and reject work once; a second decision gets 409.
+- [x] Every read and decision has an audit entry without personal data.
+- [x] Rejecting frees the email address to apply again.
+- [x] The list and detail pages follow the prototype on desktop and phone.
 
 ## VALIDATION
-- [ ] lint and type checks
-- [ ] unit and integration tests, including the permission matrix and migration up and down
-- [ ] browser tests for signed-out redirects and caching
+- [x] lint and type checks
+- [x] unit and integration tests, including the permission matrix and migration up and down
+- [x] browser tests for signed-out redirects and caching
 - [ ] manual check locally with a Treasurer test account and its authenticator
-- [ ] security review
+- [x] security review

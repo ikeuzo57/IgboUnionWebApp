@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 
 import { AuthCard, PRIMARY_BUTTON } from "@/components/auth/AuthCard";
 import { LAST_AUTHENTICATOR, ROLE_LABELS } from "@/content/auth";
+import { visibleSections } from "@/lib/portal";
 import { MAX_AUTHENTICATORS, enrolUrl, nextStep } from "@/lib/second-step";
 import { readSecondStep } from "@/lib/supabase/factors";
 import { createSupabase } from "@/lib/supabase/server";
@@ -59,6 +60,13 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
           </dd>
         </div>
       </dl>
+      {visibleSections(me.permissions).length > 0 ? (
+        <p className="mt-4 text-sm">
+          <Link href="/admin" prefetch={false} className="font-semibold text-brand-green underline">
+            Open the Admin Portal
+          </Link>
+        </p>
+      ) : null}
       <section aria-labelledby="second-step" className="mt-6 border-t border-gray-200 pt-5 text-sm">
         <h2 id="second-step" className="font-bold">
           Second sign-in step
