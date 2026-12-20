@@ -22,7 +22,12 @@ import {
   APPLICATION_PAGE_FIELDS,
   APPLICATION_SUMMARY_FIELDS,
   REJECT_REASON_MAX,
+  ADMIN_EVENT_DETAIL_FIELDS,
+  ADMIN_EVENT_PAGE_FIELDS,
+  ADMIN_EVENT_SUMMARY_FIELDS,
+  EVENT_INPUT_FIELDS,
 } from "@/api/types";
+import { EVENT_LIMITS } from "@/content/admin-events";
 
 const contract = JSON.parse(readFileSync("src/api/openapi.json", "utf-8"));
 const properties = (schema: string) => Object.keys(contract.components.schemas[schema].properties);
@@ -42,6 +47,10 @@ test.each([
   ["ApplicationSummary", APPLICATION_SUMMARY_FIELDS],
   ["ApplicationPage", APPLICATION_PAGE_FIELDS],
   ["ApplicationDetail", APPLICATION_DETAIL_FIELDS],
+  ["AdminEventSummary", ADMIN_EVENT_SUMMARY_FIELDS],
+  ["AdminEventPage", ADMIN_EVENT_PAGE_FIELDS],
+  ["AdminEventDetail", ADMIN_EVENT_DETAIL_FIELDS],
+  ["EventIn", EVENT_INPUT_FIELDS],
 ])("%s matches the frontend types", (schema, fields) => {
   expect([...fields].sort()).toEqual(properties(schema).sort());
 });
@@ -76,4 +85,11 @@ test("application answers match the API", () => {
 
 test("the rejection reason limit matches the API", () => {
   expect(contract.components.schemas.RejectIn.properties.reason.maxLength).toBe(REJECT_REASON_MAX);
+});
+
+test("event limits match the API", () => {
+  const fields = contract.components.schemas.EventIn.properties;
+  for (const [name, max] of Object.entries(EVENT_LIMITS)) {
+    expect(fields[name].maxLength).toBe(max);
+  }
 });

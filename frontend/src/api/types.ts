@@ -213,3 +213,31 @@ export const APPLICATION_DETAIL_FIELDS = [
   "is_own",
 ] as const satisfies (keyof ApplicationDetail)[];
 export const REJECT_REASON_MAX = 500;
+
+// Officers managing events.
+export type EventStatus = "draft" | "published" | "cancelled" | "completed";
+export type AdminEventSummary = { id: string; title: string; location: string; starts_at: string; ends_at: string; status: EventStatus };
+export type AdminEventPage = { items: AdminEventSummary[]; total: number; limit: number; offset: number };
+export type AdminEventDetail = AdminEventSummary & {
+  description: string;
+  categories: string[];
+  version: string;
+  can_edit: boolean;
+  can_publish: boolean;
+  can_cancel: boolean;
+  can_delete: boolean;
+};
+export type EventInput = { title: string; location: string; description: string; starts_at: string; ends_at: string; categories: string[] };
+export const ADMIN_EVENT_SUMMARY_FIELDS = ["id", "title", "location", "starts_at", "ends_at", "status"] as const satisfies (keyof AdminEventSummary)[];
+export const ADMIN_EVENT_PAGE_FIELDS = ["items", "total", "limit", "offset"] as const satisfies (keyof AdminEventPage)[];
+export const ADMIN_EVENT_DETAIL_FIELDS = [
+  ...ADMIN_EVENT_SUMMARY_FIELDS,
+  "description",
+  "categories",
+  "version",
+  "can_edit",
+  "can_publish",
+  "can_cancel",
+  "can_delete",
+] as const satisfies (keyof AdminEventDetail)[];
+export const EVENT_INPUT_FIELDS = ["title", "location", "description", "starts_at", "ends_at", "categories"] as const satisfies (keyof EventInput)[];

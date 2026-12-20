@@ -16,6 +16,7 @@ from app.db import create_db_engine, get_session, require_tls_outside_local
 from app.modules.auth.router import router as auth_router
 from app.modules.auth.tokens import TokenVerifier
 from app.modules.contact.router import router as contact_router
+from app.modules.events.admin_router import router as event_admin_router
 from app.modules.events.router import router as events_router
 from app.modules.gallery.router import router as gallery_router
 from app.modules.new_membership.review_router import router as review_router
@@ -110,6 +111,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(contact_router, prefix=API_PREFIX)
     app.include_router(new_membership_router, prefix=API_PREFIX)
     app.include_router(review_router, prefix=API_PREFIX)
+    app.include_router(event_admin_router, prefix=API_PREFIX)
     app.add_exception_handler(RequestValidationError, invalid_request)
     app.add_exception_handler(OperationalError, database_unavailable)
     # Raised when every pooled connection is busy.

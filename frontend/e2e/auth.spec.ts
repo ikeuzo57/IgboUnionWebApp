@@ -131,3 +131,10 @@ test("the admin portal sends a signed-out visitor to sign in and is never cached
     expect(response?.headers()["cache-control"]).toContain("no-store");
   }
 });
+
+test("events management sends a signed-out visitor to sign in", async ({ page }) => {
+  for (const path of ["/admin/events", "/admin/events/new"]) {
+    await page.goto(path);
+    await expect(page).toHaveURL(new RegExp(`/login\\?next=${encodeURIComponent(path)}$`));
+  }
+});
