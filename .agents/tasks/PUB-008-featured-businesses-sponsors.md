@@ -42,7 +42,7 @@ one table for the one placement the site has. The others come with paid packages
 ## DECISIONS (owner agreed to all, 2026-12-19)
 1. **Who manages sponsors:** the same officers as events.
 2. **Publishing:** one officer may add and publish; no second approval. The Blueprint asks for
-   approval before an advertisement is published, so confirm this.
+   approval before an advertisement is published; the owner chose not to require it.
 3. **Dates:** start and end dates are optional.
 4. **Logos:** wait for image storage; initials until then.
 5. **"Become a Sponsor" and "Advertise Your Business":** stay inactive.

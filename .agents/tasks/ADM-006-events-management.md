@@ -1,6 +1,6 @@
 # ADM-006 (events part) — Manage events in the Admin Portal
 
-Status: decisions agreed; being built.
+Status: built; automated checks and security review done. Unticked items wait for the owner's check and CI.
 
 ## ROLE
 Full-stack implementation agent (fastapi, nextjs, testing and security-review skills).
@@ -50,18 +50,18 @@ Event images, registration and RSVP, attendance, recurring events, managing cate
 members, restoring a cancelled event.
 
 ## ACCEPTANCE CRITERIA
-- [ ] A member, a Treasurer, a Super Admin without another role and an officer without the second
+- [x] A member, a Treasurer, a Super Admin without another role and an officer without the second
       factor cannot read drafts or change anything.
-- [ ] A new event is invisible to the public until published, then appears; cancelling hides it.
-- [ ] End before start is refused; times display as entered in St. Louis time.
-- [ ] A second officer's out-of-date save is refused.
-- [ ] Every change has an audit entry.
-- [ ] The pages work on desktop and phone.
+- [x] A new event is invisible to the public until published, then appears; cancelling hides it.
+- [x] End before start is refused; times display as entered in St. Louis time.
+- [x] A second officer's out-of-date save is refused.
+- [x] Every change has an audit entry.
+- [x] The pages work on desktop and phone.
 
 ## VALIDATION
-- [ ] lint and type checks
-- [ ] unit and integration tests, including the permission matrix
-- [ ] browser tests for signed-out redirects
-- [ ] screenshots of the pages with sample data
+- [x] lint and type checks
+- [x] unit and integration tests, including the permission matrix
+- [x] browser tests for signed-out redirects
+- [x] screenshots of the pages with sample data
 - [ ] manual check locally with a Secretary role
-- [ ] security review
+- [x] security review

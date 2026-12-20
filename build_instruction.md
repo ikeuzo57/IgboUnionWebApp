@@ -149,6 +149,12 @@ uv run --env-file .env python -m app.seed
    only). Roles add up, so you keep the ones you have.
 4. Open http://localhost:3000/admin, or follow **Open the Admin Portal** on the account page.
 
+### Try Events Management
+
+1. Give your user `--role SECRETARY --break-glass` as above (local testing only).
+2. Open http://localhost:3000/admin/events and choose **Add Event**. It is saved as a draft.
+3. Open the draft and choose **Publish Event**, then look for it at http://localhost:3000/events.
+
 To start the second step again for a test user, remove their factor in the Supabase dashboard
 (**Authentication > Users**, open the user).
 

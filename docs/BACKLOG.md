@@ -113,6 +113,12 @@ requests in general are not logged, and there is no audit trail yet.
 Open decisions: log retention period, who can read the audit log, and whether the
 Contact inbox needs a "read by" record.
 
+## Events management: follow-ups (ADM-006)
+
+- Still to build: event pictures, registration, managing categories, restoring a cancelled event.
+- Low security review findings, accepted for now: the audit log says which fields of an event changed, not what they said, and a deleted draft cannot be identified afterwards; nothing limits how long an event may last, so a mistyped year keeps it under Upcoming; saving an event whose times have seconds rounds them to the minute.
+- When gallery management lands, deleting a draft that an album points to must be refused or audited.
+
 ## Contact form: security review follow-ups (PUB-007)
 
 Fixed before merge: the trap field is no longer named like a real field (autofill), an over-long email after lower-casing now returns 422, simultaneous requests cannot overrun the limits (advisory lock), and the body limit counts bytes (40 kB). Open:
