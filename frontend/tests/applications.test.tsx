@@ -1,5 +1,5 @@
-import { render, screen } from "@testing-library/react";
-import { beforeEach, expect, test, vi } from "vitest";
+import { cleanup, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import type { ApplicationDetail, ApplicationPage, Me } from "@/api/types";
 
@@ -60,6 +60,7 @@ const showList = async (query: Record<string, string> = {}) => render(await List
 const showDetail = async (query: Record<string, string> = {}) =>
   render(await DetailPage({ params: Promise.resolve({ id: ID }), searchParams: Promise.resolve(query) }));
 
+afterEach(cleanup);
 beforeEach(() => {
   vi.clearAllMocks();
   me = officer(["members.read", "members.approve"]);
