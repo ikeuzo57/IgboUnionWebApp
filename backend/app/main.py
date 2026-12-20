@@ -18,6 +18,7 @@ from app.modules.auth.tokens import TokenVerifier
 from app.modules.contact.router import router as contact_router
 from app.modules.events.router import router as events_router
 from app.modules.gallery.router import router as gallery_router
+from app.modules.new_membership.review_router import router as review_router
 from app.modules.new_membership.router import router as new_membership_router
 from app.modules.stats.router import router as stats_router
 
@@ -42,6 +43,15 @@ def ready(session: Annotated[Session, Depends(get_session)]) -> dict[str, str]:
         logger.warning("Database readiness check failed: %s", type(error).__name__)
         raise HTTPException(status_code=503, detail="Service unavailable") from None
     return {"status": "ok"}
+
+
+async def keep_admin_private(request: Request, call_next):
+    """No cache may keep an officer's answers, refusals and errors included."""
+    response = await call_next(request)
+    if request.url.path.startswith(f"{API_PREFIX}/admin/"):
+        response.headers["Cache-Control"] = "private, no-store"
+        response.headers["Vary"] = "Authorization"
+    return response
 
 
 def database_unavailable(request: Request, error: Exception) -> JSONResponse:
@@ -91,6 +101,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.token_verifier = (
         TokenVerifier.for_project(settings.supabase_url) if settings.supabase_url else None
     )
+    app.middleware("http")(keep_admin_private)
     app.include_router(router)
     app.include_router(auth_router, prefix=API_PREFIX)
     app.include_router(events_router, prefix=API_PREFIX)
@@ -98,6 +109,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(gallery_router, prefix=API_PREFIX)
     app.include_router(contact_router, prefix=API_PREFIX)
     app.include_router(new_membership_router, prefix=API_PREFIX)
+    app.include_router(review_router, prefix=API_PREFIX)
     app.add_exception_handler(RequestValidationError, invalid_request)
     app.add_exception_handler(OperationalError, database_unavailable)
     # Raised when every pooled connection is busy.

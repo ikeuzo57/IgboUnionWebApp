@@ -1,0 +1,48 @@
+import Link from "next/link";
+
+import { visibleSections } from "@/lib/portal";
+
+// The portal layout from the approved Admin Dashboard: sections down the side, the page beside
+// them. Links are not prefetched, because opening applicant data is recorded in the audit log.
+export function PortalShell({ permissions, title, intro, children }: { permissions: string[]; title: string; intro?: string; children: React.ReactNode }) {
+  return (
+    <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-8 md:flex-row">
+      <aside className="md:w-60 md:shrink-0">
+        <p className="font-serif text-lg font-bold text-brand-green">Admin Portal</p>
+        <nav aria-label="Admin Portal" className="mt-3">
+          <ul className="space-y-1">
+            {visibleSections(permissions).map((section) => (
+              <li key={section.href}>
+                <Link href={section.href} prefetch={false} aria-current="page" className="block rounded-md bg-brand-green px-3 py-2 text-sm font-semibold text-white">
+                  {section.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+        <p className="mt-4 text-sm">
+          <Link href="/account" prefetch={false} className="font-semibold text-brand-green underline">
+            Your account
+          </Link>
+        </p>
+      </aside>
+      <main className="min-w-0 flex-1">
+        <h1 className="font-serif text-3xl font-bold">{title}</h1>
+        {intro ? <p className="mt-2 text-muted">{intro}</p> : null}
+        <div className="mt-6">{children}</div>
+      </main>
+    </div>
+  );
+}
+
+export function NoAccess() {
+  return (
+    <main className="mx-auto max-w-2xl px-4 py-20 text-center">
+      <h1 className="font-serif text-3xl font-bold">You do not have access to this page</h1>
+      <p className="mt-3 text-muted">It is for Union officers. Ask the Union&apos;s administrator if you should have access.</p>
+      <Link href="/account" prefetch={false} className="mt-6 inline-block font-semibold text-brand-green underline">
+        Your account
+      </Link>
+    </main>
+  );
+}

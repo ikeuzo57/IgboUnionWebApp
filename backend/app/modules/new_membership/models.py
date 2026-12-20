@@ -65,3 +65,7 @@ class NewMembership(Base):
     # Which wording was accepted. Set by the server, never by the applicant.
     privacy_notice_version: Mapped[str] = mapped_column(String(30))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    # Set when an officer approves or rejects. The note is for officers only.
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    decided_by: Mapped[uuid.UUID | None]
+    decision_note: Mapped[str | None] = mapped_column(String(500))

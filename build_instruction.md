@@ -140,6 +140,15 @@ uv run --env-file .env python -m app.seed
    you are asked for a code after your password. The account page shows your email, role and
    authenticators.
 
+### Try the membership applications screen
+
+1. Apply database changes: `uv run --env-file .env alembic upgrade head` (from `backend/`).
+2. Send a test application at http://localhost:3000/join with an email address that is not your
+   own. Nobody can decide their own application.
+3. Give your user an officer role as above with `--role TREASURER --break-glass` (local testing
+   only). Roles add up, so you keep the ones you have.
+4. Open http://localhost:3000/admin, or follow **Open the Admin Portal** on the account page.
+
 To start the second step again for a test user, remove their factor in the Supabase dashboard
 (**Authentication > Users**, open the user).
 

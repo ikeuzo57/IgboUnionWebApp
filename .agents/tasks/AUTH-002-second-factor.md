@@ -1,6 +1,7 @@
 # AUTH-002 — Second sign-in step (authenticator app)
 
-Status: built on `feature/auth-002-mfa`; automated checks and security review done. Unticked items wait for the owner's check with a real authenticator app and for CI. Follows AUTH-001, which already makes FastAPI refuse every
+Status: merged to `uat` and `main`, CI green; owner checked setup and sign-in with a real authenticator app.
+Still unchecked by hand: adding and removing a backup authenticator. Follows AUTH-001, which already makes FastAPI refuse every
 officer permission until the sign-in token says a second factor was passed (`aal2`).
 
 ## ROLE
@@ -67,10 +68,10 @@ redirects); browser tests for signed-out redirects and caching; a manual check w
 authenticator app against the Supabase project (works locally, needs no email).
 
 ## ACCEPTANCE CRITERIA
-- [ ] An officer can enrol, and afterwards `/me` reports `mfa_verified: true`.
-- [ ] Signing in again asks for the code before any protected page; a wrong code is refused.
+- [x] An officer can enrol, and afterwards `/me` reports `mfa_verified: true`.
+- [x] Signing in again asks for the code before any protected page; a wrong code is refused.
 - [x] Without the second step, officer permissions stay refused by the API.
 - [ ] A backup authenticator can be added and removed; an officer cannot remove the last one.
 - [x] No secret, code or token in logs, URLs, browser storage or the client bundle.
-- [ ] Lint, type checks, tests and both CI workflows pass; security review has no critical or high
+- [x] Lint, type checks, tests and both CI workflows pass; security review has no critical or high
       findings; the runbook covers enrolment and recovery.

@@ -8,12 +8,16 @@ import { get } from "./api";
 // the session cookie and forwards the access token over the private network; the browser never
 // holds or sends it. Returns null when nobody is signed in, the token is no longer accepted, or
 // sign-in is not configured. Throws ApiError if FastAPI itself is unavailable.
-export async function getMe(): Promise<Me | null> {
+export async function accessToken(): Promise<string | null> {
   const supabase = await createSupabase();
   if (!supabase) return null;
   // The token is only forwarded, never trusted here: FastAPI checks it again.
   const { data } = await supabase.auth.getSession();
-  const token = data.session?.access_token;
+  return data.session?.access_token ?? null;
+}
+
+export async function getMe(): Promise<Me | null> {
+  const token = await accessToken();
   if (!token) return null;
   return get<Me>("/me", undefined, token);
 }
