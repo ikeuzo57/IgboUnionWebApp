@@ -41,3 +41,8 @@ export function formatRange(startIso: string, endIso: string): string {
   }
   return `${formatStart(startIso)} – ${formatStart(endIso)}`;
 }
+
+export function formatDay(iso: string): string {
+  const get = parts(iso, { month: "short", day: "numeric", year: "numeric" });
+  return `${get("month")} ${get("day")}, ${get("year")}`;
+}

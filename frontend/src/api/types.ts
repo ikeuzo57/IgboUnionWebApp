@@ -172,3 +172,44 @@ export type Me = {
   mfa_verified: boolean;
 };
 export const ME_FIELDS = ["id", "email", "roles", "permissions", "mfa_required", "mfa_verified"] as const satisfies (keyof Me)[];
+
+// Officers reviewing membership applications.
+export type ApplicationStatus = "submitted" | "in_review" | "needs_info" | "approved" | "rejected" | "withdrawn";
+export type ApplicationSummary = {
+  id: string;
+  first_name: string;
+  last_name: string;
+  email: string;
+  status: ApplicationStatus;
+  created_at: string;
+};
+export type ApplicationPage = { items: ApplicationSummary[]; total: number; limit: number; offset: number };
+export type PossibleDuplicate = ApplicationSummary & { matches: ("email" | "phone" | "name")[] };
+export type ApplicationDetail = ApplicationSummary & {
+  phone: string;
+  age: number;
+  heard_about: HeardAbout;
+  heard_about_note: string | null;
+  decided_at: string | null;
+  decision_note: string | null;
+  duplicates: PossibleDuplicate[];
+  can_approve: boolean;
+  can_reject: boolean;
+  is_own: boolean;
+};
+export const APPLICATION_SUMMARY_FIELDS = ["id", "first_name", "last_name", "email", "status", "created_at"] as const satisfies (keyof ApplicationSummary)[];
+export const APPLICATION_PAGE_FIELDS = ["items", "total", "limit", "offset"] as const satisfies (keyof ApplicationPage)[];
+export const APPLICATION_DETAIL_FIELDS = [
+  ...APPLICATION_SUMMARY_FIELDS,
+  "phone",
+  "age",
+  "heard_about",
+  "heard_about_note",
+  "decided_at",
+  "decision_note",
+  "duplicates",
+  "can_approve",
+  "can_reject",
+  "is_own",
+] as const satisfies (keyof ApplicationDetail)[];
+export const REJECT_REASON_MAX = 500;
