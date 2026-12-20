@@ -6,6 +6,7 @@ import { EventForm } from "@/components/admin/EventForm";
 import { NoAccess, PortalShell } from "@/components/admin/PortalShell";
 import { EVENT_NOTICES, EVENT_STATUS_LABELS } from "@/content/admin-events";
 import { formatRange } from "@/lib/format";
+import { mediaUrl } from "@/lib/media";
 import { UUID_SHAPE, canOpen } from "@/lib/portal";
 import { toZonedInput } from "@/lib/zoned-time";
 import { getAdminEvent, getEventCategories } from "@/services/admin-events";
@@ -78,6 +79,8 @@ export default async function AdminEventPage({ params, searchParams }: Props) {
               starts: toZonedInput(event.starts_at),
               ends: toZonedInput(event.ends_at),
               categories: event.categories,
+              hasImage: event.image_path !== null,
+              imageUrl: event.image_path ? mediaUrl(event.image_path) : null,
             }}
           />
         ) : (

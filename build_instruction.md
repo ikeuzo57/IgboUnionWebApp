@@ -155,6 +155,22 @@ uv run --env-file .env python -m app.seed
 2. Open http://localhost:3000/admin/events and choose **Add Event**. It is saved as a draft.
 3. Open the draft and choose **Publish Event**, then look for it at http://localhost:3000/events.
 
+### Set up event pictures
+
+Needed once. Pictures you upload while testing are stored in your Supabase project.
+
+1. In the Supabase dashboard: **Storage > New bucket**, named `event-images`, with **Public
+   bucket** on.
+2. Add the project's secret key (**Project Settings > API Keys**) to `backend/.env` as
+   `SUPABASE_SECRET_KEY=...`. It gives full access to the project: never put it in the frontend,
+   in Git or in a message.
+3. Add to `frontend/.env.local`, with your project's address:
+   `MEDIA_BASE_URL=https://<project-ref>.supabase.co/storage/v1/object/public`
+4. Restart the API and `npm run dev`.
+
+The all-in-Docker stack does not read those two files. For it, set `SUPABASE_SECRET_KEY` and
+`MEDIA_BASE_URL` in your shell or in an untracked `.env` next to the Compose file.
+
 To start the second step again for a test user, remove their factor in the Supabase dashboard
 (**Authentication > Users**, open the user).
 

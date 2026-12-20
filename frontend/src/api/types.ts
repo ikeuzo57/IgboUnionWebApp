@@ -221,6 +221,7 @@ export type AdminEventPage = { items: AdminEventSummary[]; total: number; limit:
 export type AdminEventDetail = AdminEventSummary & {
   description: string;
   categories: string[];
+  image_path: string | null;
   version: string;
   can_edit: boolean;
   can_publish: boolean;
@@ -234,6 +235,7 @@ export const ADMIN_EVENT_DETAIL_FIELDS = [
   ...ADMIN_EVENT_SUMMARY_FIELDS,
   "description",
   "categories",
+  "image_path",
   "version",
   "can_edit",
   "can_publish",
@@ -241,3 +243,5 @@ export const ADMIN_EVENT_DETAIL_FIELDS = [
   "can_delete",
 ] as const satisfies (keyof AdminEventDetail)[];
 export const EVENT_INPUT_FIELDS = ["title", "location", "description", "starts_at", "ends_at", "categories"] as const satisfies (keyof EventInput)[];
+export type EventSaved = { id: string; status: EventStatus; version: string };
+export const EVENT_SAVED_FIELDS = ["id", "status", "version"] as const satisfies (keyof EventSaved)[];

@@ -36,6 +36,7 @@ class AdminEventPage(BaseModel):
 class AdminEventDetail(AdminEventSummary):
     description: str
     categories: list[str]
+    image_path: str | None
     # Sent back with a change, so that nobody overwrites what they have not seen.
     version: datetime
     can_edit: bool
@@ -95,3 +96,5 @@ class VersionIn(BaseModel):
 class EventSaved(BaseModel):
     id: uuid.UUID
     status: EventStatus
+    # The version after this change, so a picture can be sent straight after the text.
+    version: datetime

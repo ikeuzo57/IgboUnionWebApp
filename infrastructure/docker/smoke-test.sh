@@ -35,6 +35,14 @@ done
 [ "$limited" = "1" ] || { echo "FAIL form rate limit: no 429 after 15 quick requests" >&2; exit 1; }
 echo "ok   form rate limit answers 429"
 
+# Only Events Management accepts a body large enough for a picture.
+big() { head -c 2000000 /dev/zero | tr '\000' 'x' | status --request POST --data-binary @- "$base$1"; }
+code=$(big /events)
+[ "$code" = "413" ] || { echo "FAIL a large body to an ordinary page: expected 413, got $code" >&2; exit 1; }
+code=$(big /admin/events)
+[ "$code" != "413" ] || { echo "FAIL a picture-sized body to Events Management was refused" >&2; exit 1; }
+echo "ok   large bodies are accepted only by Events Management"
+
 # Form posts are limited site-wide, because a Server Action is chosen by a header and not by the
 # address. Posts to an ordinary page must run into the limit...
 code=$(status "$base/login")
