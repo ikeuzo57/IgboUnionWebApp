@@ -19,6 +19,7 @@ from app.modules.gallery.models import (
     GalleryStatus,
     MediaAsset,
 )
+from app.modules.sponsors.models import Sponsor
 from app.modules.stats.models import SiteStat, StatKey
 
 # "db" is the PostgreSQL service name in the local Compose file.
@@ -54,7 +55,10 @@ SAMPLES = [
 
 
 # Placeholder Home page counts, until each module can calculate its own.
-STATS = {StatKey.MEMBERS: 300, StatKey.NEWSLETTERS: 40, StatKey.PROGRAMS: 15, StatKey.SPONSORS: 25}
+STATS = {StatKey.MEMBERS: 300, StatKey.NEWSLETTERS: 40, StatKey.PROGRAMS: 15}
+
+# Deliberately generic, so nobody mistakes them for real businesses.
+SPONSORS = [f"Sample Business {number}" for number in range(1, 7)]
 
 
 # (title, category, number of photos). Photo files do not exist locally: the pages show
@@ -117,6 +121,19 @@ def seed_stats(session: Session) -> None:
         session.merge(SiteStat(key=key.value, value=value))
 
 
+def seed_sponsors(session: Session) -> None:
+    for order, name in enumerate(SPONSORS, start=1):
+        session.merge(
+            Sponsor(
+                id=uuid.uuid5(uuid.NAMESPACE_URL, f"igbo-union-sample/sponsor/{name}"),
+                name=name,
+                tagline="Sample tagline",
+                is_published=True,
+                sort_order=order,
+            )
+        )
+
+
 def seed_galleries(session: Session) -> None:
     """Safe to run again: the same albums and photos are updated in place."""
     # Always in the past: albums are only public once published. (Sample events use a far
@@ -168,11 +185,12 @@ def main() -> None:
     with Session(engine) as session, session.begin():
         seed(session, args.anchor)
         seed_stats(session)
+        seed_sponsors(session)
         seed_galleries(session)
     engine.dispose()
     print(
         f"Loaded {len(SAMPLES)} sample events, {len(GALLERIES)} sample albums and "
-        f"{len(STATS)} placeholder counts"
+        f"{len(STATS)} placeholder counts and {len(SPONSORS)} sponsors"
     )
 
 

@@ -1,6 +1,6 @@
 # PUB-008 and ADM-007 (first slice) — Featured Businesses & Sponsors
 
-Status: decisions agreed. Built after ADM-006 (events).
+Status: built; automated checks and security review done. Unticked items wait for the owner's check and CI.
 
 ## ROLE
 Full-stack implementation agent (database, fastapi, nextjs, testing and security-review skills).
@@ -52,16 +52,16 @@ Logos, sponsor enquiry page, packages and prices, payments, other placements (ev
 newsletters), view and click counts.
 
 ## ACCEPTANCE CRITERIA
-- [ ] Only published sponsors within their dates appear, in the chosen order.
-- [ ] With none, the section is not shown.
-- [ ] Unauthorized people and officers without the second factor cannot change anything.
-- [ ] A website that is not `https://` is refused.
-- [ ] Every change has an audit entry.
-- [ ] The Home page matches the approved design on desktop and phone.
+- [x] Only published sponsors within their dates appear, in the chosen order.
+- [x] With none, the section is not shown.
+- [x] Unauthorized people and officers without the second factor cannot change anything.
+- [x] A website that is not `https://` is refused.
+- [x] Every change has an audit entry.
+- [x] The Home page matches the approved design on desktop and phone.
 
 ## VALIDATION
-- [ ] lint and type checks
-- [ ] unit and integration tests, including migration up and down
-- [ ] browser tests and updated Home page screenshots
+- [x] lint and type checks
+- [x] unit and integration tests, including migration up and down
+- [x] browser tests and updated Home page screenshots
 - [ ] manual check locally
-- [ ] security review
+- [x] security review

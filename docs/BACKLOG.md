@@ -121,6 +121,11 @@ Contact inbox needs a "read by" record.
 - Low security review findings, accepted for now: the audit log says which fields of an event changed, not what they said, and a deleted draft cannot be identified afterwards; nothing limits how long an event may last, so a mistyped year keeps it under Upcoming; saving an event whose times have seconds rounds them to the minute.
 - When gallery management lands, deleting a draft that an album points to must be refused or audited.
 
+## Sponsors: follow-ups (PUB-008)
+
+- Still to build: logos (the picture upload from ADM-006b can be reused), a sponsor enquiry page behind "Become a Sponsor" and "Advertise Your Business", packages and payments, view and click counts.
+- Low security review findings, accepted for now: the portal list stops at 200 sponsors without saying so; a 403 on a save (for example an expired second step) shows the general error; the public sponsor, stats and events answers carry no cache header, so a later Cloudflare "cache everything" rule would keep a hidden sponsor visible until the cache clears. Set a short cache time on all public answers when Cloudflare is set up (FND-008).
+
 ## Contact form: security review follow-ups (PUB-007)
 
 Fixed before merge: the trap field is no longer named like a real field (autofill), an over-long email after lower-casing now returns 422, simultaneous requests cannot overrun the limits (advisory lock), and the body limit counts bytes (40 kB). Open:

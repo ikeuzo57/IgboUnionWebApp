@@ -2,18 +2,19 @@
 
 import { useRef } from "react";
 
+import type { Sponsor } from "@/api/types";
 import { ArrowRightIcon, ChevronLeftIcon, ChevronRightIcon } from "@/components/icons";
 
-// PLACEHOLDER content until PUB-008 (Sponsors) supplies real sponsors from the database.
-// The names are deliberately generic so nobody mistakes them for real businesses.
-const PLACEHOLDERS = [1, 2, 3, 4, 5, 6].map((n) => ({
-  name: `Sample Business ${n}`,
-  tagline: "Placeholder tagline",
-  tint: ["bg-brand-green-soft", "bg-brand-gold-soft", "bg-brand-red-soft"][n % 3],
-}));
+const TINTS = ["bg-brand-green-soft", "bg-brand-gold-soft", "bg-brand-red-soft"];
 
-export function SponsorCarousel() {
+// Only an ordinary secure web address becomes a link; the API refuses anything else.
+const linkable = (address: string | null): address is string => address !== null && address.startsWith("https://");
+
+// The businesses officers have chosen. With none (or if they could not be loaded) the whole
+// section is left out rather than shown empty.
+export function SponsorCarousel({ sponsors }: { sponsors: Sponsor[] | null }) {
   const track = useRef<HTMLUListElement>(null);
+  if (!sponsors || sponsors.length === 0) return null;
   const scroll = (direction: 1 | -1) => {
     const el = track.current;
     if (el) el.scrollBy({ left: direction * el.clientWidth * 0.8, behavior: "smooth" });
@@ -28,7 +29,7 @@ export function SponsorCarousel() {
           </h2>
           <p className="mt-1">Featured Businesses &amp; Sponsors</p>
         </div>
-        {/* Active when the Sponsors page is built. */}
+        {/* Active when the sponsor enquiry page is built. */}
         <span className="inline-flex items-center gap-2 text-sm font-semibold text-brand-green">
           Become a Sponsor <ArrowRightIcon className="h-4 w-4" />
         </span>
@@ -44,14 +45,23 @@ export function SponsorCarousel() {
           <ChevronLeftIcon />
         </button>
         <ul ref={track} className="flex snap-x snap-mandatory gap-6 overflow-x-auto scroll-smooth pb-2 [scrollbar-width:none]">
-          {PLACEHOLDERS.map((sponsor) => (
-            <li key={sponsor.name} className="w-56 shrink-0 snap-start text-center">
+          {sponsors.map((sponsor, index) => (
+            <li key={`${sponsor.name}-${index}`} className="w-56 shrink-0 snap-start text-center">
               <div aria-hidden="true" className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-brand-green text-lg font-bold text-white">
-                {sponsor.name.slice(-1)}
+                {Array.from(sponsor.name)[0]?.toUpperCase()}
               </div>
-              <p className="mt-2 font-semibold">{sponsor.name}</p>
-              <p className="text-xs text-muted">{sponsor.tagline}</p>
-              <div aria-hidden="true" className={`mt-3 h-24 rounded-lg ${sponsor.tint}`} />
+              <p className="mt-2 font-semibold">
+                {linkable(sponsor.website_url) ? (
+                  <a href={sponsor.website_url} target="_blank" rel="noopener noreferrer sponsored" className="hover:text-brand-green hover:underline">
+                    {sponsor.name}
+                    <span className="sr-only"> (opens in a new tab)</span>
+                  </a>
+                ) : (
+                  sponsor.name
+                )}
+              </p>
+              {sponsor.tagline ? <p className="text-xs text-muted">{sponsor.tagline}</p> : null}
+              <div aria-hidden="true" className={`mt-3 h-24 rounded-lg ${TINTS[index % TINTS.length]}`} />
             </li>
           ))}
         </ul>

@@ -138,3 +138,10 @@ test("events management sends a signed-out visitor to sign in", async ({ page })
     await expect(page).toHaveURL(new RegExp(`/login\\?next=${encodeURIComponent(path)}$`));
   }
 });
+
+test("advertising and sponsors sends a signed-out visitor to sign in", async ({ page }) => {
+  for (const path of ["/admin/sponsors", "/admin/sponsors/new"]) {
+    await page.goto(path);
+    await expect(page).toHaveURL(new RegExp(`/login\\?next=${encodeURIComponent(path)}$`));
+  }
+});

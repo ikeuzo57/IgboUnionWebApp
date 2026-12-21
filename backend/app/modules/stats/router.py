@@ -8,6 +8,8 @@ from sqlalchemy.orm import Session
 from app.db import get_session
 from app.modules.events.models import PUBLIC_STATUSES, Event
 from app.modules.events.service import Period, period_window
+from app.modules.sponsors import repository as sponsors
+from app.modules.sponsors.service import today as local_today
 from app.modules.stats.models import SiteStat, StatKey
 from app.modules.stats.schemas import PublicStats
 
@@ -33,4 +35,6 @@ def public_stats(session: Annotated[Session, Depends(get_session)]):
     return {
         "events_this_year": events_this_year or 0,
         **{key.value: recorded.get(key.value) for key in StatKey},
+        # Counted from the sponsors shown today; with none, the tile is left out.
+        "sponsors": sponsors.count_showing(session, local_today()) or None,
     }

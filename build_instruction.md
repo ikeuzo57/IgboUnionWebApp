@@ -155,6 +155,14 @@ uv run --env-file .env python -m app.seed
 2. Open http://localhost:3000/admin/events and choose **Add Event**. It is saved as a draft.
 3. Open the draft and choose **Publish Event**, then look for it at http://localhost:3000/events.
 
+### Try Featured Businesses & Sponsors
+
+1. Apply database changes: `uv run --env-file .env alembic upgrade head` (from `backend/`).
+2. Load the sample sponsors if you want some: `uv run --env-file .env python -m app.seed`.
+3. With the Secretary role, open http://localhost:3000/admin/sponsors, add a business, then
+   choose **Publish Sponsor**. It shows on the Home page; with none published, the section is
+   left out.
+
 ### Set up event pictures
 
 Needed once. Pictures you upload while testing are stored in your Supabase project.
