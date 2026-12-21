@@ -1096,6 +1096,149 @@
         }
       }
     },
+    "/api/v1/admin/sponsors/{sponsor_id}/logo/delete": {
+      "post": {
+        "tags": [
+          "sponsors"
+        ],
+        "summary": "Remove Sponsor Logo",
+        "operationId": "remove_sponsor_logo_api_v1_admin_sponsors__sponsor_id__logo_delete_post",
+        "parameters": [
+          {
+            "name": "sponsor_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Sponsor Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SponsorVersionIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SponsorSaved"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "Not allowed"
+          },
+          "404": {
+            "description": "No such sponsor"
+          },
+          "409": {
+            "description": "Changed by someone else"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/sponsors/{sponsor_id}/logo": {
+      "post": {
+        "tags": [
+          "sponsors"
+        ],
+        "summary": "Set Sponsor Logo",
+        "operationId": "set_sponsor_logo_api_v1_admin_sponsors__sponsor_id__logo_post",
+        "parameters": [
+          {
+            "name": "sponsor_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Sponsor Id"
+            }
+          },
+          {
+            "name": "version",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "title": "Version"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SponsorSaved"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "Not allowed"
+          },
+          "404": {
+            "description": "No such sponsor"
+          },
+          "409": {
+            "description": "Changed by someone else"
+          },
+          "413": {
+            "description": "Too large"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "format": "binary"
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/events": {
       "get": {
         "tags": [
@@ -1867,6 +2010,17 @@
             ],
             "title": "Website Url"
           },
+          "logo_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Logo Path"
+          },
           "id": {
             "type": "string",
             "format": "uuid",
@@ -1914,6 +2068,7 @@
           "name",
           "tagline",
           "website_url",
+          "logo_path",
           "id",
           "is_published",
           "sort_order",
@@ -1950,6 +2105,17 @@
               }
             ],
             "title": "Website Url"
+          },
+          "logo_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Logo Path"
           },
           "id": {
             "type": "string",
@@ -2007,6 +2173,7 @@
           "name",
           "tagline",
           "website_url",
+          "logo_path",
           "id",
           "is_published",
           "sort_order",
@@ -3157,13 +3324,25 @@
               }
             ],
             "title": "Website Url"
+          },
+          "logo_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Logo Path"
           }
         },
         "type": "object",
         "required": [
           "name",
           "tagline",
-          "website_url"
+          "website_url",
+          "logo_path"
         ],
         "title": "SponsorOut",
         "description": "Public fields only. Anything added here is visible to anonymous visitors."
@@ -3174,6 +3353,18 @@
             "type": "string",
             "format": "uuid",
             "title": "Id"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
           }
         },
         "type": "object",

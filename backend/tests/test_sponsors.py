@@ -114,7 +114,12 @@ def test_shown_only_while_published(api: TestClient, db_session: Session, secret
 
     assert act(api, secretary, sponsor_id, "publish") == 200
     assert api.get("/api/v1/sponsors").json() == [
-        {"name": "Ada Foods", "tagline": "Food", "website_url": "https://ada.example"}
+        {
+            "name": "Ada Foods",
+            "tagline": "Food",
+            "website_url": "https://ada.example",
+            "logo_path": None,
+        }
     ]
     assert act(api, secretary, sponsor_id, "publish") == 409
 

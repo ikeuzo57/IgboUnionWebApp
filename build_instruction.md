@@ -162,6 +162,9 @@ uv run --env-file .env python -m app.seed
 3. With the Secretary role, open http://localhost:3000/admin/sponsors, add a business, then
    choose **Publish Sponsor**. It shows on the Home page; with none published, the section is
    left out.
+4. Sponsor logos need the storage setup below plus a second public bucket named `sponsor-logos`.
+   Then the sponsor form has a **Logo** field with a preview, and the Home page shows the logo
+   instead of the letter circle. Apply migration 0010 first (step 1).
 
 ### Set up event pictures
 

@@ -123,8 +123,18 @@ Contact inbox needs a "read by" record.
 
 ## Sponsors: follow-ups (PUB-008)
 
-- Still to build: logos (the picture upload from ADM-006b can be reused), a sponsor enquiry page behind "Become a Sponsor" and "Advertise Your Business", packages and payments, view and click counts.
+- Still to build: a sponsor enquiry page behind "Become a Sponsor" and "Advertise Your Business", packages and payments, view and click counts.
 - Low security review findings, accepted for now: the portal list stops at 200 sponsors without saying so; a 403 on a save (for example an expired second step) shows the general error; the public sponsor, stats and events answers carry no cache header, so a later Cloudflare "cache everything" rule would keep a hidden sponsor visible until the cache clears. Set a short cache time on all public answers when Cloudflare is set up (FND-008).
+
+## Sponsor logos: security review follow-ups (PUB-008b)
+
+No critical or high findings. Open, accepted for now:
+
+- **Before UAT is public (medium):** `/admin/sponsors` now takes 6 MB bodies from anyone, like `/admin/events`, and shares the `auth_pages` rate limit with sign-in until the Cloudflare real-IP setup exists. Then give the large-body locations their own low-rate `limit_req` zone, or narrow them to the exact routes that take a file.
+- A removed logo can stay reachable from Supabase or Cloudflare caches for up to a year (files are cached with `max-age=31536000`). Purge the cache if a business withdraws consent, or use a shorter age for this bucket.
+- Logos of hidden or expired sponsors stay in the public bucket at a random address. A crash between upload and save, or a failed delete, leaves a stray file; a periodic job comparing the bucket with `logo_path` would clean up. Events have the same gap.
+- Deploy order: migration 0010 before the new API, and the `sponsor-logos` bucket before using logos (without it uploads answer 503).
+- Event picture audit entries do not yet record file names, and removing a picture that is not there still bumps the version; sponsors now do both correctly.
 
 ## Contact form: security review follow-ups (PUB-007)
 

@@ -7,6 +7,7 @@ import { UpcomingEvents } from "@/components/home/UpcomingEvents";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { listUpcomingEvents } from "@/services/events";
+import { mediaUrl } from "@/lib/media";
 import { listSponsors } from "@/services/sponsors";
 import { getPublicStats } from "@/services/stats";
 
@@ -37,7 +38,7 @@ export default async function Home() {
         </div>
         <div className="mx-auto max-w-7xl space-y-14 px-4 py-8 sm:px-6">
           <UpcomingEvents events={events} />
-          <SponsorCarousel sponsors={sponsors} />
+          <SponsorCarousel sponsors={sponsors?.map((sponsor) => ({ ...sponsor, logoUrl: sponsor.logo_path ? mediaUrl(sponsor.logo_path) : null })) ?? null} />
         </div>
         <div className="mt-14">
           <PartnerBand />
