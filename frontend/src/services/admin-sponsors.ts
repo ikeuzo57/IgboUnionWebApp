@@ -1,7 +1,7 @@
 import type { AdminSponsorDetail, AdminSponsorList, SponsorInput, SponsorSaved } from "@/api/types";
 import { UUID_SHAPE } from "@/lib/portal";
 
-import { get, post, postFor } from "./api";
+import { get, post, postFor, upload } from "./api";
 import { accessToken } from "./session";
 
 export async function listAdminSponsors(): Promise<AdminSponsorList | null> {
@@ -30,7 +30,14 @@ export async function updateSponsor(id: string, sponsor: SponsorInput & { versio
   return UUID_SHAPE.test(id) ? postFor<SponsorSaved>(`/admin/sponsors/${id}`, token, sponsor) : { status: 404, data: null };
 }
 
-export async function changeSponsor(id: string, action: "publish" | "hide", version: string): Promise<number> {
+export async function uploadSponsorLogo(id: string, version: string, file: Blob): Promise<Saved> {
+  const token = await accessToken();
+  if (!token) return { status: 401, data: null };
+  if (!UUID_SHAPE.test(id)) return { status: 404, data: null };
+  return upload<SponsorSaved>(`/admin/sponsors/${id}/logo?${new URLSearchParams({ version })}`, token, file);
+}
+
+export async function changeSponsor(id: string, action: "publish" | "hide" | "logo/delete", version: string): Promise<number> {
   const token = await accessToken();
   if (!token) return 401;
   if (!UUID_SHAPE.test(id)) return 404;
