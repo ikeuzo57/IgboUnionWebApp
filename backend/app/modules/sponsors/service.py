@@ -1,10 +1,12 @@
 """Featured businesses and sponsors. Every change is audited with the entry's id and fixed words."""
 
+import logging
 import uuid
 from datetime import UTC, date, datetime
 
 from sqlalchemy.orm import Session
 
+from app.images import clean_picture
 from app.modules.auth.dependencies import CurrentUser
 from app.modules.auth.service import record_audit
 from app.modules.events.service import LOCAL_ZONE
@@ -18,6 +20,12 @@ from app.modules.sponsors.schemas import (
     SponsorSaved,
     SponsorUpdateIn,
 )
+from app.storage import StorageUnavailable, SupabaseStorage
+
+logger = logging.getLogger(__name__)
+
+# The public bucket. A stored key is "<bucket>/<name>"; only keys in it are ever deleted.
+BUCKET = "sponsor-logos"
 
 MANAGE_PERMISSION = "content.manage"
 READ_PERMISSIONS = (MANAGE_PERMISSION, "view.all")
@@ -39,7 +47,7 @@ def today() -> date:
 
 
 def _admin_fields(sponsor: Sponsor, day: date) -> dict:
-    fields = {name: getattr(sponsor, name) for name in (*FIELDS, "id", "is_published")}
+    fields = {name: getattr(sponsor, name) for name in (*FIELDS, "id", "is_published", "logo_path")}
     fields["showing"] = (
         sponsor.is_published
         and (sponsor.starts_on is None or sponsor.starts_on <= day)
@@ -87,7 +95,7 @@ def create(session: Session, user: CurrentUser, data: SponsorIn) -> SponsorSaved
         updated_at=datetime.now(UTC),
     )
     repository.add(session, sponsor)
-    saved = SponsorSaved(id=sponsor.id)
+    saved = SponsorSaved(id=sponsor.id, version=sponsor.updated_at)
     _audit(session, user, "create", sponsor.id)
     session.commit()
     return saved
@@ -111,7 +119,7 @@ def update(
     if not changed:
         # Nothing to save: no new version, and no entry for the audit log to carry.
         session.rollback()
-        return SponsorSaved(id=sponsor_id)
+        return SponsorSaved(id=sponsor_id, version=data.version)
     detail: dict = {"fields": changed}
     if "website_url" in changed:
         # A public business address, not personal data. It is where visitors are sent, so what it
@@ -120,9 +128,10 @@ def update(
     for name in FIELDS:
         setattr(sponsor, name, getattr(data, name))
     sponsor.updated_at = datetime.now(UTC)
+    saved = SponsorSaved(id=sponsor_id, version=sponsor.updated_at)
     _audit(session, user, "update", sponsor_id, detail)
     session.commit()
-    return SponsorSaved(id=sponsor_id)
+    return saved
 
 
 def set_published(
@@ -134,6 +143,77 @@ def set_published(
         raise Conflict
     sponsor.is_published = published
     sponsor.updated_at = datetime.now(UTC)
+    saved = SponsorSaved(id=sponsor_id, version=sponsor.updated_at)
     _audit(session, user, "publish" if published else "hide", sponsor_id)
     session.commit()
-    return SponsorSaved(id=sponsor_id)
+    return saved
+
+
+def _discard(storage: SupabaseStorage | None, key: str | None) -> None:
+    """Delete a logo no sponsor uses any more. A failure leaves a stray file, nothing worse."""
+    if storage is None or not key or not key.startswith(f"{BUCKET}/"):
+        return
+    try:
+        storage.delete(key)
+    except StorageUnavailable:
+        # The key is a random name, so it is safe to log and lets someone remove the file.
+        logger.warning("Stored logo was not deleted: %s", key)
+
+
+def set_logo(
+    session: Session,
+    storage: SupabaseStorage | None,
+    user: CurrentUser,
+    sponsor_id: uuid.UUID,
+    version: datetime,
+    data: bytes,
+) -> SponsorSaved:
+    if storage is None:
+        raise StorageUnavailable
+    picture = clean_picture(data)
+    # Checked before uploading so a stale change sends nothing, and again, with the row locked,
+    # afterwards. The row is not held while the file is on its way.
+    sponsor = repository.get(session, sponsor_id)
+    if sponsor is None:
+        raise NotFound
+    if sponsor.updated_at != version:
+        raise Conflict
+    session.commit()
+    key = f"{BUCKET}/{uuid.uuid4().hex}.{picture.extension}"
+    storage.upload(key, picture.data, picture.content_type)
+    try:
+        sponsor = _locked(session, sponsor_id, version)
+        previous = sponsor.logo_path
+        sponsor.logo_path = key
+        sponsor.updated_at = datetime.now(UTC)
+        saved = SponsorSaved(id=sponsor_id, version=sponsor.updated_at)
+        # Random file names, no personal data: they say which file was added and which replaced.
+        _audit(session, user, "logo.set", sponsor_id, {"from": previous, "to": key})
+        session.commit()
+    except Exception:
+        _discard(storage, key)
+        raise
+    _discard(storage, previous)
+    return saved
+
+
+def remove_logo(
+    session: Session,
+    storage: SupabaseStorage | None,
+    user: CurrentUser,
+    sponsor_id: uuid.UUID,
+    version: datetime,
+) -> SponsorSaved:
+    sponsor = _locked(session, sponsor_id, version)
+    previous = sponsor.logo_path
+    if previous is None:
+        # Nothing to remove: no new version, and no entry for the audit log to carry.
+        session.rollback()
+        return SponsorSaved(id=sponsor_id, version=version)
+    sponsor.logo_path = None
+    sponsor.updated_at = datetime.now(UTC)
+    saved = SponsorSaved(id=sponsor_id, version=sponsor.updated_at)
+    _audit(session, user, "logo.remove", sponsor_id, {"from": previous})
+    session.commit()
+    _discard(storage, previous)
+    return saved

@@ -6,6 +6,7 @@ import { NoAccess, PortalShell } from "@/components/admin/PortalShell";
 import { SponsorForm } from "@/components/admin/SponsorForm";
 import { SponsorState } from "@/components/admin/SponsorState";
 import { SPONSOR_NOTICES } from "@/content/admin-sponsors";
+import { mediaUrl } from "@/lib/media";
 import { UUID_SHAPE, canOpen } from "@/lib/portal";
 import { getAdminSponsor } from "@/services/admin-sponsors";
 import { portalUser } from "@/services/portal";
@@ -67,6 +68,8 @@ export default async function AdminSponsorPage({ params, searchParams }: Props) 
               sort_order: String(sponsor.sort_order),
               starts_on: sponsor.starts_on ?? "",
               ends_on: sponsor.ends_on ?? "",
+              logoUrl: sponsor.logo_path ? mediaUrl(sponsor.logo_path) : null,
+              hasLogo: sponsor.logo_path !== null,
             }}
           />
         ) : (

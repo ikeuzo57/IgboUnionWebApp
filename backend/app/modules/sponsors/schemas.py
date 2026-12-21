@@ -21,6 +21,7 @@ class SponsorOut(BaseModel):
     name: str
     tagline: str | None
     website_url: str | None
+    logo_path: str | None
 
 
 class AdminSponsor(SponsorOut):
@@ -118,3 +119,5 @@ class SponsorVersionIn(BaseModel):
 
 class SponsorSaved(BaseModel):
     id: uuid.UUID
+    # The new version, so a logo can be added straight after saving the text.
+    version: AwareDatetime | None = None

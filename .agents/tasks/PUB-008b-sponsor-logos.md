@@ -1,6 +1,6 @@
 # PUB-008b — Sponsor logos
 
-Status: drafted, waiting for the owner's approval of the decisions below.
+Status: decisions agreed 2026-12-21; built, security review and owner's check pending. Branch is stacked on PUB-008, so merge PUB-008 first.
 
 ## ROLE
 Full-stack implementation agent (fastapi, nextjs, testing and security-review skills). Security

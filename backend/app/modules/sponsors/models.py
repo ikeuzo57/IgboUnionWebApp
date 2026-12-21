@@ -25,6 +25,8 @@ class Sponsor(Base):
     name: Mapped[str] = mapped_column(String(100))
     tagline: Mapped[str | None] = mapped_column(String(150))
     website_url: Mapped[str | None] = mapped_column(String(300))
+    # A relative storage key, "sponsor-logos/<random>.<ext>".
+    logo_path: Mapped[str | None] = mapped_column(String(200))
     # New entries are not shown until someone publishes them.
     is_published: Mapped[bool] = mapped_column(server_default=false())
     # Lower numbers come first.

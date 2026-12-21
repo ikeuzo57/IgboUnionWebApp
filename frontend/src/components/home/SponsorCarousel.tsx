@@ -12,7 +12,10 @@ const linkable = (address: string | null): address is string => address !== null
 
 // The businesses officers have chosen. With none (or if they could not be loaded) the whole
 // section is left out rather than shown empty.
-export function SponsorCarousel({ sponsors }: { sponsors: Sponsor[] | null }) {
+// A sponsor with the address of its logo, worked out on the server where the storage address is known.
+export type FeaturedSponsor = Sponsor & { logoUrl?: string | null };
+
+export function SponsorCarousel({ sponsors }: { sponsors: FeaturedSponsor[] | null }) {
   const track = useRef<HTMLUListElement>(null);
   if (!sponsors || sponsors.length === 0) return null;
   const scroll = (direction: 1 | -1) => {
@@ -61,7 +64,14 @@ export function SponsorCarousel({ sponsors }: { sponsors: Sponsor[] | null }) {
                 )}
               </p>
               {sponsor.tagline ? <p className="text-xs text-muted">{sponsor.tagline}</p> : null}
-              <div aria-hidden="true" className={`mt-3 h-24 rounded-lg ${TINTS[index % TINTS.length]}`} />
+              {sponsor.logoUrl ? (
+                <div className="mt-3 flex h-24 items-center justify-center rounded-lg border border-gray-200 bg-white p-2">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- already sized by the API */}
+                  <img src={sponsor.logoUrl} alt={`${sponsor.name} logo`} loading="lazy" className="max-h-full max-w-full object-contain" />
+                </div>
+              ) : (
+                <div aria-hidden="true" className={`mt-3 h-24 rounded-lg ${TINTS[index % TINTS.length]}`} />
+              )}
             </li>
           ))}
         </ul>
