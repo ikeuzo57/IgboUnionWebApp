@@ -97,6 +97,7 @@ def test_migrations_apply_match_models_and_reverse(
         "role_permissions",
         "roles",
         "site_stats",
+        "sponsors",
         "user_roles",
     }
     assert inspect(engine).get_table_names(schema="public") == []

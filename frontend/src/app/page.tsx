@@ -7,6 +7,7 @@ import { UpcomingEvents } from "@/components/home/UpcomingEvents";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { listUpcomingEvents } from "@/services/events";
+import { listSponsors } from "@/services/sponsors";
 import { getPublicStats } from "@/services/stats";
 
 // Always rendered per request. Without this, Next.js would build the page once with the
@@ -23,7 +24,7 @@ async function orNull<T>(promise: Promise<T>): Promise<T | null> {
 }
 
 export default async function Home() {
-  const [stats, events] = await Promise.all([orNull(getPublicStats()), orNull(listUpcomingEvents(3))]);
+  const [stats, events, sponsors] = await Promise.all([orNull(getPublicStats()), orNull(listUpcomingEvents(3)), orNull(listSponsors())]);
 
   return (
     <>
@@ -36,7 +37,7 @@ export default async function Home() {
         </div>
         <div className="mx-auto max-w-7xl space-y-14 px-4 py-8 sm:px-6">
           <UpcomingEvents events={events} />
-          <SponsorCarousel />
+          <SponsorCarousel sponsors={sponsors} />
         </div>
         <div className="mt-14">
           <PartnerBand />

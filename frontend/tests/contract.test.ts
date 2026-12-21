@@ -27,8 +27,13 @@ import {
   ADMIN_EVENT_SUMMARY_FIELDS,
   EVENT_INPUT_FIELDS,
   EVENT_SAVED_FIELDS,
+  SPONSOR_FIELDS,
+  ADMIN_SPONSOR_FIELDS,
+  ADMIN_SPONSOR_DETAIL_FIELDS,
+  SPONSOR_INPUT_FIELDS,
 } from "@/api/types";
 import { EVENT_LIMITS } from "@/content/admin-events";
+import { SPONSOR_LIMITS } from "@/content/admin-sponsors";
 
 const contract = JSON.parse(readFileSync("src/api/openapi.json", "utf-8"));
 const properties = (schema: string) => Object.keys(contract.components.schemas[schema].properties);
@@ -53,6 +58,10 @@ test.each([
   ["AdminEventDetail", ADMIN_EVENT_DETAIL_FIELDS],
   ["EventIn", EVENT_INPUT_FIELDS],
   ["EventSaved", EVENT_SAVED_FIELDS],
+  ["SponsorOut", SPONSOR_FIELDS],
+  ["AdminSponsor", ADMIN_SPONSOR_FIELDS],
+  ["AdminSponsorDetail", ADMIN_SPONSOR_DETAIL_FIELDS],
+  ["SponsorIn", SPONSOR_INPUT_FIELDS],
 ])("%s matches the frontend types", (schema, fields) => {
   expect([...fields].sort()).toEqual(properties(schema).sort());
 });
@@ -93,5 +102,14 @@ test("event limits match the API", () => {
   const fields = contract.components.schemas.EventIn.properties;
   for (const [name, max] of Object.entries(EVENT_LIMITS)) {
     expect(fields[name].maxLength).toBe(max);
+  }
+});
+
+test("sponsor limits match the API", () => {
+  const fields = contract.components.schemas.SponsorIn.properties;
+  for (const [name, max] of Object.entries(SPONSOR_LIMITS)) {
+    // An optional field is described as "a string or nothing".
+    const limit = fields[name].maxLength ?? fields[name].anyOf?.find((option: { maxLength?: number }) => option.maxLength)?.maxLength;
+    expect(limit).toBe(max);
   }
 });
