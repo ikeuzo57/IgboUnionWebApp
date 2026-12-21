@@ -28,13 +28,13 @@ def test_counts_are_null_until_recorded(api: TestClient) -> None:
 
 
 def test_recorded_counts_are_returned(api: TestClient, db_session: Session) -> None:
-    db_session.add_all([SiteStat(key="members", value=312), SiteStat(key="sponsors", value=0)])
+    db_session.add_all([SiteStat(key="members", value=312), SiteStat(key="programs", value=0)])
     db_session.commit()
 
     body = api.get("/api/v1/stats").json()
 
     assert body["members"] == 312
-    assert body["sponsors"] == 0
+    assert body["programs"] == 0
     assert body["newsletters"] is None
 
 

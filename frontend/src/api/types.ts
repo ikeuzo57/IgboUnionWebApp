@@ -245,3 +245,29 @@ export const ADMIN_EVENT_DETAIL_FIELDS = [
 export const EVENT_INPUT_FIELDS = ["title", "location", "description", "starts_at", "ends_at", "categories"] as const satisfies (keyof EventInput)[];
 export type EventSaved = { id: string; status: EventStatus; version: string };
 export const EVENT_SAVED_FIELDS = ["id", "status", "version"] as const satisfies (keyof EventSaved)[];
+
+// Featured businesses and sponsors.
+export type Sponsor = { name: string; tagline: string | null; website_url: string | null };
+export type AdminSponsor = Sponsor & {
+  id: string;
+  is_published: boolean;
+  sort_order: number;
+  starts_on: string | null;
+  ends_on: string | null;
+  showing: boolean;
+};
+export type AdminSponsorDetail = AdminSponsor & { version: string; can_manage: boolean };
+export type AdminSponsorList = { items: AdminSponsor[] };
+export type SponsorInput = {
+  name: string;
+  tagline: string | null;
+  website_url: string | null;
+  sort_order: number;
+  starts_on: string | null;
+  ends_on: string | null;
+};
+export type SponsorSaved = { id: string };
+export const SPONSOR_FIELDS = ["name", "tagline", "website_url"] as const satisfies (keyof Sponsor)[];
+export const ADMIN_SPONSOR_FIELDS = [...SPONSOR_FIELDS, "id", "is_published", "sort_order", "starts_on", "ends_on", "showing"] as const satisfies (keyof AdminSponsor)[];
+export const ADMIN_SPONSOR_DETAIL_FIELDS = [...ADMIN_SPONSOR_FIELDS, "version", "can_manage"] as const satisfies (keyof AdminSponsorDetail)[];
+export const SPONSOR_INPUT_FIELDS = ["name", "tagline", "website_url", "sort_order", "starts_on", "ends_on"] as const satisfies (keyof SponsorInput)[];

@@ -21,6 +21,7 @@ from app.modules.events.router import router as events_router
 from app.modules.gallery.router import router as gallery_router
 from app.modules.new_membership.review_router import router as review_router
 from app.modules.new_membership.router import router as new_membership_router
+from app.modules.sponsors.router import router as sponsors_router
 from app.modules.stats.router import router as stats_router
 from app.storage import SupabaseStorage
 
@@ -118,6 +119,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(contact_router, prefix=API_PREFIX)
     app.include_router(new_membership_router, prefix=API_PREFIX)
     app.include_router(review_router, prefix=API_PREFIX)
+    app.include_router(sponsors_router, prefix=API_PREFIX)
     app.include_router(event_admin_router, prefix=API_PREFIX)
     app.add_exception_handler(RequestValidationError, invalid_request)
     app.add_exception_handler(OperationalError, database_unavailable)
