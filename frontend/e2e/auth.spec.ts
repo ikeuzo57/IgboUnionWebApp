@@ -152,3 +152,8 @@ test("contact messages sends a signed-out visitor to sign in and never calls the
     await expect(page).toHaveURL(new RegExp(`/login\\?next=${encodeURIComponent(path)}$`));
   }
 });
+
+test("the audit log sends a signed-out visitor to sign in", async ({ page }) => {
+  await page.goto("/admin/audit");
+  await expect(page).toHaveURL(/\/login\?next=%2Fadmin%2Faudit$/);
+});

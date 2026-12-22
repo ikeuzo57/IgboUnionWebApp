@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 
 from app.config import Settings
 from app.db import create_db_engine, get_session, require_tls_outside_local
+from app.modules.audit.router import router as audit_router
 from app.modules.auth.router import router as auth_router
 from app.modules.auth.tokens import TokenVerifier
 from app.modules.contact.router import router as contact_router
@@ -119,6 +120,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(gallery_router, prefix=API_PREFIX)
     app.include_router(contact_router, prefix=API_PREFIX)
     app.include_router(messages_router, prefix=API_PREFIX)
+    app.include_router(audit_router, prefix=API_PREFIX)
     app.include_router(new_membership_router, prefix=API_PREFIX)
     app.include_router(review_router, prefix=API_PREFIX)
     app.include_router(sponsors_router, prefix=API_PREFIX)
