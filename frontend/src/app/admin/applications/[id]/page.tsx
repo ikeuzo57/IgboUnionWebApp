@@ -6,7 +6,7 @@ import { NoAccess, PortalShell } from "@/components/admin/PortalShell";
 import { RejectForm } from "@/components/admin/RejectForm";
 import { StatusBadge } from "@/components/admin/StatusBadge";
 import { MATCH_LABELS, NOTICES } from "@/content/admin";
-import { HEARD_ABOUT_OPTIONS } from "@/content/join";
+import { HEARD_ABOUT_OPTIONS, MARITAL_LABELS, MONTH_NAMES } from "@/content/join";
 import { formatDay } from "@/lib/format";
 import { UUID_SHAPE, canOpen } from "@/lib/portal";
 import { getApplication } from "@/services/applications";
@@ -59,7 +59,9 @@ export default async function ApplicationPage({ params, searchParams }: Props) {
             <span className="block text-xs">Not verified: anyone could have typed this address.</span>
           </Item>
           <Item label="Phone">{application.phone}</Item>
-          <Item label="Age">{application.age}</Item>
+          <Item label="Marital status">{application.marital_status ? MARITAL_LABELS[application.marital_status] : "Not given"}</Item>
+          <Item label="Birthday">{`${MONTH_NAMES[application.birth_month - 1]} ${application.birth_day}`}</Item>
+          <Item label="Confirmed 18 or older">{application.adult_confirmed_at ? `Yes, on ${formatDay(application.adult_confirmed_at)}` : "Not asked (age was checked from a date of birth)"}</Item>
           <Item label="How they heard about us">
             {heard}
             {application.heard_about_note ? `: ${application.heard_about_note}` : ""}

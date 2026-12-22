@@ -36,10 +36,15 @@ class PossibleDuplicate(ApplicationSummary):
 
 
 class ApplicationDetail(ApplicationSummary):
-    """What an officer needs to decide. The date of birth itself is not sent, only the age."""
+    """What an officer needs to decide. Only the birthday is held: no year of birth exists."""
 
     phone: str
-    age: int
+    # Null for applications made before the question was asked.
+    marital_status: Literal["single", "married"] | None
+    birth_month: int
+    birth_day: int
+    # When they said they were 18 or older; null for applications made before it was asked.
+    adult_confirmed_at: datetime | None
     heard_about: str
     heard_about_note: str | None
     decided_at: datetime | None

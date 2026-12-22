@@ -6,7 +6,7 @@ fixed words only: never a name, an address or the reason an officer typed.
 
 import unicodedata
 import uuid
-from datetime import UTC, date, datetime
+from datetime import UTC, datetime
 
 from sqlalchemy.orm import Session
 
@@ -21,7 +21,6 @@ from app.modules.new_membership.review_schemas import (
     ListView,
     PossibleDuplicate,
 )
-from app.modules.new_membership.schemas import today
 
 READ_PERMISSIONS = ("members.read", "view.all")
 DECIDE_PERMISSIONS = ("members.approve", "approvals.backup")
@@ -50,10 +49,6 @@ class AlreadyDecided(Exception):  # noqa: N818
 
 class OwnApplication(Exception):  # noqa: N818
     pass
-
-
-def age_on(born: date, day: date) -> int:
-    return day.year - born.year - ((day.month, day.day) < (born.month, born.day))
 
 
 def is_own(user: CurrentUser, application: NewMembership) -> bool:
@@ -134,7 +129,10 @@ def read(session: Session, user: CurrentUser, application_id: uuid.UUID) -> Appl
     result = ApplicationDetail(
         **_summary(application),
         phone=application.phone,
-        age=age_on(application.date_of_birth, today()),
+        marital_status=application.marital_status,
+        birth_month=application.birth_month,
+        birth_day=application.birth_day,
+        adult_confirmed_at=application.adult_confirmed_at,
         heard_about=application.heard_about,
         heard_about_note=application.heard_about_note,
         decided_at=application.decided_at,

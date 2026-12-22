@@ -3,42 +3,23 @@
 import Link from "next/link";
 import { useRef, useState } from "react";
 
-import { NEW_MEMBERSHIP_LIMITS, HEARD_ABOUT, type NewMembershipInput, type HeardAbout } from "@/api/types";
-import { HEARD_ABOUT_OPTIONS, PRIVACY_NOTICE, SENT_MESSAGE } from "@/content/join";
+import { NEW_MEMBERSHIP_LIMITS, HEARD_ABOUT, MARITAL_STATUSES, type NewMembershipInput, type HeardAbout, type MaritalStatus } from "@/api/types";
+import { DAYS_IN_MONTH, HEARD_ABOUT_OPTIONS, MARITAL_OPTIONS, MONTH_NAMES, PRIVACY_NOTICE, SENT_MESSAGE } from "@/content/join";
 import { sendNewMembership } from "@/services/new-membership";
 
-type Values = Omit<NewMembershipInput, "heard_about"> & { heard_about: HeardAbout | "" };
-type FieldName = "first_name" | "last_name" | "email" | "phone" | "date_of_birth" | "heard_about" | "privacy_notice_accepted";
+// Nothing chosen yet is "" for a choice and 0 for a number.
+type Values = Omit<NewMembershipInput, "heard_about" | "marital_status"> & { heard_about: HeardAbout | ""; marital_status: MaritalStatus | "" };
+type FieldName = "first_name" | "last_name" | "email" | "phone" | "marital_status" | "birth_month" | "birth_day" | "confirmed_adult" | "heard_about" | "privacy_notice_accepted";
 type Errors = Partial<Record<FieldName, string>>;
 type Status = "idle" | "sending" | "sent" | "busy" | "invalid" | "failed";
 
-const ORDER: FieldName[] = ["first_name", "last_name", "email", "phone", "date_of_birth", "heard_about", "privacy_notice_accepted"];
-const MINIMUM_AGE = 18;
+const ORDER: FieldName[] = ["first_name", "last_name", "email", "phone", "marital_status", "birth_month", "birth_day", "confirmed_adult", "heard_about", "privacy_notice_accepted"];
 
 // Not a full address check: the server makes the final decision.
 const EMAIL_SHAPE = /^[^@\s<>]+@[^@\s<>]+\.[^@\s<>]+$/;
 const PHONE_CHARACTERS = /^[0-9+\-().\s]+$/;
 
-const pad = (n: number) => String(n).padStart(2, "0");
-// A local calendar date as YYYY-MM-DD, without going through UTC.
-export const isoDate = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-
-// The latest birth date that is 18 or older on the given day (29 February falls back to the 28th).
-export function latestBirthDate(on: Date): string {
-  const year = on.getFullYear() - MINIMUM_AGE;
-  const leapDay = on.getMonth() === 1 && on.getDate() === 29;
-  return `${year}-${pad(on.getMonth() + 1)}-${pad(leapDay ? 28 : on.getDate())}`;
-}
-
-function isRealDate(value: string): boolean {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
-  if (!match) return false;
-  const [year, month, day] = [Number(match[1]), Number(match[2]), Number(match[3])];
-  const date = new Date(year, month - 1, day);
-  return date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day;
-}
-
-export function validate(values: Values, today: Date = new Date()): Errors {
+export function validate(values: Values): Errors {
   const errors: Errors = {};
   if (!values.first_name.trim()) errors.first_name = "Enter your first name.";
   if (!values.last_name.trim()) errors.last_name = "Enter your last name.";
@@ -50,10 +31,11 @@ export function validate(values: Values, today: Date = new Date()): Errors {
   if (!phone) errors.phone = "Enter your phone number.";
   else if (!PHONE_CHARACTERS.test(phone) || digits < 7 || digits > 15) errors.phone = "Enter a valid phone number.";
 
-  const dob = values.date_of_birth;
-  if (!dob) errors.date_of_birth = "Enter your date of birth.";
-  else if (!isRealDate(dob) || dob < "1900-01-01" || dob > isoDate(today)) errors.date_of_birth = "Enter a valid date of birth.";
-  else if (dob > latestBirthDate(today)) errors.date_of_birth = "You must be 18 or older to apply.";
+  if (!values.marital_status) errors.marital_status = "Choose single or married.";
+  if (!values.birth_month) errors.birth_month = "Choose the month of your birthday.";
+  if (!values.birth_day) errors.birth_day = "Choose the day of your birthday.";
+  else if (values.birth_month && values.birth_day > DAYS_IN_MONTH[values.birth_month - 1]) errors.birth_day = `${MONTH_NAMES[values.birth_month - 1]} does not have that many days.`;
+  if (!values.confirmed_adult) errors.confirmed_adult = "You must be 18 or older to apply. Please confirm.";
 
   if (!values.heard_about) errors.heard_about = "Choose how you heard about the Union.";
   if (!values.privacy_notice_accepted) errors.privacy_notice_accepted = "Please confirm you have read the privacy notice.";
@@ -67,7 +49,7 @@ export function NewMembershipForm() {
   const [status, setStatus] = useState<Status>("idle");
   const [heardAbout, setHeardAbout] = useState<HeardAbout | "">("");
   const sentRef = useRef<HTMLParagraphElement>(null);
-  const maxBirthDate = latestBirthDate(new Date());
+  const [month, setMonth] = useState(0);
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -79,7 +61,10 @@ export function NewMembershipForm() {
       last_name: text("last_name").trim(),
       email: text("email").trim(),
       phone: text("phone").trim(),
-      date_of_birth: text("date_of_birth"),
+      marital_status: MARITAL_STATUSES.find((option) => option === text("marital_status")) ?? "",
+      birth_month: Number(text("birth_month")) || 0,
+      birth_day: Number(text("birth_day")) || 0,
+      confirmed_adult: data.get("confirmed_adult") === "on",
       heard_about: HEARD_ABOUT.find((option) => option === text("heard_about")) ?? "",
       heard_about_note: text("heard_about") === "other" ? text("heard_about_note").trim() : "",
       privacy_notice_accepted: data.get("privacy_notice_accepted") === "on",
@@ -148,11 +133,51 @@ export function NewMembershipForm() {
           {error("phone")}
         </div>
         <div>
-          {label("date_of_birth", "Date of Birth")}
-          <input id="apply-date_of_birth" name="date_of_birth" type="date" autoComplete="bday" min="1900-01-01" max={maxBirthDate} className={FIELD} {...aria("date_of_birth")} />
-          {error("date_of_birth")}
+          {label("marital_status", "Marital Status")}
+          <select id="apply-marital_status" name="marital_status" defaultValue="" className={FIELD} {...aria("marital_status")}>
+            <option value="">Select one</option>
+            {MARITAL_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+          {error("marital_status")}
         </div>
       </div>
+      <fieldset>
+        <legend className="block text-sm font-semibold">Birthday (day and month only, no year)</legend>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label htmlFor="apply-birth_month" className="block text-sm text-muted">
+              Month
+            </label>
+            <select id="apply-birth_month" name="birth_month" autoComplete="bday-month" value={month || ""} onChange={(event) => setMonth(Number(event.target.value))} className={FIELD} {...aria("birth_month")}>
+              <option value="">Select month</option>
+              {MONTH_NAMES.map((name, index) => (
+                <option key={name} value={index + 1}>
+                  {name}
+                </option>
+              ))}
+            </select>
+            {error("birth_month")}
+          </div>
+          <div>
+            <label htmlFor="apply-birth_day" className="block text-sm text-muted">
+              Day
+            </label>
+            <select key={month} id="apply-birth_day" name="birth_day" autoComplete="bday-day" defaultValue="" className={FIELD} {...aria("birth_day")}>
+              <option value="">Select day</option>
+              {Array.from({ length: month ? DAYS_IN_MONTH[month - 1] : 31 }, (_, index) => (
+                <option key={index + 1} value={index + 1}>
+                  {index + 1}
+                </option>
+              ))}
+            </select>
+            {error("birth_day")}
+          </div>
+        </div>
+      </fieldset>
       <div>
         {label("heard_about", "How did you hear about the Union?")}
         <select
@@ -194,6 +219,13 @@ export function NewMembershipForm() {
           To ask about your information, or to ask us to correct or delete it, <Link href="/contact" className="font-semibold text-brand-green underline">contact us</Link>.
         </p>
       </section>
+      <div>
+        <label className="flex items-start gap-2 text-sm font-semibold">
+          <input id="apply-confirmed_adult" name="confirmed_adult" type="checkbox" className="mt-1 h-4 w-4 accent-brand-green" {...aria("confirmed_adult")} />
+          I confirm I am 18 years of age or older.
+        </label>
+        {error("confirmed_adult")}
+      </div>
       <div>
         <label className="flex items-start gap-2 text-sm font-semibold">
           <input id="apply-privacy_notice_accepted" name="privacy_notice_accepted" type="checkbox" className="mt-1 h-4 w-4 accent-brand-green" {...aria("privacy_notice_accepted")} />
