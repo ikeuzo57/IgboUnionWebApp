@@ -179,6 +179,17 @@ uv run --env-file .env python -m app.seed
    **Mark as new** and **Reply by email** (it opens your own mail program).
 4. The President and Vice President (Executive role) see it too. The Treasurer and Content Manager do not.
 
+### Try Members
+
+1. Apply database changes: `uv run --env-file .env alembic upgrade head` (from `backend/`). This
+   adds the members table and gives every application you already approved a member record.
+2. Approve an application as the Treasurer (see "Try the membership applications screen"). The
+   person becomes a member, numbered like `IU-2026-0001`.
+3. Open http://localhost:3000/admin/members as the Treasurer, Secretary, President or Vice
+   President. Search by name, email or number; open a member; as the Treasurer set or correct the
+   marital status and try **Mark inactive** (each needs a reason). The Secretary can only read.
+4. The Home page "Active Members" figure now counts active members.
+
 ### Try the Audit Log
 
 1. No database change this time; just restart the API and `npm run dev`.

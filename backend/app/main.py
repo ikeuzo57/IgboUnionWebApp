@@ -20,6 +20,7 @@ from app.modules.contact.router import router as contact_router
 from app.modules.events.admin_router import router as event_admin_router
 from app.modules.events.router import router as events_router
 from app.modules.gallery.router import router as gallery_router
+from app.modules.members.router import router as members_router
 from app.modules.messages.router import router as messages_router
 from app.modules.new_membership.review_router import router as review_router
 from app.modules.new_membership.router import router as new_membership_router
@@ -120,6 +121,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(gallery_router, prefix=API_PREFIX)
     app.include_router(contact_router, prefix=API_PREFIX)
     app.include_router(messages_router, prefix=API_PREFIX)
+    app.include_router(members_router, prefix=API_PREFIX)
     app.include_router(audit_router, prefix=API_PREFIX)
     app.include_router(new_membership_router, prefix=API_PREFIX)
     app.include_router(review_router, prefix=API_PREFIX)

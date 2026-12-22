@@ -157,3 +157,10 @@ test("the audit log sends a signed-out visitor to sign in", async ({ page }) => 
   await page.goto("/admin/audit");
   await expect(page).toHaveURL(/\/login\?next=%2Fadmin%2Faudit$/);
 });
+
+test("members sends a signed-out visitor to sign in", async ({ page }) => {
+  for (const path of ["/admin/members", "/admin/members/11111111-2222-3333-4444-555555555555"]) {
+    await page.goto(path);
+    await expect(page).toHaveURL(new RegExp(`/login\\?next=${encodeURIComponent(path)}$`));
+  }
+});
