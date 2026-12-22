@@ -271,3 +271,16 @@ export const SPONSOR_FIELDS = ["name", "tagline", "website_url", "logo_path"] as
 export const ADMIN_SPONSOR_FIELDS = [...SPONSOR_FIELDS, "id", "is_published", "sort_order", "starts_on", "ends_on", "showing"] as const satisfies (keyof AdminSponsor)[];
 export const ADMIN_SPONSOR_DETAIL_FIELDS = [...ADMIN_SPONSOR_FIELDS, "version", "can_manage"] as const satisfies (keyof AdminSponsorDetail)[];
 export const SPONSOR_INPUT_FIELDS = ["name", "tagline", "website_url", "sort_order", "starts_on", "ends_on"] as const satisfies (keyof SponsorInput)[];
+
+// Contact messages (officers only).
+export type MessageStatus = "new" | "read" | "archived";
+export type MessageSummary = { id: string; name: string; email: string; subject: string; status: MessageStatus; created_at: string };
+export type MessagePage = { items: MessageSummary[]; total: number; limit: number; offset: number };
+export type MessageDetail = MessageSummary & { message: string };
+export type MessageCounts = { new: number };
+export type MessageStatusInput = { status: MessageStatus; seen_status: MessageStatus };
+export const MESSAGE_SUMMARY_FIELDS = ["id", "name", "email", "subject", "status", "created_at"] as const satisfies (keyof MessageSummary)[];
+export const MESSAGE_PAGE_FIELDS = ["items", "total", "limit", "offset"] as const satisfies (keyof MessagePage)[];
+export const MESSAGE_DETAIL_FIELDS = [...MESSAGE_SUMMARY_FIELDS, "message"] as const satisfies (keyof MessageDetail)[];
+export const MESSAGE_COUNT_FIELDS = ["new"] as const satisfies (keyof MessageCounts)[];
+export const MESSAGE_STATUS_INPUT_FIELDS = ["status", "seen_status"] as const satisfies (keyof MessageStatusInput)[];

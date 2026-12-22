@@ -166,6 +166,16 @@ uv run --env-file .env python -m app.seed
    Then the sponsor form has a **Logo** field with a preview, and the Home page shows the logo
    instead of the letter circle. Apply migration 0010 first (step 1).
 
+### Try Contact Messages
+
+1. Apply database changes: `uv run --env-file .env alembic upgrade head` (from `backend/`). This
+   adds the `messages.manage` permission and gives it to the Secretary role.
+2. Send a message from http://localhost:3000/contact.
+3. With the Secretary role (and the second step done), open http://localhost:3000/admin/messages.
+   The side menu shows how many messages are new. Open one: it becomes Read. Try **Archive**,
+   **Mark as new** and **Reply by email** (it opens your own mail program).
+4. The President and Vice President (Executive role) see it too. The Treasurer and Content Manager do not.
+
 ### Set up event pictures
 
 Needed once. Pictures you upload while testing are stored in your Supabase project.

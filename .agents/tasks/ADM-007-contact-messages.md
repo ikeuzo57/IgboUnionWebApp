@@ -1,6 +1,6 @@
 # ADM-007 — Contact Messages inbox
 
-Status: drafted, waiting for the owner's approval of the decisions below.
+Status: decisions agreed 2026-12-21; built. Security review, browser suite and the owner's check pending.
 
 ## ROLE
 Full-stack implementation agent (fastapi, nextjs, testing and security-review skills). Security
@@ -20,7 +20,7 @@ mark them read and archive them, so that no member or visitor goes unanswered.
 Messages are read from the database only today; nobody is told when one arrives (email is on hold with Brevo).
 
 ## SCOPE
-1. A new permission `messages.manage`, granted to SECRETARY only (migration 0011 adds it and the grant).
+1. A new permission `messages.manage`, granted to SECRETARY and EXECUTIVE (migration 0011 adds it and the grants).
 2. API, all behind `messages.manage` and the second factor:
    - list by view (New, Read, Archived, All), newest first, paged;
    - read one message (opening it marks a New message Read and records who read it);
@@ -39,12 +39,13 @@ Messages are read from the database only today; nobody is told when one arrives 
 - Reading changes data (marks Read), so the links are `prefetch={false}` and the read is a POST,
   not a GET that browsers or link scanners could trigger.
 - Same out-of-date check as other changes.
-- A reader-only role (EXECUTIVE `view.all`) is not offered the inbox: these are private messages.
+- `view.all` alone does not open the inbox: these are private messages. The executive holds `messages.manage` as well.
 
 ## DECISIONS (for the owner)
-1. **Who reads:** the Secretary only, through a new permission `messages.manage`. The Content
-   Manager and Treasurer do not see messages, even though they can edit the website or see
-   members. Say if the Treasurer or the President should also have it.
+1. **Who reads:** the Secretary, President and Vice President, through a new permission
+   `messages.manage` (the owner added the President and Vice President on 2026-12-21). The
+   Content Manager and Treasurer do not see messages. This is the one thing besides backup
+   approval that the executive may change: they can open, archive and restore messages.
 2. **"Read by" record:** the audit log records who opened and who archived each message, with the
    time. The message itself stores only its status. (This settles the open question in the backlog.)
 3. **Opening marks it Read:** yes, automatically, by a POST when the detail page opens. Officers
@@ -60,8 +61,8 @@ Messages are read from the database only today; nobody is told when one arrives 
 Search, replies stored in the platform, email notification, deleting, retention job, spam rules.
 
 ## ACCEPTANCE CRITERIA
-- [ ] The Secretary lists, opens, archives and un-archives messages.
-- [ ] Anyone else (including other officers, members and signed-out visitors) is refused.
+- [ ] The Secretary, President and Vice President list, open, archive and un-archive messages.
+- [ ] Anyone else (including the Treasurer, Content Manager, members and signed-out visitors) is refused.
 - [ ] Officers without the second factor are refused.
 - [ ] Opening a New message marks it Read exactly once; every read and change has an audit entry
       holding no personal data.

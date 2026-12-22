@@ -24,9 +24,9 @@ request, so removing one takes effect on the next request.
 
 | Office | Role | Permissions |
 |---|---|---|
-| President, Vice President | `EXECUTIVE` | `view.all`, `approvals.backup` |
+| President, Vice President | `EXECUTIVE` | `view.all`, `approvals.backup`, `messages.manage` |
 | Treasurer, Financial Secretary | `TREASURER` | `members.read`, `members.approve`, `dues.manage`, `finance.records.manage` |
-| Secretary, Assistant Secretary | `SECRETARY` | `members.read`, `attendance.manage`, `documents.manage`, `content.manage` |
+| Secretary, Assistant Secretary | `SECRETARY` | `members.read`, `attendance.manage`, `documents.manage`, `content.manage`, `messages.manage` |
 | Tech | `SUPER_ADMIN` | `roles.manage`, `roles.confirm`, `settings.manage`, `audit.read` |
 | President (second Super Admin) | `ROLE_CONFIRMER`, added to `EXECUTIVE` | `roles.confirm`, `audit.read` |
 | A delegate who only manages site content | `CONTENT_MANAGER` | `content.manage` |

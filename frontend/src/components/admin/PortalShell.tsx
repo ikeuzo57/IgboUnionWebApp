@@ -1,12 +1,14 @@
 import Link from "next/link";
 
 import { visibleSections } from "@/lib/portal";
+import { newMessagesFor } from "@/services/portal";
 
 // The portal layout from the approved Admin Dashboard: sections down the side, the page beside
 // them. Links are not prefetched, because opening applicant data is recorded in the audit log.
 type Props = { permissions: string[]; current: string; title: string; intro?: string; children: React.ReactNode };
 
 export function PortalShell({ permissions, current, title, intro, children }: Props) {
+  const newMessages = newMessagesFor(permissions);
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-8 md:flex-row">
       <aside className="md:w-60 md:shrink-0">
@@ -22,6 +24,12 @@ export function PortalShell({ permissions, current, title, intro, children }: Pr
                   className={`block rounded-md px-3 py-2 text-sm font-semibold ${section.href === current ? "bg-brand-green text-white" : "text-muted hover:bg-brand-green-soft"}`}
                 >
                   {section.label}
+                  {section.href === "/admin/messages" && newMessages ? (
+                    <span className={`ml-2 rounded-full px-2 py-0.5 text-xs ${section.href === current ? "bg-white text-brand-green" : "bg-brand-gold-soft text-brand-gold-dark"}`}>
+                      {newMessages}
+                      <span className="sr-only"> new</span>
+                    </span>
+                  ) : null}
                 </Link>
               </li>
             ))}
