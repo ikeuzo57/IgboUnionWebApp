@@ -1,6 +1,6 @@
 # ADM-008 — Audit Logs viewer
 
-Status: drafted, waiting for the owner's approval of the decisions below.
+Status: decisions agreed 2026-12-21; built. Security review, browser suite and the owner's check pending.
 
 ## ROLE
 Full-stack implementation agent (fastapi, nextjs, testing and security-review skills). Security

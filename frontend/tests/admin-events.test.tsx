@@ -98,6 +98,9 @@ test("the portal opens the first section the person may use", async () => {
   await expect(AdminPage()).rejects.toThrow("redirect:/admin/applications");
 
   me = officer(["audit.read"]);
+  await expect(AdminPage()).rejects.toThrow("redirect:/admin/audit");
+
+  me = officer(["roles.manage"]);
   render(await AdminPage());
   expect(screen.getByRole("heading", { name: "You do not have access to this page" })).toBeTruthy();
 });

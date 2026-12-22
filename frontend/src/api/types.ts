@@ -284,3 +284,21 @@ export const MESSAGE_PAGE_FIELDS = ["items", "total", "limit", "offset"] as cons
 export const MESSAGE_DETAIL_FIELDS = [...MESSAGE_SUMMARY_FIELDS, "message"] as const satisfies (keyof MessageDetail)[];
 export const MESSAGE_COUNT_FIELDS = ["new"] as const satisfies (keyof MessageCounts)[];
 export const MESSAGE_STATUS_INPUT_FIELDS = ["status", "seen_status"] as const satisfies (keyof MessageStatusInput)[];
+
+// Audit log (Tech and the President as second Super Admin).
+export type AuditEntry = {
+  id: string;
+  occurred_at: string;
+  actor_id: string | null;
+  actor_kind: string;
+  action: string;
+  target_type: string;
+  target_id: string;
+  detail: Record<string, unknown> | null;
+  request_id: string | null;
+};
+export type AuditPage = { items: AuditEntry[]; total: number; limit: number; offset: number };
+export type AuditActions = { actions: string[] };
+export const AUDIT_ENTRY_FIELDS = ["id", "occurred_at", "actor_id", "actor_kind", "action", "target_type", "target_id", "detail", "request_id"] as const satisfies (keyof AuditEntry)[];
+export const AUDIT_PAGE_FIELDS = ["items", "total", "limit", "offset"] as const satisfies (keyof AuditPage)[];
+export const AUDIT_ACTIONS_FIELDS = ["actions"] as const satisfies (keyof AuditActions)[];
