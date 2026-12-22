@@ -1,6 +1,6 @@
 # MEM-002b — Application form: marital status, and birthday without the year
 
-Status: drafted, waiting for the owner's approval of the decisions below.
+Status: decisions 1-5 agreed 2026-12-22 (6 and 7 taken as agreed); built. Security review, browser suite and the owner's check pending.
 
 ## ROLE
 Full-stack implementation agent (database, fastapi, nextjs, testing and security-review skills).

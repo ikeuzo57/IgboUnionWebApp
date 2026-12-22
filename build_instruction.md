@@ -144,7 +144,10 @@ uv run --env-file .env python -m app.seed
 
 1. Apply database changes: `uv run --env-file .env alembic upgrade head` (from `backend/`).
 2. Send a test application at http://localhost:3000/join with an email address that is not your
-   own. Nobody can decide their own application.
+   own. Nobody can decide their own application. The form asks for marital status, a birthday
+   (month and day only) and an "I am 18 or older" tick-box. Migration 0012 (applied with step 1)
+   drops the old date-of-birth column on your local database: the years are lost on purpose, and it
+   cannot be undone. Never run it on UAT or production without saying so first.
 3. Give your user an officer role as above with `--role TREASURER --break-glass` (local testing
    only). Roles add up, so you keep the ones you have.
 4. Open http://localhost:3000/admin, or follow **Open the Admin Portal** on the account page.

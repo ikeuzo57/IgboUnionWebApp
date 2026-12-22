@@ -12,7 +12,7 @@ from app.modules.new_membership.schemas import NewMembershipIn
 logger = logging.getLogger(__name__)
 
 # Change this whenever the privacy notice wording in frontend/src/content/join.ts changes.
-PRIVACY_NOTICE_VERSION = "2026-12-draft-1"
+PRIVACY_NOTICE_VERSION = "2026-12-draft-2"
 
 PER_EMAIL_PER_HOUR = 3
 OVERALL_PER_HOUR = 30
@@ -56,7 +56,10 @@ def submit(session: Session, data: NewMembershipIn, now: datetime | None = None)
                 last_name=data.last_name,
                 email=data.email,
                 phone=data.phone,
-                date_of_birth=data.date_of_birth,
+                marital_status=data.marital_status,
+                birth_month=data.birth_month,
+                birth_day=data.birth_day,
+                adult_confirmed_at=moment,
                 heard_about=data.heard_about,
                 heard_about_note=data.heard_about_note or None,
                 privacy_notice_accepted_at=moment,

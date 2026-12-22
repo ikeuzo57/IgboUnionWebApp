@@ -1,9 +1,18 @@
 import re
 import unicodedata
-from datetime import UTC, date, datetime
+from calendar import monthrange
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    StrictBool,
+    StrictInt,
+    ValidationInfo,
+    field_validator,
+    model_validator,
+)
 
 from app.validation import EMAIL_MAX, EMAIL_SHAPE, has_hidden_characters
 from app.validation import TrimmedText as Text
@@ -11,25 +20,14 @@ from app.validation import TrimmedText as Text
 NAME_MAX = 100
 PHONE_MAX = 25
 NOTE_MAX = 200
-MINIMUM_AGE = 18
-OLDEST_BIRTH_YEAR = 1900
 
 PHONE_CHARACTERS = re.compile(r"^[0-9+\-().\s]+$")
 
 HeardAbout = Literal["member", "event", "social_media", "community_group", "other"]
+MaritalStatus = Literal["single", "married"]
 
-
-def today() -> date:
-    """The server's date. UTC, so a birthday can be a few hours off at the boundary."""
-    return datetime.now(UTC).date()
-
-
-def latest_birth_date(on: date) -> date:
-    """The latest date of birth that is 18 or older on the given day."""
-    try:
-        return on.replace(year=on.year - MINIMUM_AGE)
-    except ValueError:  # 29 February
-        return on.replace(year=on.year - MINIMUM_AGE, day=28)
+# A leap year, so 29 February is a real birthday.
+LEAP_YEAR = 2000
 
 
 class NewMembershipIn(BaseModel):
@@ -41,10 +39,15 @@ class NewMembershipIn(BaseModel):
     last_name: Text = Field(min_length=1, max_length=NAME_MAX)
     email: Text = Field(min_length=3, max_length=EMAIL_MAX)
     phone: Text = Field(min_length=7, max_length=PHONE_MAX)
-    date_of_birth: date
+    marital_status: MaritalStatus
+    # The birthday only: the year is never asked for.
+    birth_month: StrictInt = Field(ge=1, le=12)
+    birth_day: StrictInt = Field(ge=1, le=31)
+    # The applicant says they are 18 or older; without a year of birth it cannot be checked.
+    confirmed_adult: StrictBool
     heard_about: HeardAbout
     heard_about_note: Text = Field(default="", max_length=NOTE_MAX)
-    privacy_notice_accepted: bool
+    privacy_notice_accepted: StrictBool
     # Hidden from people. Only a bot fills it in. Deliberately not named like a real field
     # (website, url, company), because browser autofill fills those.
     hp_check: str = Field(default="", max_length=200)
@@ -76,13 +79,10 @@ class NewMembershipIn(BaseModel):
             raise ValueError("is not a valid phone number")
         return value
 
-    @field_validator("date_of_birth")
+    @field_validator("confirmed_adult")
     @classmethod
-    def is_an_adult(cls, value: date) -> date:
-        now = today()
-        if value.year < OLDEST_BIRTH_YEAR or value > now:
-            raise ValueError("is not a valid date of birth")
-        if value > latest_birth_date(now):
+    def is_an_adult(cls, value: bool) -> bool:
+        if value is not True:
             raise ValueError("Applicants must be 18 years or older")
         return value
 
@@ -91,6 +91,15 @@ class NewMembershipIn(BaseModel):
     def privacy_notice_was_read(cls, value: bool) -> bool:
         if value is not True:
             raise ValueError("Please confirm you have read the privacy notice")
+        return value
+
+    @field_validator("birth_day")
+    @classmethod
+    def birthday_is_a_real_day(cls, value: int, info: ValidationInfo) -> int:
+        month = info.data.get("birth_month")
+        # A month that failed its own check is already reported.
+        if month is not None and value > monthrange(LEAP_YEAR, month)[1]:
+            raise ValueError("That day does not exist in that month")
         return value
 
     @model_validator(mode="after")
