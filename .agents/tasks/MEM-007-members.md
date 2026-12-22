@@ -1,6 +1,6 @@
 # MEM-007 — Members: the member record and the Members page
 
-Status: decisions 1-9 agreed 2026-12-22 and 10 changed to "individual members only"; being built.
+Status: decisions 1-9 agreed 2026-12-22 and 10 changed to "individual members only"; built. Security review, browser suite and the owner's check pending.
 
 ## ROLE
 Full-stack implementation agent (database, fastapi, nextjs, testing and security-review skills).
@@ -46,13 +46,18 @@ account yet.
 - Read: `members.read` or `view.all`. Change status or marital status: `members.approve` or
   `approvals.backup` (the same pairing as approving applications; the backup use is flagged in
   the audit entry). All need the second factor.
-- There is no year of birth anywhere (MEM-002b). The birthday and marital status are shown only
-  on the member's own page, not in the list's export or any public answer. Phone and email are
+- There is no year of birth anywhere (MEM-002b). The birthday is shown only on the member's own
+  page; marital status also shows in the list (so a missing one is easy to spot). Neither is in
+  any export or public answer. Phone and email are
   shown; every read is audited (ids only, as for applications).
 - An officer cannot change their own member record.
 - Each change is a single conditional update (two officers acting at once: only the first
   succeeds), audited with ids and fixed words only. The note and the marital status values are
-  never written to the audit log, only "marital status changed".
+  never written to the audit log, only "marital status changed". The required note is kept in an
+  officer-only history on the member's page (`app.member_changes`).
+- A member whose application was rejected cannot be made Active again.
+- Search words never reach the audit log or the web server and API access logs (no query strings
+  are logged).
 - No member can be created or deleted by hand, and none is ever deleted.
 - Member numbers come from a database sequence, so two approvals at once cannot clash.
 - Applications from before MEM-002b have no marital status; their members show "Not given" until

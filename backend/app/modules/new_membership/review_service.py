@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 
 from app.modules.auth.dependencies import CurrentUser
 from app.modules.auth.service import record_audit
+from app.modules.members import repository as members
 from app.modules.new_membership import review_repository as repository
 from app.modules.new_membership.models import NewMembership, NewMembershipStatus
 from app.modules.new_membership.review_schemas import (
@@ -177,6 +178,14 @@ def _decide(
         session.rollback()
         raise AlreadyDecided
     detail: dict = {"from": previous}
+    if new_status == NewMembershipStatus.APPROVED:
+        # The person becomes a member in the same transaction as the approval.
+        detail["member"] = str(members.create_from_application(session, application).id)
+    elif previous == NewMembershipStatus.APPROVED:
+        # Rejecting an approval takes the membership away, but the record stays.
+        inactive = members.deactivate_for_application(session, application_id)
+        if inactive:
+            detail["member_made_inactive"] = str(inactive)
     # The President or Vice President acting in place of the Treasurer or Financial Secretary.
     if "members.approve" not in user.permissions:
         detail["backup"] = True
