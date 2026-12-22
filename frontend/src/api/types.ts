@@ -316,3 +316,33 @@ export type AuditActions = { actions: string[] };
 export const AUDIT_ENTRY_FIELDS = ["id", "occurred_at", "actor_id", "actor_kind", "action", "target_type", "target_id", "detail", "request_id"] as const satisfies (keyof AuditEntry)[];
 export const AUDIT_PAGE_FIELDS = ["items", "total", "limit", "offset"] as const satisfies (keyof AuditPage)[];
 export const AUDIT_ACTIONS_FIELDS = ["actions"] as const satisfies (keyof AuditActions)[];
+
+// Members (officers only). A member is one person; marital status can still be unknown.
+export type MemberStatus = "active" | "inactive";
+export type MemberSummary = {
+  id: string;
+  member_no: string;
+  first_name: string;
+  last_name: string;
+  email: string;
+  marital_status: MaritalStatus | null;
+  status: MemberStatus;
+  joined_at: string;
+};
+export type MemberPage = { items: MemberSummary[]; total: number; limit: number; offset: number };
+export type MemberChange = { kind: "status" | "marital_status"; note: string; created_at: string };
+export type MemberDetail = MemberSummary & {
+  phone: string;
+  birth_month: number;
+  birth_day: number;
+  has_account: boolean;
+  can_change: boolean;
+  is_own: boolean;
+  history: MemberChange[];
+};
+export const MEMBER_NOTE_MAX = 500;
+export const MEMBER_SUMMARY_FIELDS = ["id", "member_no", "first_name", "last_name", "email", "marital_status", "status", "joined_at"] as const satisfies (keyof MemberSummary)[];
+export const MEMBER_PAGE_FIELDS = ["items", "total", "limit", "offset"] as const satisfies (keyof MemberPage)[];
+export const MEMBER_DETAIL_FIELDS = [...MEMBER_SUMMARY_FIELDS, "phone", "birth_month", "birth_day", "has_account", "can_change", "is_own", "history"] as const satisfies (keyof MemberDetail)[];
+export const MEMBER_STATUS_INPUT_FIELDS = ["status", "seen_status", "note"] as const;
+export const MEMBER_MARITAL_INPUT_FIELDS = ["marital_status", "seen_marital_status", "note"] as const;

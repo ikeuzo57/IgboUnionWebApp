@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from app.db import get_session
 from app.modules.events.models import PUBLIC_STATUSES, Event
 from app.modules.events.service import Period, period_window
+from app.modules.members import repository as members
 from app.modules.sponsors import repository as sponsors
 from app.modules.sponsors.service import today as local_today
 from app.modules.stats.models import SiteStat, StatKey
@@ -32,6 +33,9 @@ def public_stats(session: Annotated[Session, Depends(get_session)]):
         )
     )
     recorded = dict(session.execute(select(SiteStat.key, SiteStat.value)).all())
+    # Active members are counted. Until there is one, a recorded placeholder stands in (only local
+    # and test databases have one; production records nothing), and without it the tile is left out.
+    recorded["members"] = members.count_active(session) or recorded.get("members")
     return {
         "events_this_year": events_this_year or 0,
         **{key.value: recorded.get(key.value) for key in StatKey},

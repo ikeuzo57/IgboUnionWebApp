@@ -100,6 +100,8 @@ def test_migrations_apply_match_models_and_reverse(
         "roles",
         "site_stats",
         "sponsors",
+        "member_changes",
+        "members",
         "user_roles",
     }
     assert inspect(engine).get_table_names(schema="public") == []
@@ -238,4 +240,60 @@ def test_downgrading_the_application_fields_refuses_only_when_applications_exist
         connection.execute(text("delete from app.new_membership"))
     command.downgrade(alembic_config, "0011")
     command.upgrade(alembic_config, "head")
+    engine.dispose()
+
+
+def test_the_members_migration_gives_approved_applications_a_member_and_guards_the_downgrade(
+    test_database_url: str, alembic_config: Config, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("ALLOW_APPLICATION_FIELDS_DOWNGRADE", "yes")
+    command.upgrade(alembic_config, "head")
+    command.downgrade(alembic_config, "0012")
+    engine = create_engine(parse_database_url(test_database_url))
+
+    insert = text(
+        "insert into app.new_membership (id, first_name, last_name, email, phone,"
+        " marital_status, birth_month, birth_day, heard_about, privacy_notice_accepted_at,"
+        " privacy_notice_version, status, decided_at) values (gen_random_uuid(), 'A', 'B',"
+        " :email, '3145550100', 'single', 2, 29, 'event', now(), 'old', :status, :decided)"
+    )
+
+    with engine.begin() as connection:
+        connection.execute(text("delete from app.new_membership"))
+        for email, status, decided in (
+            ("later@b.org", "approved", "2026-06-02T12:00:00Z"),
+            ("first@b.org", "approved", "2026-06-01T12:00:00Z"),
+            ("no@b.org", "rejected", "2026-06-01T12:00:00Z"),
+            ("wait@b.org", "submitted", None),
+        ):
+            connection.execute(insert, {"email": email, "status": status, "decided": decided})
+
+    command.upgrade(alembic_config, "0013")
+    with engine.connect() as connection:
+        rows = connection.execute(
+            text(
+                "select email, member_no, status, marital_status, birth_month, birth_day"
+                " from app.members order by member_no"
+            )
+        ).all()
+    # Only approved applications, numbered in the order they were decided.
+    assert [row[0] for row in rows] == ["first@b.org", "later@b.org"]
+    assert [row[1].rsplit("-", 1)[1] for row in rows] == ["0001", "0002"]
+    # Numbered by the year each was decided (2026), not the year the migration ran.
+    assert all(row[1].startswith("IU-2026-") for row in rows)
+    assert all(tuple(row[2:]) == ("active", "single", 2, 29) for row in rows)
+
+    # While members exist, going back is refused unless asked for on purpose.
+    monkeypatch.delenv("ALLOW_MEMBERS_DROP", raising=False)
+    with pytest.raises(RuntimeError, match="deletes every member record"):
+        command.downgrade(alembic_config, "0012")
+    monkeypatch.setenv("ALLOW_MEMBERS_DROP", "yes")
+    command.downgrade(alembic_config, "0012")
+    with engine.connect() as connection:
+        assert "members" not in inspect(connection).get_table_names(schema="app")
+
+    command.upgrade(alembic_config, "head")
+    with engine.begin() as connection:
+        connection.execute(text("delete from app.members"))
+        connection.execute(text("delete from app.new_membership"))
     engine.dispose()

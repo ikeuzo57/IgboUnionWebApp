@@ -136,6 +136,17 @@ No critical or high findings. Open, accepted for now:
 - Deploy order: migration 0010 before the new API, and the `sponsor-logos` bucket before using logos (without it uploads answer 503).
 - Event picture audit entries do not yet record file names, and removing a picture that is not there still bumps the version; sponsors now do both correctly.
 
+## Members: follow-ups (MEM-007)
+
+- **Members who joined before the platform (needs the owner's decision):** only people approved through the platform get a member record and number (`IU-2026-0001`). The Union's existing members are not in the system. Decision (owner, 2026-12-22): existing members will be loaded by a **bulk import** of the current list when the time comes (an officer-run import, keeping each person's existing member number if they have one; the database accepts a supplied number and the counter continues after the highest). Not built yet. Check whether the existing numbers fit the `IU-2026-0001` format before loading them.
+- Editing a member's name, phone, email or birthday, addresses, the member directory, and board positions are still to do.
+- A member's sign-in account (`auth_user_id`) is set when invitations (MEM-006) are built.
+- **Security review (MEM-007), no critical or high findings.** Fixed before merge: the required reason is now kept (officer-only history, not the audit log), search words are kept out of the Nginx and API access logs, member numbers no longer break past 9,999, a rejected application's member cannot be reactivated, and list depth is capped. Open, accepted:
+  - The "own record" check compares the officer's sign-in email with the member's email, so an officer whose sign-in email differs from the one on their own application can change their own record. Make `auth_user_id` the main check when invitations link accounts (MEM-006).
+  - Anyone holding `EXECUTIVE` (the President and Vice President) can change status and marital status as a flagged backup, as the owner agreed; marital status is data entry, so revisit if the committee objects.
+  - A rejected person who re-applies with the same email and is approved gets a second member row (the old one stays inactive).
+  - Search is a plain contains-match; add a trigram index if the member list grows large.
+
 ## Audit Log viewer: security review follow-ups (ADM-008)
 
 No critical, high or medium findings. Fixed before merge: out-of-range days and pages no longer cause a server error or look like a sign-out. Open, accepted for now:

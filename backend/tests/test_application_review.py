@@ -13,6 +13,7 @@ from app.main import create_app
 from app.modules.auth import service as auth_service
 from app.modules.auth.models import AuditLog
 from app.modules.auth.tokens import SigningKeys, TokenVerifier
+from app.modules.members.models import Member
 from app.modules.new_membership.models import NewMembership
 
 URL = "/api/v1/admin/applications"
@@ -137,7 +138,12 @@ def test_approving_records_who_and_flags_a_backup(
     [entry] = entries(db_session, "application.approve")
     assert entry.actor_id == row.decided_by
     assert entry.target_id == str(row.id)
-    assert entry.detail == {"from": "submitted", **({"backup": True} if backup else {})}
+    member = db_session.scalar(select(Member).where(Member.application_id == row.id))
+    assert entry.detail == {
+        "from": "submitted",
+        "member": str(member.id),
+        **({"backup": True} if backup else {}),
+    }
 
 
 def test_a_second_decision_is_refused(api: TestClient, db_session: Session, officer) -> None:
