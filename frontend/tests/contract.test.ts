@@ -28,6 +28,11 @@ import {
   EVENT_INPUT_FIELDS,
   EVENT_SAVED_FIELDS,
   SPONSOR_FIELDS,
+  MESSAGE_SUMMARY_FIELDS,
+  MESSAGE_PAGE_FIELDS,
+  MESSAGE_DETAIL_FIELDS,
+  MESSAGE_COUNT_FIELDS,
+  MESSAGE_STATUS_INPUT_FIELDS,
   ADMIN_SPONSOR_FIELDS,
   ADMIN_SPONSOR_DETAIL_FIELDS,
   SPONSOR_INPUT_FIELDS,
@@ -62,6 +67,11 @@ test.each([
   ["AdminSponsor", ADMIN_SPONSOR_FIELDS],
   ["AdminSponsorDetail", ADMIN_SPONSOR_DETAIL_FIELDS],
   ["SponsorIn", SPONSOR_INPUT_FIELDS],
+  ["MessageSummary", MESSAGE_SUMMARY_FIELDS],
+  ["MessagePage", MESSAGE_PAGE_FIELDS],
+  ["MessageDetail", MESSAGE_DETAIL_FIELDS],
+  ["MessageCounts", MESSAGE_COUNT_FIELDS],
+  ["StatusIn", MESSAGE_STATUS_INPUT_FIELDS],
 ])("%s matches the frontend types", (schema, fields) => {
   expect([...fields].sort()).toEqual(properties(schema).sort());
 });
