@@ -30,6 +30,7 @@ ALL_PERMISSIONS = {
     "attendance.manage",
     "documents.manage",
     "content.manage",
+    "messages.manage",
     "roles.manage",
     "roles.confirm",
     "settings.manage",
@@ -40,11 +41,17 @@ ALL_PERMISSIONS = {
 # data against the owner's decisions and not against itself.
 EXPECTED = {
     # President and Vice President: read everything, approve as a backup, never enter or change.
-    "EXECUTIVE": {"view.all", "approvals.backup"},
+    "EXECUTIVE": {"view.all", "approvals.backup", "messages.manage"},
     # Treasurer and Financial Secretary.
     "TREASURER": {"members.read", "members.approve", "dues.manage", "finance.records.manage"},
     # Secretary and Assistant Secretary.
-    "SECRETARY": {"members.read", "attendance.manage", "documents.manage", "content.manage"},
+    "SECRETARY": {
+        "members.read",
+        "attendance.manage",
+        "documents.manage",
+        "content.manage",
+        "messages.manage",
+    },
     # Tech.
     "SUPER_ADMIN": {"roles.manage", "roles.confirm", "settings.manage", "audit.read"},
     # The President's limited Super Admin role.
@@ -134,10 +141,12 @@ def test_the_president_and_vice_president_can_change_nothing(
 ) -> None:
     token = signer.token(person_with(db_session, "EXECUTIVE"), aal="aal2")
 
-    for permission in WRITE_PERMISSIONS - {"approvals.backup"}:
+    # Besides backup approval, they may read and archive the Contact messages.
+    for permission in WRITE_PERMISSIONS - {"approvals.backup", "messages.manage"}:
         assert probe(api, token, permission) == 403
     # Approving as a backup is the one thing they may do besides read.
     assert probe(api, token, "approvals.backup") == 200
+    assert probe(api, token, "messages.manage") == 200
 
 
 def test_tech_cannot_touch_finance_membership_or_content(
@@ -151,6 +160,7 @@ def test_tech_cannot_touch_finance_membership_or_content(
         "members.approve",
         "members.read",
         "content.manage",
+        "messages.manage",
         "attendance.manage",
         "documents.manage",
         "approvals.backup",
@@ -252,7 +262,7 @@ def test_me_returns_who_you_are_and_what_you_may_do_and_nothing_else(
         "id": str(user_id),
         "email": EMAIL,
         "roles": ["EXECUTIVE"],
-        "permissions": ["approvals.backup", "view.all"],
+        "permissions": ["approvals.backup", "messages.manage", "view.all"],
         "mfa_required": True,
         "mfa_verified": True,
     }

@@ -36,7 +36,7 @@ Known follow-ups, none of which blocks feature development. Each names the task 
 - PUB-004 Gallery: Supabase Storage for real photos and an upload path (admin task); the photo-consent practice for identifiable people; whether gallery categories should be editable.
 - PUB-005 Newsletters: DEFERRED to v2 (owner decision, nice to have); the header link, footer link, footer subscribe form and Home stats tile are hidden, and the `newsletters` stat stays in the API. Restore them when it is picked up. Needs: Supabase Storage for PDFs so View and Download work; scheduled publication (deferred to the admin task); footer newsletter subscribe form (needs an email provider).
 - PUB-006 Membership: built with a single membership and no prices. The owner confirmed there are no membership types or age brackets; the dues amount (and whether to show it) is still to be confirmed. Join Now now opens the application form at `/join` (MEM-001/002). The "Receive newsletters and updates" benefit is omitted while newsletters are deferred. Banner photo still to be supplied.
-- PUB-007 Contact: built with the form only. The owner still supplies the real address, email, phone and office hours (set them in `frontend/src/content/contact.ts`; the details column and a static map then get added). Still needed: email notification through Brevo (until then nobody is told a message arrived; messages sit in `app.contact_messages`), an admin inbox, and a retention period for stored messages (proposed 12 months, not enforced).
+- PUB-007 Contact: built with the form only. The owner still supplies the real address, email, phone and office hours (set them in `frontend/src/content/contact.ts`; the details column and a static map then get added). Still needed: email notification through Brevo (until then nobody is told a message arrived; messages sit in `app.contact_messages`), an admin inbox (built: ADM-007), and a retention period for stored messages (proposed 12 months, not enforced).
 
 ## Membership application (MEM-001/002, built; review and approval follow)
 
@@ -110,8 +110,8 @@ requests in general are not logged, and there is no audit trail yet.
    - Alerts on spikes of 429 and 5xx responses.
    - Decide who is notified and how.
 
-Open decisions: log retention period, who can read the audit log, and whether the
-Contact inbox needs a "read by" record.
+Open decisions: log retention period and who can read the audit log. (The Contact inbox
+"read by" record is the audit log: ADM-007.)
 
 ## Events management: follow-ups (ADM-006)
 
@@ -135,6 +135,15 @@ No critical or high findings. Open, accepted for now:
 - Logos of hidden or expired sponsors stay in the public bucket at a random address. A crash between upload and save, or a failed delete, leaves a stray file; a periodic job comparing the bucket with `logo_path` would clean up. Events have the same gap.
 - Deploy order: migration 0010 before the new API, and the `sponsor-logos` bucket before using logos (without it uploads answer 503).
 - Event picture audit entries do not yet record file names, and removing a picture that is not there still bumps the version; sponsors now do both correctly.
+
+## Contact Messages: security review follow-ups (ADM-007)
+
+No critical, high or medium findings. Open, accepted for now:
+
+- The message page opens a message (a POST made by the web server while the page is drawn), so a signed-in Secretary who follows a link to `/admin/messages/<id>` marks it read and adds a "read" entry under their name. The attacker would need the message's random id, which only people who can see the list have. If it matters, make the page a plain read and mark read from a button or a server action, or refuse `Sec-Fetch-Site: cross-site` in `proxy.ts`.
+- The admin message endpoints have no rate limit of their own (they need the permission and the second step; each list request writes an audit entry). Rely on the Nginx limits, or add one.
+- Server Actions depend on Next.js comparing the request's Origin with Host, so Nginx must forward the real `Host` (check this in the server setup, FND-008).
+- Archiving and restoring may move a message between any two statuses; nothing is deleted.
 
 ## Contact form: security review follow-ups (PUB-007)
 

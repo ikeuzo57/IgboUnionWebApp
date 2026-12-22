@@ -145,3 +145,10 @@ test("advertising and sponsors sends a signed-out visitor to sign in", async ({ 
     await expect(page).toHaveURL(new RegExp(`/login\\?next=${encodeURIComponent(path)}$`));
   }
 });
+
+test("contact messages sends a signed-out visitor to sign in and never calls the API", async ({ page }) => {
+  for (const path of ["/admin/messages", "/admin/messages/11111111-2222-3333-4444-555555555555"]) {
+    await page.goto(path);
+    await expect(page).toHaveURL(new RegExp(`/login\\?next=${encodeURIComponent(path)}$`));
+  }
+});
