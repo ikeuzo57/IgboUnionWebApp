@@ -110,7 +110,7 @@ requests in general are not logged, and there is no audit trail yet.
    - Alerts on spikes of 429 and 5xx responses.
    - Decide who is notified and how.
 
-Open decisions: log retention period and who can read the audit log. (The Contact inbox
+Open decisions: log retention period. (The audit log viewer is built: ADM-008; Tech and the President as second Super Admin read it.) (The Contact inbox
 "read by" record is the audit log: ADM-007.)
 
 ## Events management: follow-ups (ADM-006)
@@ -135,6 +135,15 @@ No critical or high findings. Open, accepted for now:
 - Logos of hidden or expired sponsors stay in the public bucket at a random address. A crash between upload and save, or a failed delete, leaves a stray file; a periodic job comparing the bucket with `logo_path` would clean up. Events have the same gap.
 - Deploy order: migration 0010 before the new API, and the `sponsor-logos` bucket before using logos (without it uploads answer 503).
 - Event picture audit entries do not yet record file names, and removing a picture that is not there still bumps the version; sponsors now do both correctly.
+
+## Audit Log viewer: security review follow-ups (ADM-008)
+
+No critical, high or medium findings. Fixed before merge: out-of-range days and pages no longer cause a server error or look like a sign-out. Open, accepted for now:
+
+- **Before the log grows (low):** filters on action and actor have no index, the list of actions is a full scan, every page counts all rows, and deep offsets get slow. Add indexes on `(action, occurred_at)`, `(actor_id, occurred_at)` and `target_id`, serve the action list from a fixed list, and consider paging by `(occurred_at, id)`. The log grows quickly because list views of applications and messages each add an entry.
+- Reading the log is not audited (owner decision). The reviewer suggests at least a log line without personal data per read; add one if the committee wants a trace of who looked.
+- Role changes made from the command line store a free-text reason. Tell operators not to put personal details in `--reason` (add to the runbook).
+- Entries from the command line show as "Command line"; the audit viewer does not yet flag them specially (AUTH-001 note: the database sets only the time, so an entry can name any actor).
 
 ## Contact Messages: security review follow-ups (ADM-007)
 

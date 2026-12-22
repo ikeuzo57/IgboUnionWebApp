@@ -6,6 +6,8 @@ export const SECTIONS = [
   { href: "/admin/sponsors", label: "Advertising & Sponsors", any: ["content.manage", "view.all"] },
   // Private messages from the public: only those who may manage them are offered the inbox.
   { href: "/admin/messages", label: "Contact Messages", any: ["messages.manage"] },
+  // Who did what, across the platform: Tech and the President as second Super Admin.
+  { href: "/admin/audit", label: "Audit Log", any: ["audit.read"] },
 ] as const;
 
 export function visibleSections(permissions: string[]) {

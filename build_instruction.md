@@ -176,6 +176,15 @@ uv run --env-file .env python -m app.seed
    **Mark as new** and **Reply by email** (it opens your own mail program).
 4. The President and Vice President (Executive role) see it too. The Treasurer and Content Manager do not.
 
+### Try the Audit Log
+
+1. No database change this time; just restart the API and `npm run dev`.
+2. Sign in as Tech (`SUPER_ADMIN`) with the second step done, or as a President who also holds
+   `ROLE_CONFIRMER`, and open http://localhost:3000/admin/audit.
+3. Do something in another page (publish a sponsor, open a message), come back and press **Filter**:
+   the entry is at the top. Try the filters, and click an officer id or a record id to filter by it.
+4. Nobody else (Secretary, Treasurer, Vice President) sees the section.
+
 ### Set up event pictures
 
 Needed once. Pictures you upload while testing are stored in your Supabase project.
