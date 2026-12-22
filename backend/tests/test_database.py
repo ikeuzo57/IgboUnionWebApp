@@ -209,17 +209,33 @@ def test_the_application_fields_migration_keeps_month_and_day_and_drops_the_year
     engine.dispose()
 
 
-def test_downgrading_the_application_fields_refuses_unless_told_to(
+def test_downgrading_the_application_fields_refuses_only_when_applications_exist(
     test_database_url: str, alembic_config: Config, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     command.upgrade(alembic_config, "head")
     monkeypatch.delenv("ALLOW_APPLICATION_FIELDS_DOWNGRADE", raising=False)
+    engine = create_engine(parse_database_url(test_database_url))
+    with engine.begin() as connection:
+        connection.execute(text("delete from app.new_membership"))
+        connection.execute(
+            text(
+                "insert into app.new_membership (id, first_name, last_name, email, phone,"
+                " marital_status, birth_month, birth_day, heard_about,"
+                " privacy_notice_accepted_at, privacy_notice_version) values"
+                " (gen_random_uuid(), 'Ada', 'Obi', 'a@b.org', '3145550100', 'married', 2, 29,"
+                " 'event', now(), 'test')"
+            )
+        )
 
     with pytest.raises(RuntimeError, match="invents a year of birth"):
         command.downgrade(alembic_config, "0011")
-
-    engine = create_engine(parse_database_url(test_database_url))
     with engine.connect() as connection:
         columns = {c["name"] for c in inspect(connection).get_columns("new_membership", "app")}
-    engine.dispose()
     assert "birth_month" in columns and "date_of_birth" not in columns
+
+    # With no applications there is nothing to lose, so it goes back without being asked.
+    with engine.begin() as connection:
+        connection.execute(text("delete from app.new_membership"))
+    command.downgrade(alembic_config, "0011")
+    command.upgrade(alembic_config, "head")
+    engine.dispose()

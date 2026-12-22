@@ -6,7 +6,7 @@ Create Date: 2026-12-22
 
 Upgrading keeps each applicant's month and day and DROPS THE YEAR of birth for good, so it is
 never stored. Downgrading adds a date column back with a placeholder year (2000) and loses
-every marital status and 18+ confirmation, so it refuses to run unless
+every marital status and 18+ confirmation, so while any application exists it refuses to run unless
 ALLOW_APPLICATION_FIELDS_DOWNGRADE=yes is set (a test database only). Database backups keep the
 old dates until they expire. Running this on UAT or production needs the owner's go-ahead.
 """
@@ -67,10 +67,13 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    if os.environ.get("ALLOW_APPLICATION_FIELDS_DOWNGRADE") != "yes":
+    # An empty table loses nothing; otherwise it must be asked for on purpose.
+    held = op.get_bind().execute(sa.text("SELECT count(*) FROM app.new_membership")).scalar()
+    if held and os.environ.get("ALLOW_APPLICATION_FIELDS_DOWNGRADE") != "yes":
         raise RuntimeError(
-            "Downgrading 0012 invents a year of birth and loses marital status. "
-            "Set ALLOW_APPLICATION_FIELDS_DOWNGRADE=yes on a test database to continue."
+            "Downgrading 0012 invents a year of birth and loses marital status for every "
+            "application. Set ALLOW_APPLICATION_FIELDS_DOWNGRADE=yes on a test database to "
+            "continue."
         )
     op.add_column(TABLE, sa.Column("date_of_birth", sa.Date(), nullable=True), schema=SCHEMA)
     # 2000 was a leap year, so every stored month and day is a valid date there.
