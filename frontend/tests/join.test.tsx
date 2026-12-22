@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import JoinPage from "@/app/join/page";
-import { NewMembershipForm, isoDate, latestBirthDate, validate } from "@/components/join/NewMembershipForm";
+import { NewMembershipForm, validate } from "@/components/join/NewMembershipForm";
 import { sendNewMembership } from "@/services/new-membership";
 
 vi.mock("@/services/new-membership", () => ({ sendNewMembership: vi.fn() }));
@@ -16,7 +16,9 @@ const LABELS = {
   last_name: "Last Name",
   email: "Email Address",
   phone: "Phone Number",
-  date_of_birth: "Date of Birth",
+  marital_status: "Marital Status",
+  birth_month: "Month",
+  birth_day: "Day",
   heard_about: "How did you hear about the Union?",
 } as const;
 
@@ -25,12 +27,14 @@ function fill(values: Partial<Record<keyof typeof LABELS, string>>) {
     fireEvent.change(screen.getByLabelText(LABELS[name as keyof typeof LABELS]), { target: { value } });
   }
 }
-const all = { first_name: " Ada ", last_name: "Obi", email: "ada@example.org", phone: "314 555 0142", date_of_birth: "1990-05-17", heard_about: "member" };
-const accept = () => fireEvent.click(screen.getByLabelText("I have read the privacy notice."));
+const all = { first_name: " Ada ", last_name: "Obi", email: "ada@example.org", phone: "314 555 0142", marital_status: "single", birth_month: "5", birth_day: "17", heard_about: "member" };
+const accept = () => {
+  fireEvent.click(screen.getByLabelText("I confirm I am 18 years of age or older."));
+  fireEvent.click(screen.getByLabelText("I have read the privacy notice."));
+};
 const submit = () => fireEvent.click(screen.getByRole("button", { name: "Submit Application" }));
 
-const blank = { first_name: "", last_name: "", email: "", phone: "", date_of_birth: "", heard_about: "" as const, heard_about_note: "", privacy_notice_accepted: false, hp_check: "" };
-const TODAY = new Date(2026, 11, 14); // 14 December 2026
+const blank = { first_name: "", last_name: "", email: "", phone: "", marital_status: "" as const, birth_month: 0, birth_day: 0, confirmed_adult: false, heard_about: "" as const, heard_about_note: "", privacy_notice_accepted: false, hp_check: "" };
 
 test("the page has one h1, the age note, the form and the privacy notice", () => {
   render(<JoinPage />);
@@ -45,48 +49,49 @@ test("the form asks for no address, payment or password", () => {
   const { container } = render(<NewMembershipForm />);
 
   const names = [...container.querySelectorAll("input, select, textarea")].map((el) => el.getAttribute("name"));
-  expect(names).toEqual(["first_name", "last_name", "email", "phone", "date_of_birth", "heard_about", "privacy_notice_accepted", "hp_check"]);
+  expect(names).toEqual(["first_name", "last_name", "email", "phone", "marital_status", "birth_month", "birth_day", "heard_about", "confirmed_adult", "privacy_notice_accepted", "hp_check"]);
   expect(container.querySelector("input[type=password]")).toBeNull();
 });
 
 test("validate names each missing field", () => {
-  expect(validate(blank, TODAY)).toEqual({
+  expect(validate(blank)).toEqual({
     first_name: "Enter your first name.",
     last_name: "Enter your last name.",
     email: "Enter your email address.",
     phone: "Enter your phone number.",
-    date_of_birth: "Enter your date of birth.",
+    marital_status: "Choose single or married.",
+    birth_month: "Choose the month of your birthday.",
+    birth_day: "Choose the day of your birthday.",
+    confirmed_adult: "You must be 18 or older to apply. Please confirm.",
     heard_about: "Choose how you heard about the Union.",
     privacy_notice_accepted: "Please confirm you have read the privacy notice.",
   });
 });
 
-test("validate rejects malformed emails, phones and dates", () => {
-  const bad = { ...blank, first_name: "A", last_name: "B", heard_about: "member" as const, privacy_notice_accepted: true };
+test("validate rejects malformed emails and phones", () => {
+  const bad = { ...blank, first_name: "A", last_name: "B", marital_status: "single" as const, birth_month: 5, birth_day: 17, confirmed_adult: true, heard_about: "member" as const, privacy_notice_accepted: true };
 
-  expect(validate({ ...bad, email: "x", phone: "12", date_of_birth: "2020-13-45" }, TODAY)).toEqual({
+  expect(validate({ ...bad, email: "x", phone: "12" })).toEqual({
     email: "Enter a valid email address.",
     phone: "Enter a valid phone number.",
-    date_of_birth: "Enter a valid date of birth.",
   });
-  expect(validate({ ...bad, email: "a@b.co", phone: "abc-defg-hij", date_of_birth: "1899-12-31" }, TODAY)).toEqual({
-    phone: "Enter a valid phone number.",
-    date_of_birth: "Enter a valid date of birth.",
-  });
-  expect(validate({ ...bad, email: "a@b.co", phone: "3145550142", date_of_birth: "2027-01-01" }, TODAY).date_of_birth).toBe("Enter a valid date of birth.");
+  expect(validate({ ...bad, email: "a@b.co", phone: "abc-defg-hij" })).toEqual({ phone: "Enter a valid phone number." });
 });
 
-test("the 18-and-over rule holds on the birthday and fails the day before", () => {
-  const ok = { ...blank, first_name: "A", last_name: "B", email: "a@b.co", phone: "3145550142", heard_about: "member" as const, privacy_notice_accepted: true };
+test("a day the month does not have is refused, and 29 February is allowed", () => {
+  const ok = { ...blank, first_name: "A", last_name: "B", email: "a@b.co", phone: "3145550142", marital_status: "married" as const, confirmed_adult: true, heard_about: "member" as const, privacy_notice_accepted: true };
 
-  expect(validate({ ...ok, date_of_birth: "2008-12-14" }, TODAY)).toEqual({});
-  expect(validate({ ...ok, date_of_birth: "2008-12-15" }, TODAY).date_of_birth).toBe("You must be 18 or older to apply.");
+  expect(validate({ ...ok, birth_month: 2, birth_day: 29 })).toEqual({});
+  expect(validate({ ...ok, birth_month: 2, birth_day: 30 }).birth_day).toBe("February does not have that many days.");
+  expect(validate({ ...ok, birth_month: 4, birth_day: 31 }).birth_day).toBe("April does not have that many days.");
+  expect(validate({ ...ok, birth_month: 12, birth_day: 31 })).toEqual({});
 });
 
-test("the cutoff date handles 29 February and formats local dates", () => {
-  expect(latestBirthDate(new Date(2028, 1, 29))).toBe("2010-02-28");
-  expect(latestBirthDate(TODAY)).toBe("2008-12-14");
-  expect(isoDate(new Date(2026, 0, 5))).toBe("2026-01-05");
+test("nobody under 18 can apply: the confirmation is required", () => {
+  const ok = { ...blank, first_name: "A", last_name: "B", email: "a@b.co", phone: "3145550142", marital_status: "single" as const, birth_month: 1, birth_day: 1, heard_about: "member" as const, privacy_notice_accepted: true };
+
+  expect(validate({ ...ok, confirmed_adult: false }).confirmed_adult).toBe("You must be 18 or older to apply. Please confirm.");
+  expect(validate({ ...ok, confirmed_adult: true })).toEqual({});
 });
 
 test("an incomplete form shows errors, marks the first field and sends nothing", () => {
@@ -112,12 +117,27 @@ test("the privacy checkbox is required", () => {
   expect(send).not.toHaveBeenCalled();
 });
 
-test("the date picker stops at the latest eligible birth date", () => {
+test("the birthday has months by name, days that follow the month, and no year", () => {
+  const { container } = render(<NewMembershipForm />);
+  const month = screen.getByLabelText("Month") as HTMLSelectElement;
+  // Choosing a month replaces the day list, so look it up each time.
+  const count = () => [...(screen.getByLabelText("Day") as HTMLSelectElement).options].filter((option) => option.value).length;
+
+  expect([...month.options].map((option) => option.text).slice(1, 3)).toEqual(["January", "February"]);
+  expect(count()).toBe(31);
+  fireEvent.change(month, { target: { value: "2" } });
+  expect(count()).toBe(29);
+  fireEvent.change(month, { target: { value: "4" } });
+  expect(count()).toBe(30);
+  expect(container.querySelector("input[type=date]")).toBeNull();
+  expect(screen.queryByLabelText(/year of birth|birth year/i)).toBeNull();
+});
+
+test("marital status offers only single and married", () => {
   render(<NewMembershipForm />);
 
-  const picker = screen.getByLabelText("Date of Birth") as HTMLInputElement;
-  expect(picker.max).toBe(latestBirthDate(new Date()));
-  expect(picker.min).toBe("1900-01-01");
+  const options = [...(screen.getByLabelText("Marital Status") as HTMLSelectElement).options].map((option) => option.text);
+  expect(options).toEqual(["Select one", "Single", "Married"]);
 });
 
 test("a valid form sends trimmed values and shows the confirmation", async () => {
@@ -134,7 +154,10 @@ test("a valid form sends trimmed values and shows the confirmation", async () =>
     last_name: "Obi",
     email: "ada@example.org",
     phone: "314 555 0142",
-    date_of_birth: "1990-05-17",
+    marital_status: "single",
+    birth_month: 5,
+    birth_day: 17,
+    confirmed_adult: true,
     heard_about: "member",
     heard_about_note: "",
     privacy_notice_accepted: true,

@@ -8,7 +8,9 @@ async function fill(page: Page, address = email()) {
   await page.getByLabel("Last Name").fill("Obi");
   await page.getByLabel("Email Address").fill(address);
   await page.getByLabel("Phone Number").fill("314 555 0142");
-  await page.getByLabel("Date of Birth").fill("1990-05-17");
+  await page.getByLabel("Marital Status").selectOption({ label: "Single" });
+  await page.getByLabel("Month").selectOption({ label: "May" });
+  await page.getByLabel("Day", { exact: true }).selectOption({ label: "17" });
   await page.getByLabel("How did you hear about the Union?").selectOption({ label: "A friend or member" });
 }
 
@@ -46,7 +48,7 @@ test("an empty form shows what is missing and sends nothing", async ({ page }) =
   expect(posted).toBe(false);
 });
 
-test("an applicant under 18 is told so and nothing is sent", async ({ page }) => {
+test("an applicant who does not confirm they are 18 is told so and nothing is sent", async ({ page }) => {
   let posted = false;
   await page.route("**/api/v1/new_membership", (route) => {
     posted = true;
@@ -54,19 +56,27 @@ test("an applicant under 18 is told so and nothing is sent", async ({ page }) =>
   });
   await page.goto("/join");
   await fill(page);
-  const year = new Date().getFullYear() - 10;
-  await page.getByLabel("Date of Birth").fill(`${year}-06-15`);
   await page.getByLabel("I have read the privacy notice.").check();
 
   await page.getByRole("button", { name: "Submit Application" }).click();
 
-  await expect(page.getByText("You must be 18 or older to apply.")).toBeVisible();
+  await expect(page.getByText("You must be 18 or older to apply. Please confirm.")).toBeVisible();
   expect(posted).toBe(false);
+});
+
+test("the day list follows the month and there is no year", async ({ page }) => {
+  await page.goto("/join");
+
+  await page.getByLabel("Month").selectOption({ label: "February" });
+
+  await expect(page.getByLabel("Day", { exact: true }).locator("option")).toHaveCount(30);
+  await expect(page.getByLabel(/year of birth|birth year/i)).toHaveCount(0);
 });
 
 test("an application is sent and the confirmation appears", async ({ page }) => {
   await page.goto("/join");
   await fill(page);
+  await page.getByLabel("I confirm I am 18 years of age or older.").check();
   await page.getByLabel("I have read the privacy notice.").check();
 
   await page.getByRole("button", { name: "Submit Application" }).click();
@@ -98,6 +108,7 @@ test("when the server is busy or down the applicant is told and keeps their answ
   await page.route("**/api/v1/new_membership", (route) => route.fulfill({ status: 429, body: "{}" }));
   await page.goto("/join");
   await fill(page);
+  await page.getByLabel("I confirm I am 18 years of age or older.").check();
   await page.getByLabel("I have read the privacy notice.").check();
 
   await page.getByRole("button", { name: "Submit Application" }).click();

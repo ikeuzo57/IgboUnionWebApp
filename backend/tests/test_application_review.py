@@ -1,6 +1,5 @@
 import json
 import uuid
-from datetime import date
 
 import pytest
 from auth_support import EMAIL, ISSUER, Signer
@@ -14,7 +13,6 @@ from app.main import create_app
 from app.modules.auth import service as auth_service
 from app.modules.auth.models import AuditLog
 from app.modules.auth.tokens import SigningKeys, TokenVerifier
-from app.modules.new_membership import review_service
 from app.modules.new_membership.models import NewMembership
 
 URL = "/api/v1/admin/applications"
@@ -52,7 +50,9 @@ def application(db_session: Session, **values) -> NewMembership:
             "last_name": "Example",
             "email": f"{uuid.uuid4().hex}@example.org",
             "phone": "314-555-0100",
-            "date_of_birth": date(1990, 5, 4),
+            "marital_status": "single",
+            "birth_month": 5,
+            "birth_day": 4,
             "heard_about": "event",
             "privacy_notice_accepted_at": "2026-12-01T00:00:00Z",
             "privacy_notice_version": "test",
@@ -249,18 +249,28 @@ def test_the_list_is_newest_first_filtered_and_paged(
     assert api.get(f"{URL}?view=withdrawn", headers=headers).status_code == 422
 
 
-def test_the_detail_gives_the_age_and_not_the_date_of_birth(
-    api: TestClient, db_session: Session, officer, monkeypatch: pytest.MonkeyPatch
+def test_the_detail_gives_marital_status_and_birthday_and_no_year(
+    api: TestClient, db_session: Session, officer
 ) -> None:
-    monkeypatch.setattr(review_service, "today", lambda: date(2026, 5, 3))
-    row = application(db_session)
+    row = application(db_session, marital_status="married", birth_month=2, birth_day=29)
 
     response = api.get(f"{URL}/{row.id}", headers=officer("TREASURER"))
 
-    assert response.json()["age"] == 35
-    assert "1990" not in response.text
-    assert "date_of_birth" not in response.text
+    body = response.json()
+    assert (body["marital_status"], body["birth_month"], body["birth_day"]) == ("married", 2, 29)
+    assert body["adult_confirmed_at"] is None  # the helper makes an older-style application
+    assert "age" not in body and "date_of_birth" not in response.text
     assert response.headers["cache-control"] == "private, no-store"
+
+
+def test_an_application_from_before_the_question_shows_no_marital_status(
+    api: TestClient, db_session: Session, officer
+) -> None:
+    row = application(db_session, marital_status=None)
+
+    body = api.get(f"{URL}/{row.id}", headers=officer("TREASURER")).json()
+
+    assert body["marital_status"] is None
 
 
 def test_possible_duplicates_are_pointed_out(api: TestClient, db_session: Session, officer) -> None:
@@ -294,6 +304,8 @@ def test_every_read_is_audited_without_personal_data(
     assert "Chinwe" not in written
     assert "chinwe" not in written
     assert "555" not in written
+    for word in ("married", "single", "birth_", "marital"):
+        assert word not in written
 
 
 def test_refusals_are_not_cacheable_either(api: TestClient, db_session: Session, officer) -> None:

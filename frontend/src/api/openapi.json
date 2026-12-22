@@ -2632,9 +2632,40 @@
             "type": "string",
             "title": "Phone"
           },
-          "age": {
+          "marital_status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "single",
+                  "married"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Marital Status"
+          },
+          "birth_month": {
             "type": "integer",
-            "title": "Age"
+            "title": "Birth Month"
+          },
+          "birth_day": {
+            "type": "integer",
+            "title": "Birth Day"
+          },
+          "adult_confirmed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Adult Confirmed At"
           },
           "heard_about": {
             "type": "string",
@@ -2703,7 +2734,10 @@
           "status",
           "created_at",
           "phone",
-          "age",
+          "marital_status",
+          "birth_month",
+          "birth_day",
+          "adult_confirmed_at",
           "heard_about",
           "heard_about_note",
           "decided_at",
@@ -2714,7 +2748,7 @@
           "is_own"
         ],
         "title": "ApplicationDetail",
-        "description": "What an officer needs to decide. The date of birth itself is not sent, only the age."
+        "description": "What an officer needs to decide. Only the birthday is held: no year of birth exists."
       },
       "ApplicationPage": {
         "properties": {
@@ -3603,10 +3637,29 @@
             "minLength": 7,
             "title": "Phone"
           },
-          "date_of_birth": {
+          "marital_status": {
             "type": "string",
-            "format": "date",
-            "title": "Date Of Birth"
+            "enum": [
+              "single",
+              "married"
+            ],
+            "title": "Marital Status"
+          },
+          "birth_month": {
+            "type": "integer",
+            "maximum": 12.0,
+            "minimum": 1.0,
+            "title": "Birth Month"
+          },
+          "birth_day": {
+            "type": "integer",
+            "maximum": 31.0,
+            "minimum": 1.0,
+            "title": "Birth Day"
+          },
+          "confirmed_adult": {
+            "type": "boolean",
+            "title": "Confirmed Adult"
           },
           "heard_about": {
             "type": "string",
@@ -3643,7 +3696,10 @@
           "last_name",
           "email",
           "phone",
-          "date_of_birth",
+          "marital_status",
+          "birth_month",
+          "birth_day",
+          "confirmed_adult",
           "heard_about",
           "privacy_notice_accepted"
         ],

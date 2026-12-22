@@ -42,7 +42,7 @@ Known follow-ups, none of which blocks feature development. Each names the task 
 
 Decisions taken while building, to confirm with the owner:
 
-- Date of birth: the full date is stored, so an officer can re-check the 18-and-over rule. Alternative: store only that the applicant is 18 or older.
+- Date of birth (changed in MEM-002b, 2026-12-22): only the birthday (month and day) is stored, never the year, and the applicant ticks "I confirm I am 18 years of age or older" because the server can no longer check it. Marital status (single or married) is collected because dues differ.
 - "How they heard": a fixed list (friend or member, event, social media, church or community group, somewhere else) plus an optional note for the last. Wording of the options is a proposal.
 - No constitution or participation statement is collected.
 - Privacy notice: the draft in `frontend/src/content/join.ts`. The executive committee or counsel must confirm it before launch. It points to the Contact page for privacy questions; replace that with an official privacy email once the Union has one.
@@ -58,7 +58,7 @@ Still to build or decide:
 - **Before real applicants (needs the owner's wording):** the privacy notice must say which officers see applications, then bump `PRIVACY_NOTICE_VERSION`.
 - The approval step mentions the dues amount; the amount and who sets it are undecided.
 - The Nginx rate and body limits already cover `POST /api/v1/new_membership`; real client address handling is the remaining item (see "Before UAT is public").
-- When an officer can read applications, every read and decision needs an audit entry, and date of birth should be shown only where review needs it.
+- When an officer can read applications, every read and decision needs an audit entry, and the birthday and marital status are shown only where review needs them.
 
 Security review findings kept for later (no critical or high findings; the privacy-notice version, hidden-character and Unicode-email findings were fixed):
 

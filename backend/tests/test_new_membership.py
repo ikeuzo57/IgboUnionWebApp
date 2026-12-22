@@ -1,5 +1,5 @@
 import logging
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
@@ -8,7 +8,6 @@ from sqlalchemy.orm import Session
 
 from app.modules.new_membership import repository, service
 from app.modules.new_membership.models import NewMembership
-from app.modules.new_membership.schemas import latest_birth_date, today
 
 URL = "/api/v1/new_membership"
 RECEIVED = {"status": "received"}
@@ -20,7 +19,10 @@ def valid(**changes: object) -> dict[str, object]:
         "last_name": "Obi",
         "email": "ada@example.org",
         "phone": "+1 (314) 555-0142",
-        "date_of_birth": "1990-05-17",
+        "marital_status": "single",
+        "birth_month": 5,
+        "birth_day": 17,
+        "confirmed_adult": True,
         "heard_about": "member",
         "privacy_notice_accepted": True,
         **changes,
@@ -48,7 +50,8 @@ def test_stores_a_valid_application_trimmed_with_email_lowercased(
     assert response.json() == RECEIVED
     [row] = stored(db_session)
     assert (row.first_name, row.last_name, row.email) == ("Ada", "Obi", "ada@example.org")
-    assert row.date_of_birth == date(1990, 5, 17)
+    assert (row.marital_status, row.birth_month, row.birth_day) == ("single", 5, 17)
+    assert abs(row.adult_confirmed_at - datetime.now(UTC)) < timedelta(minutes=1)
     assert (row.heard_about, row.heard_about_note) == ("other", "a neighbour")
     assert row.status == "submitted"
     assert row.privacy_notice_version == service.PRIVACY_NOTICE_VERSION
@@ -81,9 +84,29 @@ def test_the_note_is_empty_when_not_given(api: TestClient, db_session: Session) 
         {"phone": "abc-defg-hij"},
         {"phone": "1" * 26},
         {"phone": "1234567890123456"},
-        {"date_of_birth": "not-a-date"},
-        {"date_of_birth": "1899-12-31"},
-        {"date_of_birth": "2999-01-01"},
+        {"marital_status": "divorced"},
+        {"marital_status": ""},
+        {"marital_status": None},
+        {"birth_month": 0},
+        {"birth_month": 13},
+        {"birth_month": "May"},
+        {"birth_day": 0},
+        {"birth_day": 32},
+        {"birth_month": 4, "birth_day": 31},
+        {"birth_month": 2, "birth_day": 30},
+        {"confirmed_adult": False},
+        {"confirmed_adult": "yes please"},
+        {"confirmed_adult": "true"},
+        {"confirmed_adult": 1},
+        {"confirmed_adult": "on"},
+        {"privacy_notice_accepted": "true"},
+        {"privacy_notice_accepted": 1},
+        {"birth_month": "2"},
+        {"birth_month": True},
+        {"birth_month": 2.0},
+        {"birth_day": "09"},
+        {"date_of_birth": "1990-05-17"},
+        {"birth_year": 1990},
         {"heard_about": "billboard"},
         {"heard_about": ""},
         {"heard_about": "member", "heard_about_note": "a note"},
@@ -104,7 +127,17 @@ def test_refuses_invalid_applications_without_storing_anything(
 
 
 def test_refuses_missing_fields(api: TestClient, db_session: Session) -> None:
-    for field in ("first_name", "last_name", "email", "phone", "date_of_birth", "heard_about"):
+    for field in (
+        "first_name",
+        "last_name",
+        "email",
+        "phone",
+        "marital_status",
+        "birth_month",
+        "birth_day",
+        "confirmed_adult",
+        "heard_about",
+    ):
         body = valid()
         del body[field]
         assert api.post(URL, json=body).status_code == 422
@@ -114,32 +147,48 @@ def test_refuses_missing_fields(api: TestClient, db_session: Session) -> None:
     assert stored(db_session) == []
 
 
-def test_the_age_check_uses_the_servers_date(api: TestClient, db_session: Session) -> None:
-    on_the_birthday = latest_birth_date(today())
-    day_too_young = on_the_birthday + timedelta(days=1)
+@pytest.mark.parametrize(("month", "day"), [(2, 29), (1, 31), (4, 30), (12, 31), (2, 1)])
+def test_real_birthdays_are_accepted_including_29_february(
+    api: TestClient, db_session: Session, month: int, day: int
+) -> None:
+    response = api.post(URL, json=valid(birth_month=month, birth_day=day))
 
-    assert api.post(URL, json=valid(date_of_birth=day_too_young.isoformat())).status_code == 422
-    assert stored(db_session) == []
-    response = api.post(URL, json=valid(date_of_birth=on_the_birthday.isoformat()))
     assert response.status_code == 202
-    assert len(stored(db_session)) == 1
+    [row] = stored(db_session)
+    assert (row.birth_month, row.birth_day) == (month, day)
 
 
-def test_the_under_age_message_is_clear_and_names_the_field(api: TestClient) -> None:
-    tomorrow_minus = (latest_birth_date(today()) + timedelta(days=30)).isoformat()
+@pytest.mark.parametrize(("month", "marital"), [(6, "single"), (7, "married")])
+def test_both_marital_statuses_are_stored(
+    api: TestClient, db_session: Session, month: int, marital: str
+) -> None:
+    api.post(URL, json=valid(birth_month=month, marital_status=marital))
 
-    response = api.post(URL, json=valid(date_of_birth=tomorrow_minus))
+    [row] = stored(db_session)
+    assert row.marital_status == marital
+
+
+def test_an_impossible_day_names_the_day_field(api: TestClient) -> None:
+    response = api.post(URL, json=valid(birth_month=4, birth_day=31))
 
     [error] = response.json()["detail"]
-    assert error["loc"] == ["body", "date_of_birth"]
+    assert error["loc"] == ["body", "birth_day"]
+    assert "31" not in response.text
+
+
+def test_the_adult_confirmation_message_names_the_field(api: TestClient) -> None:
+    response = api.post(URL, json=valid(confirmed_adult=False))
+
+    [error] = response.json()["detail"]
+    assert error["loc"] == ["body", "confirmed_adult"]
     assert "18 years or older" in error["msg"]
-    # The date the applicant typed is not echoed back in the error.
-    assert tomorrow_minus not in response.text
 
 
-def test_the_cutoff_handles_29_february() -> None:
-    assert latest_birth_date(date(2028, 2, 29)) == date(2010, 2, 28)
-    assert latest_birth_date(date(2026, 12, 14)) == date(2008, 12, 14)
+def test_no_year_of_birth_is_stored(db_session: Session) -> None:
+    columns = {column.name for column in NewMembership.__table__.columns}
+
+    assert "date_of_birth" not in columns
+    assert not any("year" in name for name in columns)
 
 
 def test_a_filled_trap_field_stores_nothing_but_looks_successful(
@@ -268,9 +317,19 @@ def test_personal_data_is_not_logged(api: TestClient, caplog: pytest.LogCaptureF
     api.post(URL, json=valid(first_name="Zed Unique", phone="+1 314 555 0199"))
     api.post(URL, json=valid(first_name="Zed Unique", email="bad"))
     api.post(URL, json=valid(first_name="Zed Unique"))  # a repeat
-    api.post(URL, json=valid(first_name="Zed Unique", date_of_birth="2020-02-02"))
+    api.post(URL, json=valid(first_name="Zed Unique", birth_month=2, birth_day=30))
+    api.post(
+        URL,
+        json=valid(
+            first_name="Zed Unique",
+            email="m@example.org",
+            marital_status="married",
+            birth_month=11,
+            birth_day=23,
+        ),
+    )
 
-    for word in ("Zed Unique", "ada@example.org", "555 0199", "1990-05-17", "2020-02-02"):
+    for word in ("Zed Unique", "ada@example.org", "555 0199", "married", "birthday"):
         assert word not in caplog.text
 
 

@@ -19,10 +19,22 @@ export const AGE_NOTE = "Open to individuals 18 years and above.";
 export const PRIVACY_NOTICE: { heading: string; paragraphs: string[] } = {
   heading: "How we use your information",
   paragraphs: [
-    "The Igbo Union of Saint Louis is a non-profit cultural organization. When you apply for membership we ask for your name, email address, phone number, date of birth (to confirm you are 18 or older) and how you heard about us.",
+    "The Igbo Union of Saint Louis is a non-profit cultural organization. When you apply for membership we ask for your name, email address, phone number, whether you are single or married (because dues are different for single and married members), your birthday (the day and month only, never the year), your confirmation that you are 18 or older, and how you heard about us.",
     "We use this information only to review your application, to contact you about it, and to manage your membership if you are accepted. A small number of authorized Union officers can see applications. We do not sell your information or share it with advertisers.",
     "We do not ask for payment details, passwords, your home address or government identification on this form. If your application is not accepted or you withdraw it, we keep your details only as long as needed for our records, and then delete them.",
   ],
 };
 
 export const SENT_MESSAGE = "Thank you. Your application has been received. A Union officer will review it and contact you.";
+
+export const MARITAL_OPTIONS = [
+  { value: "single", label: "Single" },
+  { value: "married", label: "Married" },
+] as const;
+
+export const MARITAL_LABELS = { single: "Single", married: "Married" } as const;
+
+export const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"] as const;
+
+// The days in each month, with February's 29th allowed: a birthday on a leap day is real.
+export const DAYS_IN_MONTH = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31] as const;

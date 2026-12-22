@@ -76,8 +76,10 @@ def test_migration_test_refuses_redirecting_environment(
 
 
 def test_migrations_apply_match_models_and_reverse(
-    test_database_url: str, alembic_config: Config
+    test_database_url: str, alembic_config: Config, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    # Going back through 0012 invents a year of birth, so it must be allowed on purpose.
+    monkeypatch.setenv("ALLOW_APPLICATION_FIELDS_DOWNGRADE", "yes")
     command.upgrade(alembic_config, "head")
     command.check(alembic_config)
 
@@ -132,6 +134,7 @@ def test_migrations_apply_match_models_and_reverse(
 def test_downgrading_will_not_delete_audit_entries_unless_told_to(
     test_database_url: str, alembic_config: Config, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    monkeypatch.setenv("ALLOW_APPLICATION_FIELDS_DOWNGRADE", "yes")
     command.upgrade(alembic_config, "head")
     engine = create_engine(parse_database_url(test_database_url))
     # Committed for real, because the downgrade runs on its own connection.
@@ -156,4 +159,83 @@ def test_downgrading_will_not_delete_audit_entries_unless_told_to(
     with engine.connect() as connection:
         left = connection.execute(text("select count(*) from app.audit_logs")).scalar()
     assert left == 0
+    engine.dispose()
+
+
+def test_the_application_fields_migration_keeps_month_and_day_and_drops_the_year(
+    test_database_url: str, alembic_config: Config, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("ALLOW_APPLICATION_FIELDS_DOWNGRADE", "yes")
+    # The database may already be at the newest revision from an earlier test.
+    command.upgrade(alembic_config, "head")
+    command.downgrade(alembic_config, "0011")
+    engine = create_engine(parse_database_url(test_database_url))
+    with engine.begin() as connection:
+        connection.execute(text("delete from app.new_membership"))
+        connection.execute(
+            text(
+                "insert into app.new_membership (id, first_name, last_name, email, phone,"
+                " date_of_birth, heard_about, privacy_notice_accepted_at,"
+                " privacy_notice_version) values (gen_random_uuid(), 'Ada', 'Obi', 'a@b.org',"
+                " '3145550100', '1988-02-29', 'event', now(), 'old')"
+            )
+        )
+
+    command.upgrade(alembic_config, "0012")
+    with engine.connect() as connection:
+        row = connection.execute(
+            text(
+                "select marital_status, birth_month, birth_day, adult_confirmed_at"
+                " from app.new_membership"
+            )
+        ).one()
+        columns = {c["name"] for c in inspect(connection).get_columns("new_membership", "app")}
+    assert tuple(row) == (None, 2, 29, None)
+    assert "date_of_birth" not in columns
+
+    # The database itself refuses a day that does not exist.
+    with pytest.raises(Exception, match="birth_day_fits_month"), engine.begin() as connection:
+        connection.execute(text("update app.new_membership set birth_month = 4, birth_day = 31"))
+
+    command.downgrade(alembic_config, "0011")
+    with engine.connect() as connection:
+        restored = connection.execute(text("select date_of_birth from app.new_membership")).scalar()
+    # Only a placeholder year comes back: the real year is gone for good.
+    assert (restored.month, restored.day) == (2, 29) and restored.year == 2000
+
+    command.upgrade(alembic_config, "head")
+    with engine.begin() as connection:
+        connection.execute(text("delete from app.new_membership"))
+    engine.dispose()
+
+
+def test_downgrading_the_application_fields_refuses_only_when_applications_exist(
+    test_database_url: str, alembic_config: Config, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    command.upgrade(alembic_config, "head")
+    monkeypatch.delenv("ALLOW_APPLICATION_FIELDS_DOWNGRADE", raising=False)
+    engine = create_engine(parse_database_url(test_database_url))
+    with engine.begin() as connection:
+        connection.execute(text("delete from app.new_membership"))
+        connection.execute(
+            text(
+                "insert into app.new_membership (id, first_name, last_name, email, phone,"
+                " marital_status, birth_month, birth_day, heard_about,"
+                " privacy_notice_accepted_at, privacy_notice_version) values"
+                " (gen_random_uuid(), 'Ada', 'Obi', 'a@b.org', '3145550100', 'married', 2, 29,"
+                " 'event', now(), 'test')"
+            )
+        )
+
+    with pytest.raises(RuntimeError, match="invents a year of birth"):
+        command.downgrade(alembic_config, "0011")
+    with engine.connect() as connection:
+        columns = {c["name"] for c in inspect(connection).get_columns("new_membership", "app")}
+    assert "birth_month" in columns and "date_of_birth" not in columns
+
+    # With no applications there is nothing to lose, so it goes back without being asked.
+    with engine.begin() as connection:
+        connection.execute(text("delete from app.new_membership"))
+    command.downgrade(alembic_config, "0011")
+    command.upgrade(alembic_config, "head")
     engine.dispose()

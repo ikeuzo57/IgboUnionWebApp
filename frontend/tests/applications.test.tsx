@@ -40,7 +40,10 @@ const list: ApplicationPage = { items: [summary], total: 1, limit: 20, offset: 0
 const detail: ApplicationDetail = {
   ...summary,
   phone: "314-555-0100",
-  age: 36,
+  marital_status: "married",
+  birth_month: 2,
+  birth_day: 29,
+  adult_confirmed_at: "2026-12-01T12:00:00Z",
   heard_about: "event",
   heard_about_note: null,
   decided_at: null,
@@ -117,6 +120,26 @@ test("the detail page offers only what the API says this officer may do", async 
   expect(screen.queryByRole("button", { name: "Approve Application" })).toBeNull();
   expect(screen.queryByRole("button", { name: "Reject Application" })).toBeNull();
   expect(screen.getByText(/Not verified/)).toBeTruthy();
+});
+
+test("the detail page shows marital status and the birthday as month and day, never an age or year", async () => {
+  get.mockResolvedValue(detail);
+
+  await showDetail();
+
+  expect(screen.getByText("Marital status").nextSibling?.textContent).toBe("Married");
+  expect(screen.getByText("Birthday").nextSibling?.textContent).toBe("February 29");
+  expect(screen.getByText("Confirmed 18 or older").nextSibling?.textContent).toMatch(/^Yes, on /);
+  expect(screen.queryByText("Age")).toBeNull();
+});
+
+test("an application from before the new questions says so", async () => {
+  get.mockResolvedValue({ ...detail, marital_status: null, adult_confirmed_at: null });
+
+  await showDetail();
+
+  expect(screen.getByText("Marital status").nextSibling?.textContent).toBe("Not given");
+  expect(screen.getByText("Confirmed 18 or older").nextSibling?.textContent).toMatch(/^Not asked/);
 });
 
 test("the detail page shows duplicates, and applicant text as plain text", async () => {

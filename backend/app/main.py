@@ -74,7 +74,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 async def invalid_request(_request: Request, error: RequestValidationError) -> JSONResponse:
     """The default 422 body, minus the `input` and `ctx` FastAPI adds.
 
-    Those echo back what the visitor sent, such as a date of birth or a message. Where the
+    Those echo back what the visitor sent, such as a birthday or a message. Where the
     problem is and why is all the form needs.
     """
     problems = [
