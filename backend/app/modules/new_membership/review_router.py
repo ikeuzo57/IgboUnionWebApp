@@ -7,6 +7,8 @@ from sqlalchemy.orm import Session
 from app.db import get_session
 from app.limits import SizeLimitedRoute
 from app.modules.auth.dependencies import CurrentUser, require_any_permission
+from app.modules.dues.schemas import ApprovalPaymentIn
+from app.modules.dues.service import BadDate, ExceedsBalance
 from app.modules.new_membership import review_service as service
 from app.modules.new_membership.review_schemas import (
     ApplicationDetail,
@@ -64,11 +66,15 @@ def read_application(application_id: uuid.UUID, user: Reader, session: Database)
 
 
 @decisions.post("/{application_id}/approve", response_model=DecisionOut, responses=DECISION_ERRORS)
-def approve(application_id: uuid.UUID, user: Decider, session: Database):
+def approve(application_id: uuid.UUID, data: ApprovalPaymentIn, user: Decider, session: Database):
     try:
-        return DecisionOut(status=service.approve(session, user, application_id))
+        return DecisionOut(status=service.approve(session, user, application_id, data))
     except (service.NotFound, service.OwnApplication, service.AlreadyDecided) as error:
         raise refusal(error) from None
+    except BadDate, ExceedsBalance:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT, detail="The payment is not accepted"
+        ) from None
 
 
 @decisions.post("/{application_id}/reject", response_model=DecisionOut, responses=DECISION_ERRORS)

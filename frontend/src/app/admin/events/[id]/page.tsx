@@ -13,6 +13,7 @@ import { getAdminEvent, getEventCategories } from "@/services/admin-events";
 import { portalUser } from "@/services/portal";
 
 import { cancelEvent, deleteEvent, publishEvent } from "../actions";
+import { noticeFor } from "@/lib/notices";
 
 export const metadata: Metadata = { title: "Event | Igbo Union of Saint Louis" };
 
@@ -40,7 +41,7 @@ export default async function AdminEventPage({ params, searchParams }: Props) {
   const event = await getAdminEvent(id);
   if (!event) notFound();
   const categories = await getEventCategories();
-  const notice = EVENT_NOTICES[(await searchParams).notice ?? ""];
+  const notice = noticeFor(EVENT_NOTICES, (await searchParams).notice);
   const hidden = { id: event.id, version: event.version };
   return (
     <PortalShell permissions={me.permissions} current="/admin/events" title={event.title}>

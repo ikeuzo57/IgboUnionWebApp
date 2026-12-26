@@ -179,6 +179,22 @@ uv run --env-file .env python -m app.seed
    **Mark as new** and **Reply by email** (it opens your own mail program).
 4. The President and Vice President (Executive role) see it too. The Treasurer and Content Manager do not.
 
+### Try Dues
+
+1. Apply database changes: `uv run --env-file .env alembic upgrade head` (from `backend/`), or in the
+   Docker stack `docker compose -f infrastructure/docker/compose.local.yml exec api alembic upgrade head`.
+2. You need two officer accounts with the `TREASURER` role (the Treasurer and the Financial
+   Secretary), because a payment has to be approved by someone other than the person who entered it.
+   Grant the role locally with `--role TREASURER --break-glass` to two test users.
+3. As the first officer, open an application and approve it: the form asks for the $50 registration
+   (tick, date, how paid) and optionally some Superfund and dues. The member then shows under
+   **Dues** with the Superfund and dues balances.
+4. Under **Dues**, open the member, choose **Record a payment** (Superfund and/or dues). It shows as
+   waiting. Sign in as the second officer, open **Payments waiting for a second officer** and
+   approve it: the balances change. Try **Reverse this payment** (needs a reason and the second
+   officer again) and **Add Dues for the Year** each January.
+5. The President and Vice President can read everything and approve only as a flagged backup.
+
 ### Try Members
 
 1. Apply database changes: `uv run --env-file .env alembic upgrade head` (from `backend/`). This

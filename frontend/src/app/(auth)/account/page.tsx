@@ -11,6 +11,7 @@ import { createSupabase } from "@/lib/supabase/server";
 import { getMe } from "@/services/session";
 
 import { removeAuthenticator, signOut } from "./actions";
+import { noticeFor } from "@/lib/notices";
 
 export const metadata: Metadata = { title: "Your Account | Igbo Union of Saint Louis" };
 
@@ -27,7 +28,7 @@ async function load() {
 }
 
 export default async function AccountPage({ searchParams }: { searchParams: Promise<{ notice?: string }> }) {
-  const notice = NOTICES[(await searchParams).notice ?? ""];
+  const notice = noticeFor(NOTICES, (await searchParams).notice);
   let loaded;
   try {
     loaded = await load();

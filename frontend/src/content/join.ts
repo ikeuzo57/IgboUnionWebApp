@@ -25,7 +25,8 @@ export const PRIVACY_NOTICE: { heading: string; paragraphs: string[] } = {
   ],
 };
 
-export const SENT_MESSAGE = "Thank you. Your application has been received. A Union officer will review it and contact you.";
+export const SENT_MESSAGE =
+  "Thank you. Your application has been received. You will be asked to come in person to a monthly meeting to meet the Treasurer or Financial Secretary, and a Union officer will contact you.";
 
 export const MARITAL_OPTIONS = [
   { value: "single", label: "Single" },

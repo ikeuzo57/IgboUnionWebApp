@@ -1,6 +1,6 @@
 # ADM-010 — Dues: what members owe and what they have paid
 
-Status: all questions answered 2026-12-23 (second approval for recorded payments; first-year dues from the joining month; calendar year; registration exactly $50, the member says where any extra goes); being built.
+Status: all questions answered 2026-12-23 (second approval for recorded payments; first-year dues from the joining month; calendar year; registration exactly $50, the member says where any extra goes); built. Security review, browser suite and the owner's check pending.
 
 ## ROLE
 Full-stack implementation agent (database, fastapi, nextjs, testing and security-review skills).
