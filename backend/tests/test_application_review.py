@@ -17,6 +17,8 @@ from app.modules.members.models import Member
 from app.modules.new_membership.models import NewMembership
 
 URL = "/api/v1/admin/applications"
+# What the approval step takes: the $50 received, and nothing more.
+PAY = {"received_on": "2026-01-02", "method": "cash", "registration_received": True}
 
 
 @pytest.fixture
@@ -77,7 +79,7 @@ def statuses(api: TestClient, headers: dict, application_id) -> list[int]:
     return [
         api.get(URL, headers=headers).status_code,
         api.get(one, headers=headers).status_code,
-        api.post(f"{one}/approve", headers=headers).status_code,
+        api.post(f"{one}/approve", headers=headers, json=PAY).status_code,
         api.post(f"{one}/reject", headers=headers, json=reject).status_code,
     ]
 
@@ -129,7 +131,7 @@ def test_approving_records_who_and_flags_a_backup(
 ) -> None:
     row = application(db_session)
 
-    response = api.post(f"{URL}/{row.id}/approve", headers=officer(role))
+    response = api.post(f"{URL}/{row.id}/approve", headers=officer(role), json=PAY)
 
     assert (response.status_code, response.json()) == (200, {"status": "approved"})
     db_session.refresh(row)
@@ -142,6 +144,7 @@ def test_approving_records_who_and_flags_a_backup(
     assert entry.detail == {
         "from": "submitted",
         "member": str(member.id),
+        "payment": entry.detail["payment"],
         **({"backup": True} if backup else {}),
     }
 
@@ -152,7 +155,7 @@ def test_a_second_decision_is_refused(api: TestClient, db_session: Session, offi
     reject = {"reason": "Duplicate", "seen_status": "submitted"}
     assert api.post(f"{URL}/{row.id}/reject", headers=headers, json=reject).status_code == 200
 
-    assert api.post(f"{URL}/{row.id}/approve", headers=headers).status_code == 409
+    assert api.post(f"{URL}/{row.id}/approve", headers=headers, json=PAY).status_code == 409
     assert api.post(f"{URL}/{row.id}/reject", headers=headers, json=reject).status_code == 409
     assert len(entries(db_session)) == 1
 
@@ -162,7 +165,7 @@ def test_a_stale_screen_cannot_overturn_an_approval(
 ) -> None:
     row = application(db_session)
     headers = officer("TREASURER")
-    api.post(f"{URL}/{row.id}/approve", headers=headers)
+    api.post(f"{URL}/{row.id}/approve", headers=headers, json=PAY)
 
     stale = {"reason": "Not eligible", "seen_status": "submitted"}
     assert api.post(f"{URL}/{row.id}/reject", headers=headers, json=stale).status_code == 409
@@ -226,7 +229,7 @@ def test_a_token_without_an_email_cannot_decide(
     row = application(db_session)
     headers = officer("TREASURER", remove=("email",))
 
-    assert api.post(f"{URL}/{row.id}/approve", headers=headers).status_code == 403
+    assert api.post(f"{URL}/{row.id}/approve", headers=headers, json=PAY).status_code == 403
 
 
 def test_an_unknown_application(api: TestClient, officer) -> None:
@@ -317,13 +320,13 @@ def test_every_read_is_audited_without_personal_data(
 def test_refusals_are_not_cacheable_either(api: TestClient, db_session: Session, officer) -> None:
     one = f"{URL}/{application(db_session).id}"
     headers = officer("TREASURER")
-    api.post(f"{one}/approve", headers=headers)
+    api.post(f"{one}/approve", headers=headers, json=PAY)
 
     for response, code in (
         (api.get(URL), 401),
         (api.get(URL, headers=officer("MEMBER")), 403),
         (api.get(f"{URL}/{uuid.uuid4()}", headers=headers), 404),
-        (api.post(f"{one}/approve", headers=headers), 409),
+        (api.post(f"{one}/approve", headers=headers, json=PAY), 409),
         (api.post(f"{one}/reject", headers=headers, json={}), 422),
     ):
         assert response.status_code == code

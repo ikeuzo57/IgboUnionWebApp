@@ -24,6 +24,8 @@ export const MATCH_LABELS = { email: "email address", phone: "phone number", nam
 export const NOTICES: Record<string, { text: string; good: boolean }> = {
   approved: { text: "Application approved. Nobody has been emailed: invitations are not sent yet.", good: true },
   rejected: { text: "Application rejected. Nobody has been emailed.", good: true },
+  paymentInvalid: { text: "Nothing was approved. Tick that the $50 registration was received, choose the date and how it was paid, and enter any Superfund or dues as dollars and cents.", good: false },
+  paymentRefused: { text: "Nothing was approved. Check the payment: the date cannot be in the future, the Superfund cannot be more than $100, and the amounts must be plain numbers.", good: false },
   changed: { text: "Someone else decided this application first. Nothing was changed; check it below.", good: false },
   failed: { text: "That could not be done. Please try again.", good: false },
 };

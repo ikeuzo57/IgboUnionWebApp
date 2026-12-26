@@ -6,13 +6,18 @@ import { NoAccess, PortalShell } from "@/components/admin/PortalShell";
 import { RejectForm } from "@/components/admin/RejectForm";
 import { StatusBadge } from "@/components/admin/StatusBadge";
 import { MATCH_LABELS, NOTICES } from "@/content/admin";
+import { PAY_METHODS } from "@/api/types";
+import { FIELD } from "@/components/auth/AuthCard";
+import { METHOD_LABELS, REGISTRATION_FEE, SUPERFUND_TOTAL } from "@/content/admin-dues";
 import { HEARD_ABOUT_OPTIONS, MARITAL_LABELS, MONTH_NAMES } from "@/content/join";
+import { todayInStLouis } from "@/lib/money";
 import { formatDay } from "@/lib/format";
 import { UUID_SHAPE, canOpen } from "@/lib/portal";
 import { getApplication } from "@/services/applications";
 import { portalUser } from "@/services/portal";
 
 import { approveApplication } from "./actions";
+import { noticeFor } from "@/lib/notices";
 
 export const metadata: Metadata = { title: "Application | Igbo Union of Saint Louis" };
 
@@ -34,7 +39,7 @@ export default async function ApplicationPage({ params, searchParams }: Props) {
   if (!canOpen(me.permissions, "/admin/applications")) return <NoAccess />;
   const application = await getApplication(id);
   if (!application) notFound();
-  const notice = NOTICES[(await searchParams).notice ?? ""];
+  const notice = noticeFor(NOTICES, (await searchParams).notice);
   const heard = HEARD_ABOUT_OPTIONS.find((option) => option.value === application.heard_about)?.label ?? application.heard_about;
   return (
     <PortalShell permissions={me.permissions} current="/admin/applications" title={`${application.first_name} ${application.last_name}`}>
@@ -101,9 +106,49 @@ export default async function ApplicationPage({ params, searchParams }: Props) {
             Decision
           </h2>
           {application.can_approve ? (
-            <form action={approveApplication}>
+            <form action={approveApplication} className="space-y-3 text-sm">
               <input type="hidden" name="id" value={application.id} />
-              <button type="submit" className="rounded-md bg-brand-green px-4 py-2 text-sm font-semibold text-white hover:bg-brand-green-dark">
+              <p className="text-muted">
+                Approving makes this person a member. The {REGISTRATION_FEE} registration fee must be received first; they may also pay some of the Superfund ({SUPERFUND_TOTAL}) and dues now, or later.
+              </p>
+              <label className="flex items-start gap-2 font-semibold">
+                <input type="checkbox" name="registration_received" required className="mt-1 h-4 w-4 accent-brand-green" />
+                The {REGISTRATION_FEE} registration fee has been received.
+              </label>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <label className="block font-semibold">
+                  Date received
+                  <input type="date" name="received_on" required defaultValue={todayInStLouis()} className={FIELD} />
+                </label>
+                <label className="block font-semibold">
+                  How it was paid
+                  <select name="method" required defaultValue="" className={FIELD}>
+                    <option value="" disabled>
+                      Select one
+                    </option>
+                    {PAY_METHODS.map((method) => (
+                      <option key={method} value={method}>
+                        {METHOD_LABELS[method]}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+              <label className="block font-semibold">
+                Reference, such as a check number (optional)
+                <input name="reference" maxLength={60} className={FIELD} />
+              </label>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <label className="block font-semibold">
+                  Superfund paid now, if any ($)
+                  <input name="superfund" inputMode="decimal" placeholder="0.00" className={FIELD} />
+                </label>
+                <label className="block font-semibold">
+                  Dues paid now, if any ($)
+                  <input name="dues" inputMode="decimal" placeholder="0.00" className={FIELD} />
+                </label>
+              </div>
+              <button type="submit" className="rounded-md bg-brand-green px-4 py-2 font-semibold text-white hover:bg-brand-green-dark">
                 Approve Application
               </button>
             </form>

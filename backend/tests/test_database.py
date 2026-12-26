@@ -100,6 +100,9 @@ def test_migrations_apply_match_models_and_reverse(
         "roles",
         "site_stats",
         "sponsors",
+        "dues_obligations",
+        "dues_payment_lines",
+        "dues_payments",
         "member_changes",
         "members",
         "user_roles",
@@ -291,6 +294,60 @@ def test_the_members_migration_gives_approved_applications_a_member_and_guards_t
     command.downgrade(alembic_config, "0012")
     with engine.connect() as connection:
         assert "members" not in inspect(connection).get_table_names(schema="app")
+
+    command.upgrade(alembic_config, "head")
+    with engine.begin() as connection:
+        connection.execute(text("delete from app.members"))
+        connection.execute(text("delete from app.new_membership"))
+    engine.dispose()
+
+
+def test_downgrading_dues_refuses_while_records_exist(
+    test_database_url: str, alembic_config: Config, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.delenv("ALLOW_DUES_DROP", raising=False)
+    command.upgrade(alembic_config, "head")
+    engine = create_engine(parse_database_url(test_database_url))
+    with engine.begin() as connection:
+        connection.execute(text("delete from app.members"))
+        connection.execute(text("delete from app.new_membership"))
+        connection.execute(
+            text(
+                "insert into app.new_membership (id, first_name, last_name, email, phone,"
+                " marital_status, birth_month, birth_day, heard_about,"
+                " privacy_notice_accepted_at, privacy_notice_version, status) values"
+                " ('00000000-0000-0000-0000-000000000001', 'A', 'B', 'a@b.org', '3145550100',"
+                " 'single', 2, 28, 'event', now(), 'test', 'approved')"
+            )
+        )
+        connection.execute(
+            text(
+                "insert into app.members (id, application_id, first_name, last_name, email,"
+                " phone, birth_month, birth_day) values"
+                " ('00000000-0000-0000-0000-000000000002',"
+                " '00000000-0000-0000-0000-000000000001', 'A', 'B', 'a@b.org', '3145550100',"
+                " 2, 28)"
+            )
+        )
+        connection.execute(
+            text(
+                "insert into app.dues_obligations (id, member_id, charge, amount_cents,"
+                " created_by) values (gen_random_uuid(),"
+                " '00000000-0000-0000-0000-000000000002', 'superfund', 10000, gen_random_uuid())"
+            )
+        )
+
+    with pytest.raises(RuntimeError, match="deletes every dues record"):
+        command.downgrade(alembic_config, "0013")
+    with engine.connect() as connection:
+        assert "dues_obligations" in inspect(connection).get_table_names(schema="app")
+
+    monkeypatch.setenv("ALLOW_DUES_DROP", "yes")
+    monkeypatch.setenv("ALLOW_MEMBERS_DROP", "yes")
+    monkeypatch.setenv("ALLOW_APPLICATION_FIELDS_DOWNGRADE", "yes")
+    command.downgrade(alembic_config, "0013")
+    with engine.connect() as connection:
+        assert "dues_obligations" not in inspect(connection).get_table_names(schema="app")
 
     command.upgrade(alembic_config, "head")
     with engine.begin() as connection:

@@ -14,6 +14,7 @@ import { getMember } from "@/services/admin-members";
 import { portalUser } from "@/services/portal";
 
 import { setMemberMaritalStatus, setMemberStatus } from "../actions";
+import { noticeFor } from "@/lib/notices";
 
 export const metadata: Metadata = { title: "Member | Igbo Union of Saint Louis" };
 
@@ -37,7 +38,7 @@ export default async function AdminMemberPage({ params, searchParams }: Props) {
   if (!canOpen(me.permissions, SECTION)) return <NoAccess />;
   const member = await getMember(id);
   if (!member) notFound();
-  const notice = MEMBER_NOTICES[(await searchParams).notice ?? ""];
+  const notice = noticeFor(MEMBER_NOTICES, (await searchParams).notice);
   const active = member.status === "active";
   const other = member.marital_status === "married" ? "single" : "married";
   return (

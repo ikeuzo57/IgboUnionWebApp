@@ -8,6 +8,7 @@ import { formatDay } from "@/lib/format";
 import { EVENT_VIEWS, PAGE_SIZE, canOpen, eventViewFrom, pageFrom, type EventView } from "@/lib/portal";
 import { listAdminEvents } from "@/services/admin-events";
 import { portalUser } from "@/services/portal";
+import { noticeFor } from "@/lib/notices";
 
 export const metadata: Metadata = { title: "Events Management | Igbo Union of Saint Louis" };
 
@@ -25,7 +26,7 @@ export default async function AdminEventsPage({ searchParams }: Props) {
   const events = await listAdminEvents(view, page);
   if (!events) redirect(`/login?next=${encodeURIComponent(SECTION)}`);
   const pages = Math.max(1, Math.ceil(events.total / PAGE_SIZE));
-  const notice = EVENT_NOTICES[query.notice ?? ""];
+  const notice = noticeFor(EVENT_NOTICES, query.notice);
   return (
     <PortalShell permissions={me.permissions} current={SECTION} title="Events Management" intro="Events on the public site.">
       {notice ? (

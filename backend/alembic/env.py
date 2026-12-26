@@ -7,6 +7,7 @@ from app.config import Settings
 from app.db import SCHEMA, Base, create_db_engine, require_tls_outside_local
 from app.modules.auth import models as auth_models  # noqa: F401 - registers the tables
 from app.modules.contact import models as contact_models  # noqa: F401 - registers the tables
+from app.modules.dues import models as dues_models  # noqa: F401 - registers the tables
 from app.modules.events import models as events_models  # noqa: F401 - registers the tables
 from app.modules.gallery import models as gallery_models  # noqa: F401 - registers the tables
 from app.modules.members import models as members_models  # noqa: F401 - registers the tables

@@ -71,7 +71,7 @@ beforeEach(() => {
 });
 
 test("sections follow the person's permissions", () => {
-  expect(visibleSections(["view.all"]).map((s) => s.href)).toEqual(["/admin/applications", "/admin/members", "/admin/events", "/admin/sponsors"]);
+  expect(visibleSections(["view.all"]).map((s) => s.href)).toEqual(["/admin/applications", "/admin/members", "/admin/dues", "/admin/events", "/admin/sponsors"]);
   expect(visibleSections(["messages.manage"]).map((s) => s.href)).toEqual(["/admin/messages"]);
   expect(visibleSections(["members.read"]).map((s) => s.href)).toEqual(["/admin/applications", "/admin/members"]);
   expect(visibleSections(["roles.manage", "settings.manage"])).toHaveLength(0);
@@ -160,25 +160,81 @@ test("an id that is not an id never reaches the API", async () => {
   expect(post).not.toHaveBeenCalled();
 });
 
+// What the approval step takes: the $50 received, when and how, and any Superfund or dues paid now.
+const approval = (extra: Partial<Record<string, string>> = {}) =>
+  form({ id: ID, registration_received: "on", received_on: "2026-12-20", method: "cash", reference: " 1001 ", superfund: "40", dues: "12.50", ...(extra as Record<string, string>) });
+
+test("approving sends the $50 confirmation, the date, the method and any extra amounts in cents", async () => {
+  post.mockResolvedValue(200);
+
+  await expect(approveApplication(approval())).rejects.toThrow(`redirect:/admin/applications/${ID}?notice=approved`);
+
+  expect(post).toHaveBeenCalledWith(`/admin/applications/${ID}/approve`, "t", {
+    registration_received: true,
+    received_on: "2026-12-20",
+    method: "cash",
+    reference: "1001",
+    superfund_cents: 4000,
+    dues_cents: 1250,
+  });
+});
+
+test("the Superfund and dues boxes may be left empty", async () => {
+  post.mockResolvedValue(200);
+
+  await expect(approveApplication(approval({ superfund: "", dues: "" }))).rejects.toThrow("?notice=approved");
+
+  expect(post.mock.calls[0][2]).toMatchObject({ superfund_cents: 0, dues_cents: 0, reference: "1001" });
+});
+
 test.each([
-  [200, `?notice=approved`],
   [409, `?notice=changed`],
   [403, `?notice=failed`],
+  [422, `?notice=paymentRefused`],
 ])("approving that answers %i says so", async (status, notice) => {
   post.mockResolvedValue(status);
 
-  await expect(approveApplication(form({ id: ID }))).rejects.toThrow(`redirect:/admin/applications/${ID}${notice}`);
-  expect(post).toHaveBeenCalledWith(`/admin/applications/${ID}/approve`, "t", undefined);
+  await expect(approveApplication(approval())).rejects.toThrow(`redirect:/admin/applications/${ID}${notice}`);
+});
+
+test.each([
+  { registration_received: "" },
+  { method: "gold" },
+  { method: "" },
+  { received_on: "yesterday" },
+  { superfund: "-5" },
+  { superfund: "1e3" },
+  { dues: "12.505" },
+  { dues: "abc" },
+  { reference: "x".repeat(61) },
+])("an incomplete or odd approval %j sends nothing", async (change) => {
+  const data = approval(change);
+  if (change.registration_received === "") data.delete("registration_received");
+
+  await expect(approveApplication(data)).rejects.toThrow("?notice=paymentInvalid");
+  expect(post).not.toHaveBeenCalled();
 });
 
 test("approving without a session goes to sign in, and an unreachable API is reported", async () => {
   token = null;
-  await expect(approveApplication(form({ id: ID }))).rejects.toThrow(`redirect:/login?next=`);
+  await expect(approveApplication(approval())).rejects.toThrow(`redirect:/login?next=`);
   expect(post).not.toHaveBeenCalled();
 
   token = "t";
   post.mockRejectedValue(new Error("down"));
-  await expect(approveApplication(form({ id: ID }))).rejects.toThrow("?notice=failed");
+  await expect(approveApplication(approval())).rejects.toThrow("?notice=failed");
+});
+
+test("the approval form asks for the $50, the date, the method and optional Superfund and dues", async () => {
+  get.mockResolvedValue(detail);
+
+  await showDetail();
+
+  expect(screen.getByLabelText(/\$50\.00 registration fee has been received/)).toBeTruthy();
+  expect(screen.getByLabelText("Date received")).toBeTruthy();
+  expect(screen.getByLabelText("How it was paid")).toBeTruthy();
+  expect(screen.getByLabelText(/Superfund paid now/)).toBeTruthy();
+  expect(screen.getByLabelText(/Dues paid now/)).toBeTruthy();
 });
 
 test("rejecting needs a reason", async () => {

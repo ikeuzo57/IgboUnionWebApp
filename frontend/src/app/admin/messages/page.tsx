@@ -9,6 +9,7 @@ import { formatDay } from "@/lib/format";
 import { PAGE_SIZE, canOpen, pageFrom } from "@/lib/portal";
 import { listMessages } from "@/services/admin-messages";
 import { portalUser } from "@/services/portal";
+import { noticeFor } from "@/lib/notices";
 
 export const metadata: Metadata = { title: "Contact Messages | Igbo Union of Saint Louis" };
 
@@ -24,7 +25,7 @@ export default async function AdminMessagesPage({ searchParams }: { searchParams
   const messages = await listMessages(view, page);
   if (!messages) redirect(`/login?next=${encodeURIComponent(SECTION)}`);
   const pages = Math.max(1, Math.ceil(messages.total / PAGE_SIZE));
-  const notice = MESSAGE_NOTICES[query.notice ?? ""];
+  const notice = noticeFor(MESSAGE_NOTICES, query.notice);
   return (
     <PortalShell permissions={me.permissions} current={SECTION} title="Contact Messages" intro="Messages sent through the Contact page. They are private: please do not share them.">
       {notice ? (

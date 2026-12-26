@@ -12,6 +12,7 @@ import { getAdminSponsor } from "@/services/admin-sponsors";
 import { portalUser } from "@/services/portal";
 
 import { hideSponsor, publishSponsor } from "../actions";
+import { noticeFor } from "@/lib/notices";
 
 export const metadata: Metadata = { title: "Sponsor | Igbo Union of Saint Louis" };
 
@@ -24,7 +25,7 @@ export default async function AdminSponsorPage({ params, searchParams }: Props) 
   if (!canOpen(me.permissions, "/admin/sponsors")) return <NoAccess />;
   const sponsor = await getAdminSponsor(id);
   if (!sponsor) notFound();
-  const notice = SPONSOR_NOTICES[(await searchParams).notice ?? ""];
+  const notice = noticeFor(SPONSOR_NOTICES, (await searchParams).notice);
   const publishing = !sponsor.is_published;
   return (
     <PortalShell permissions={me.permissions} current="/admin/sponsors" title={sponsor.name}>

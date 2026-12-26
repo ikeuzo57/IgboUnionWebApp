@@ -9,6 +9,7 @@ import { formatDay } from "@/lib/format";
 import { canOpen } from "@/lib/portal";
 import { listAdminSponsors } from "@/services/admin-sponsors";
 import { portalUser } from "@/services/portal";
+import { noticeFor } from "@/lib/notices";
 
 export const metadata: Metadata = { title: "Advertising & Sponsors | Igbo Union of Saint Louis" };
 
@@ -22,7 +23,7 @@ export default async function AdminSponsorsPage({ searchParams }: { searchParams
   if (!canOpen(me.permissions, SECTION)) return <NoAccess />;
   const list = await listAdminSponsors();
   if (!list) redirect(`/login?next=${encodeURIComponent(SECTION)}`);
-  const notice = SPONSOR_NOTICES[(await searchParams).notice ?? ""];
+  const notice = noticeFor(SPONSOR_NOTICES, (await searchParams).notice);
   return (
     <PortalShell permissions={me.permissions} current={SECTION} title="Advertising & Sponsors" intro="Businesses and sponsors featured on the Home page.">
       {notice ? (

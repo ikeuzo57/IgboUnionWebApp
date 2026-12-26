@@ -136,6 +136,21 @@ No critical or high findings. Open, accepted for now:
 - Deploy order: migration 0010 before the new API, and the `sponsor-logos` bucket before using logos (without it uploads answer 503).
 - Event picture audit entries do not yet record file names, and removing a picture that is not there still bumps the version; sponsors now do both correctly.
 
+## Dues: follow-ups (ADM-010)
+
+- **The member's own "My dues" page** (the member sees their Superfund balance, dues paid and owed) needs a member linked to their sign-in account: after invitations (MEM-006). The officer-side answer is already shaped for it.
+- **Bulk Excel/CSV import** (staging, preview, commit) and **reports and exports** are still to build. When existing members are bulk-loaded, mark their Registration and Superfund as paid (the owner will check with the Treasurer whether everyone is up to date on the Superfund).
+- **Members who were approved before dues existed** (the migration backfilled them) have no Registration or Superfund obligation, which counts them as paid, and no dues until "Add Dues for the Year" is run.
+- **Rates live in code** (`backend/app/modules/dues/rates.py`: $50 registration, $100 Superfund, $100 or $150 a year, with a $8.33 / $8.37 monthly split for single members). Each obligation keeps the amount it was created with. Add an edit screen only if the committee wants one.
+- **If a member's marital status changes** after a year's dues were created, that year keeps the old rate; an adjustment is not built yet (a reversal-style correction record would be the way).
+- **The payment taken in the approval step counts at once** (owner decision: no second approval there); every payment recorded afterwards needs a different officer. Revisit if the committee wants a second look at the $50 as well.
+- Payments are only recorded: nothing is charged online, no receipts or reminders are sent (email waits for MEM-006).
+
+- **Security review (ADM-010):** no critical findings. Fixed before merge: money entered in the approval step is capped (dues paid then cannot exceed the dues owed for the joining year; the Superfund cannot exceed $100), the backup flag is recorded on that payment, a rejection reason no longer overwrites why a reversal was asked for, the Registration and Superfund caps are checked again at approval and entries for one member are locked, the database itself now refuses to delete or change dues records (triggers) and refuses a payment approved by the person who entered it, "owes something" looks at each charge on its own and dues paid ahead are shown as credit apart from the Superfund, a year can only be added for this year or next, and references are one plain line. Open:
+  - **Money in the approval step counts without a second officer** (owner decision, 2026-12-23: no second approval there). It is limited to the $50 plus at most the Superfund and the joining year's dues. If the committee wants the optional Superfund and dues amounts entered at approval to be Pending like later payments, make that a separate Pending payment.
+  - A year of dues added by mistake cannot be undone (nothing is edited or deleted). Add an obligation-adjustment record with a second officer's approval if it is ever needed.
+  - No rate limit on the dues routes (they need the second step and a Treasurer, Financial Secretary, President or Vice President).
+
 ## Members: follow-ups (MEM-007)
 
 - **Members who joined before the platform (needs the owner's decision):** only people approved through the platform get a member record and number (`IU-2026-0001`). The Union's existing members are not in the system. Decision (owner, 2026-12-22): existing members will be loaded by a **bulk import** of the current list when the time comes (an officer-run import, keeping each person's existing member number if they have one; the database accepts a supplied number and the counter continues after the highest). Not built yet. Check whether the existing numbers fit the `IU-2026-0001` format before loading them.

@@ -45,6 +45,11 @@ def get(session: Session, member_id: uuid.UUID) -> Member | None:
     return session.get(Member, member_id)
 
 
+def lock(session: Session, member_id: uuid.UUID) -> Member | None:
+    """The member, held until the transaction ends: money for them is entered one at a time."""
+    return session.get(Member, member_id, with_for_update=True, populate_existing=True)
+
+
 def create_from_application(session: Session, application: NewMembership) -> Member:
     """The member for an approved application. The database gives the number."""
     member = Member(

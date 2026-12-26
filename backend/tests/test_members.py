@@ -20,6 +20,7 @@ from app.modules.new_membership.models import NewMembership
 
 URL = "/api/v1/admin/members"
 APPLICATIONS = "/api/v1/admin/applications"
+PAY = {"received_on": "2026-01-02", "method": "cash", "registration_received": True}
 
 
 @pytest.fixture
@@ -76,7 +77,9 @@ def application(db_session: Session, **values) -> NewMembership:
 def approved(api: TestClient, db_session: Session, headers: dict, **values) -> tuple[str, str]:
     """An application approved through the API: returns the application's and member's ids."""
     row = application(db_session, **values)
-    assert api.post(f"{APPLICATIONS}/{row.id}/approve", headers=headers).status_code == 200
+    assert (
+        api.post(f"{APPLICATIONS}/{row.id}/approve", headers=headers, json=PAY).status_code == 200
+    )
     member = db_session.scalar(select(Member).where(Member.application_id == row.id))
     return str(row.id), str(member.id)
 
@@ -115,7 +118,9 @@ def test_approving_makes_one_member_copying_the_application(
     assert member.member_no.startswith("IU-") and len(member.member_no) == len("IU-2026-0001")
 
     # A second approval is refused and makes no second member.
-    assert api.post(f"{APPLICATIONS}/{app_id}/approve", headers=treasurer).status_code == 409
+    assert (
+        api.post(f"{APPLICATIONS}/{app_id}/approve", headers=treasurer, json=PAY).status_code == 409
+    )
     count = db_session.scalars(
         select(Member).where(Member.application_id == uuid.UUID(app_id))
     ).all()
