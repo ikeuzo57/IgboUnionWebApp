@@ -12,6 +12,8 @@ from sqlalchemy.orm import Session
 
 from app.modules.auth.dependencies import CurrentUser
 from app.modules.auth.service import record_audit
+from app.modules.dues import service as dues
+from app.modules.dues.schemas import ApprovalPaymentIn
 from app.modules.members import repository as members
 from app.modules.new_membership import review_repository as repository
 from app.modules.new_membership.models import NewMembership, NewMembershipStatus
@@ -156,12 +158,16 @@ def _decide(
     new_status: NewMembershipStatus,
     from_statuses: tuple[str, ...],
     note: str | None,
+    payment: ApprovalPaymentIn | None = None,
 ) -> NewMembershipStatus:
     application = repository.lock(session, application_id)
     if application is None:
         raise NotFound
     if is_own(user, application):
         raise OwnApplication
+    if payment is not None:
+        # Checked before anything changes, so a bad payment leaves the application untouched.
+        dues.validate_approval(application.marital_status, payment)
     previous = application.status
     changed = repository.decide(
         session,
@@ -180,7 +186,11 @@ def _decide(
     detail: dict = {"from": previous}
     if new_status == NewMembershipStatus.APPROVED:
         # The person becomes a member in the same transaction as the approval.
-        detail["member"] = str(members.create_from_application(session, application).id)
+        member = members.create_from_application(session, application)
+        detail["member"] = str(member.id)
+        if payment is not None:
+            # The $50 registration, and any Superfund or dues paid with it, counts at once.
+            detail["payment"] = str(dues.record_at_approval(session, user, member, payment))
     elif previous == NewMembershipStatus.APPROVED:
         # Rejecting an approval takes the membership away, but the record stays.
         inactive = members.deactivate_for_application(session, application_id)
@@ -195,8 +205,10 @@ def _decide(
     return new_status
 
 
-def approve(session: Session, user: CurrentUser, application_id: uuid.UUID) -> NewMembershipStatus:
-    return _decide(session, user, application_id, NewMembershipStatus.APPROVED, OPEN, None)
+def approve(
+    session: Session, user: CurrentUser, application_id: uuid.UUID, payment: ApprovalPaymentIn
+) -> NewMembershipStatus:
+    return _decide(session, user, application_id, NewMembershipStatus.APPROVED, OPEN, None, payment)
 
 
 def reject(
