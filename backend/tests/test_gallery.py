@@ -112,6 +112,7 @@ def test_detail_lists_photos_in_order(api: TestClient, db_session: Session) -> N
     assert set(body["photos"][0]) == {
         "id",
         "storage_key",
+        "thumb_key",
         "alt_text",
         "caption",
         "width",

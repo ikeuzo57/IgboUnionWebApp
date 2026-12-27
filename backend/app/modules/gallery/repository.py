@@ -22,6 +22,7 @@ def _photo(item: GalleryItem, asset: MediaAsset) -> dict:
     return {
         "id": asset.id,
         "storage_key": asset.storage_key,
+        "thumb_key": asset.thumb_key,
         "alt_text": asset.alt_text,
         "caption": item.caption,
         "width": asset.width,

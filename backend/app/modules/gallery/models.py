@@ -39,12 +39,19 @@ class MediaAsset(Base):
             "storage_key ~ '^[a-z0-9][a-z0-9_./-]*$' AND storage_key !~ '[.][.]'",
             name="storage_key_relative",
         ),
+        CheckConstraint(
+            "thumb_key IS NULL OR"
+            " (thumb_key ~ '^[a-z0-9][a-z0-9_./-]*$' AND thumb_key !~ '[.][.]')",
+            name="thumb_key_relative",
+        ),
         CheckConstraint("mime_type ~ '^[a-z]+/[a-z0-9.+-]+$'", name="mime_type_format"),
         CheckConstraint("size_bytes >= 0", name="size_not_negative"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
     storage_key: Mapped[str] = mapped_column(String(200), unique=True)
+    # The small copy a grid of photos loads; null for files that have none.
+    thumb_key: Mapped[str | None] = mapped_column(String(200))
     mime_type: Mapped[str] = mapped_column(String(100))
     size_bytes: Mapped[int] = mapped_column(Integer)
     # Public images should carry alt text; the upload task will require it.
