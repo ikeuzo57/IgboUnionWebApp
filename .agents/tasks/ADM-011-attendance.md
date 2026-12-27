@@ -1,6 +1,6 @@
 # ADM-011 — Attendance: meetings and who came
 
-Status: questions answered 2026-12-26 (general meetings only; Excused kept; late counts as Present; counts only; past meetings allowed; bulk insert later). Awaiting the owner's go-ahead to build.
+Status: questions answered 2026-12-26 (general meetings only; Excused kept; late counts as Present; counts only; past meetings allowed; bulk insert later). built; browser suite and the owner's check pending.
 
 ## ROLE
 Full-stack implementation agent (database, fastapi, nextjs, testing and security-review skills).

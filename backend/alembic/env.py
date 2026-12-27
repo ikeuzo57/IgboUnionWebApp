@@ -5,6 +5,7 @@ from sqlalchemy.schema import CreateSchema
 
 from app.config import Settings
 from app.db import SCHEMA, Base, create_db_engine, require_tls_outside_local
+from app.modules.attendance import models as attendance_models  # noqa: F401 - registers the tables
 from app.modules.auth import models as auth_models  # noqa: F401 - registers the tables
 from app.modules.contact import models as contact_models  # noqa: F401 - registers the tables
 from app.modules.dues import models as dues_models  # noqa: F401 - registers the tables

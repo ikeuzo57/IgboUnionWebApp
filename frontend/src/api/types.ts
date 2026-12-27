@@ -429,3 +429,56 @@ export const YEAR_ROW_FIELDS = ["year", "owed_cents", "paid_cents", "balance_cen
 export const APPROVAL_PAYMENT_INPUT_FIELDS = ["received_on", "method", "reference", "registration_received", "superfund_cents", "dues_cents"] as const;
 export const RECORD_PAYMENT_INPUT_FIELDS = ["received_on", "method", "reference", "registration_cents", "superfund_cents", "dues_cents", "allow_duplicate"] as const;
 export const GENERATE_RESULT_FIELDS = ["year", "created", "skipped_no_marital_status"] as const satisfies (keyof GenerateResult)[];
+
+// Attendance (officers only).
+export type AttendanceStatus = "present" | "absent" | "excused";
+export const ATTENDANCE_STATUSES = ["present", "absent", "excused"] as const satisfies AttendanceStatus[];
+export type MeetingStatus = "scheduled" | "cancelled";
+export type AttendanceCounts = { present: number; excused: number; absent: number };
+export type MeetingSummary = { id: string; title: string; starts_at: string; place: string; status: MeetingStatus; marked: number; counts: AttendanceCounts };
+export type MeetingList = { year: number; items: MeetingSummary[] };
+export type RegisterRow = { member_id: string; member_no: string; first_name: string; last_name: string; member_status: MemberStatus; status: AttendanceStatus | null };
+export type MeetingDetail = {
+  id: string;
+  title: string;
+  starts_at: string;
+  place: string;
+  status: MeetingStatus;
+  cancel_reason: string | null;
+  can_take_register: boolean;
+  can_edit: boolean;
+  counts: AttendanceCounts;
+  entries: RegisterRow[];
+};
+export type RegisterSaved = { saved: number; unchanged: number };
+export type MemberCountsRow = AttendanceCounts & { id: string; member_no: string; first_name: string; last_name: string };
+export type MemberCountsPage = { year: number; per_year: number; items: MemberCountsRow[]; total: number; limit: number; offset: number };
+export type AttendedMeeting = { meeting_id: string; title: string; starts_at: string; status: AttendanceStatus | null };
+export type AttendanceAdjustment = { meeting_id: string; title: string; old_status: AttendanceStatus; new_status: AttendanceStatus; reason: string; changed_at: string };
+export type MemberAttendance = AttendanceCounts & {
+  year: number;
+  per_year: number;
+  member_id: string;
+  member_no: string;
+  first_name: string;
+  last_name: string;
+  member_status: MemberStatus;
+  meetings: AttendedMeeting[];
+  adjustments: AttendanceAdjustment[];
+};
+export const MEETING_TITLE_MAX = 120;
+export const MEETING_PLACE_MAX = 120;
+export const ATTENDANCE_REASON_MAX = 500;
+export const ATTENDANCE_COUNTS_FIELDS = ["present", "excused", "absent"] as const satisfies (keyof AttendanceCounts)[];
+export const MEETING_SUMMARY_FIELDS = ["id", "title", "starts_at", "place", "status", "marked", "counts"] as const satisfies (keyof MeetingSummary)[];
+export const MEETING_LIST_FIELDS = ["year", "items"] as const satisfies (keyof MeetingList)[];
+export const REGISTER_ROW_FIELDS = ["member_id", "member_no", "first_name", "last_name", "member_status", "status"] as const satisfies (keyof RegisterRow)[];
+export const MEETING_DETAIL_FIELDS = ["id", "title", "starts_at", "place", "status", "cancel_reason", "can_take_register", "can_edit", "counts", "entries"] as const satisfies (keyof MeetingDetail)[];
+export const MEMBER_COUNTS_ROW_FIELDS = ["id", "member_no", "first_name", "last_name", ...ATTENDANCE_COUNTS_FIELDS] as const satisfies (keyof MemberCountsRow)[];
+export const MEMBER_COUNTS_PAGE_FIELDS = ["year", "per_year", "items", "total", "limit", "offset"] as const satisfies (keyof MemberCountsPage)[];
+export const ATTENDED_MEETING_FIELDS = ["meeting_id", "title", "starts_at", "status"] as const satisfies (keyof AttendedMeeting)[];
+export const ATTENDANCE_ADJUSTMENT_FIELDS = ["meeting_id", "title", "old_status", "new_status", "reason", "changed_at"] as const satisfies (keyof AttendanceAdjustment)[];
+export const MEMBER_ATTENDANCE_FIELDS = ["year", "per_year", "member_id", "member_no", "first_name", "last_name", "member_status", ...ATTENDANCE_COUNTS_FIELDS, "meetings", "adjustments"] as const satisfies (keyof MemberAttendance)[];
+export const MEETING_INPUT_FIELDS = ["title", "starts_at", "place"] as const;
+export const REGISTER_INPUT_FIELDS = ["entries"] as const;
+export const CORRECT_INPUT_FIELDS = ["seen_status", "new_status", "reason"] as const;
