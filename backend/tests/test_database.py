@@ -100,10 +100,13 @@ def test_migrations_apply_match_models_and_reverse(
         "roles",
         "site_stats",
         "sponsors",
+        "attendance_adjustments",
+        "attendance_records",
         "dues_obligations",
         "dues_payment_lines",
         "dues_payments",
         "member_changes",
+        "meetings",
         "members",
         "user_roles",
     }
@@ -353,4 +356,32 @@ def test_downgrading_dues_refuses_while_records_exist(
     with engine.begin() as connection:
         connection.execute(text("delete from app.members"))
         connection.execute(text("delete from app.new_membership"))
+    engine.dispose()
+
+
+def test_downgrading_attendance_refuses_while_records_exist(
+    test_database_url: str, alembic_config: Config, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.delenv("ALLOW_ATTENDANCE_DROP", raising=False)
+    command.upgrade(alembic_config, "head")
+    engine = create_engine(parse_database_url(test_database_url))
+    with engine.begin() as connection:
+        connection.execute(
+            text(
+                "insert into app.meetings (id, title, starts_at, place, created_by) values"
+                " (gen_random_uuid(), 'T', now(), 'P', gen_random_uuid())"
+            )
+        )
+
+    with pytest.raises(RuntimeError, match="deletes every meeting"):
+        command.downgrade(alembic_config, "0014")
+    with engine.connect() as connection:
+        assert "meetings" in inspect(connection).get_table_names(schema="app")
+
+    monkeypatch.setenv("ALLOW_ATTENDANCE_DROP", "yes")
+    command.downgrade(alembic_config, "0014")
+    with engine.connect() as connection:
+        assert "meetings" not in inspect(connection).get_table_names(schema="app")
+
+    command.upgrade(alembic_config, "head")
     engine.dispose()
