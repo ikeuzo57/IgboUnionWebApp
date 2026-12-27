@@ -136,6 +136,15 @@ No critical or high findings. Open, accepted for now:
 - Deploy order: migration 0010 before the new API, and the `sponsor-logos` bucket before using logos (without it uploads answer 503).
 - Event picture audit entries do not yet record file names, and removing a picture that is not there still bumps the version; sponsors now do both correctly.
 
+## Attendance: follow-ups (ADM-011)
+
+- **Bulk Excel/CSV insert of past meetings and registers** (ADM-011b): staged, previewed and checked before anything is saved. The owner plans to load the paper history this way.
+- **The member's own "My attendance" page** needs a member linked to their sign-in account: after invitations (MEM-006).
+- **Executive meetings** (officers only), reports and exports, self check-in or QR, agendas and minutes, reminders are not built. Meetings have no type yet: they are general meetings.
+- **The 10 meetings a year** (February to November) is a setting in code (`backend/app/modules/attendance/rates.py`). Only Present counts as attended; Excused and Absent are shown beside it; a meeting without a register is not an absence.
+- **A register can save at most 500 members at once.** More than that needs the save split into batches.
+- **Security review (ADM-011):** no critical or high findings. Fixed before merge: a saved status can change only through an adjustment row (the database applies it itself and refuses a bare status update), a meeting someone is marked at cannot be moved, cancelled, brought back or changed in the database, the meeting edit audit entry names the fields that changed (never their contents), the meeting read audit entry holds a count instead of every member id, and two registers saved at the same moment give a clear conflict. Accepted: the application's database role owns the tables and so could disable the triggers (dues has the same exposure; use a non-owner role when the server is set up), and the member search word appears in the page address like on the Members page.
+
 ## Dues: follow-ups (ADM-010)
 
 - **The member's own "My dues" page** (the member sees their Superfund balance, dues paid and owed) needs a member linked to their sign-in account: after invitations (MEM-006). The officer-side answer is already shaped for it.

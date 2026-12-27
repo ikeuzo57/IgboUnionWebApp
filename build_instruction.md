@@ -195,6 +195,20 @@ uv run --env-file .env python -m app.seed
    officer again) and **Add Dues for the Year** each January.
 5. The President and Vice President can read everything and approve only as a flagged backup.
 
+### Try Attendance
+
+1. Apply database changes: `uv run --env-file .env alembic upgrade head` (from `backend/`), or in the
+   Docker stack `docker compose -f infrastructure/docker/compose.local.yml exec api alembic upgrade head`.
+   This adds the meetings and attendance tables (0015).
+2. Give a test user the `SECRETARY` role locally (`--role SECRETARY --break-glass`). The President
+   and Vice President (`EXECUTIVE`) can read only; the Treasurer cannot see Attendance.
+3. Open http://localhost:3000/admin/attendance, press **Add a Meeting** (a past date lets you take the
+   register straight away) and open it. Choose Present, Excused or Absent for members and press
+   **Save Register**; members left without a choice can be marked later.
+4. Open a marked member and use **Correct**: it needs a reason and the old status is kept.
+5. **Attendance by member** shows each member's count as attended out of 10 with their excused and
+   absent counts, and can be narrowed to members who attended fewer than a number.
+
 ### Try Members
 
 1. Apply database changes: `uv run --env-file .env alembic upgrade head` (from `backend/`). This
