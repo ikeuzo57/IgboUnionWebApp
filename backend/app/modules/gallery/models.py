@@ -9,11 +9,13 @@ from sqlalchemy import (
     Index,
     Integer,
     String,
+    false,
     func,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import SCHEMA, Base
+from app.modules.members.models import Member  # noqa: F401 - the table owner_member_id points at
 
 
 class GalleryCategory(StrEnum):
@@ -46,6 +48,23 @@ class MediaAsset(Base):
         ),
         CheckConstraint("mime_type ~ '^[a-z]+/[a-z0-9.+-]+$'", name="mime_type_format"),
         CheckConstraint("size_bytes >= 0", name="size_not_negative"),
+        CheckConstraint(
+            "purpose IS NULL OR purpose IN"
+            " ('hero', 'event', 'gallery', 'board', 'avatar', 'sponsor')",
+            name="purpose",
+        ),
+        CheckConstraint("status IN ('pending', 'ready', 'failed', 'archived')", name="status"),
+        CheckConstraint(
+            "purpose IS NULL OR (purpose = 'avatar') = (owner_member_id IS NOT NULL)",
+            name="owner_only_for_avatar",
+        ),
+        CheckConstraint(
+            "(focal_x IS NULL) = (focal_y IS NULL)"
+            " AND (focal_x IS NULL OR (focal_x BETWEEN 0 AND 1 AND focal_y BETWEEN 0 AND 1))",
+            name="focal_point",
+        ),
+        CheckConstraint("NOT decorative OR alt_text IS NULL", name="decorative_has_no_alt"),
+        Index(None, "owner_member_id"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
@@ -59,6 +78,20 @@ class MediaAsset(Base):
     width: Mapped[int | None]
     height: Mapped[int | None]
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    # Set by the image module (IMG-001). Pictures made before it have no purpose, and the module
+    # never reads, changes or removes those.
+    purpose: Mapped[str | None] = mapped_column(String(10))
+    status: Mapped[str] = mapped_column(String(10), server_default="ready")
+    checksum: Mapped[str | None] = mapped_column(String(64))
+    uploaded_by: Mapped[uuid.UUID | None]
+    # Only for a member's own photo.
+    owner_member_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey(f"{SCHEMA}.members.id"))
+    decorative: Mapped[bool] = mapped_column(server_default=false())
+    focal_x: Mapped[float | None]
+    focal_y: Mapped[float | None]
+    released_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    archived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
 class GalleryItem(Base):

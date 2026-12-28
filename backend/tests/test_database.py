@@ -94,6 +94,8 @@ def test_migrations_apply_match_models_and_reverse(
         "galleries",
         "gallery_items",
         "media_assets",
+        "media_upload_keys",
+        "media_variants",
         "new_membership",
         "permissions",
         "role_permissions",
@@ -383,6 +385,37 @@ def test_downgrading_attendance_refuses_while_records_exist(
     command.downgrade(alembic_config, "0014")
     with engine.connect() as connection:
         assert "meetings" not in inspect(connection).get_table_names(schema="app")
+
+    command.upgrade(alembic_config, "head")
+    engine.dispose()
+
+
+def test_downgrading_the_image_module_refuses_while_pictures_exist(
+    test_database_url: str, alembic_config: Config, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.delenv("ALLOW_MEDIA_DROP", raising=False)
+    command.upgrade(alembic_config, "head")
+    engine = create_engine(parse_database_url(test_database_url))
+    with engine.begin() as connection:
+        connection.execute(
+            text(
+                "insert into app.media_assets (id, storage_key, mime_type, size_bytes, purpose)"
+                " values (gen_random_uuid(), 'media-staging/x-m.webp', 'image/webp', 1, 'event')"
+            )
+        )
+
+    with pytest.raises(RuntimeError, match="deletes every picture"):
+        command.downgrade(alembic_config, "0017")
+    with engine.connect() as connection:
+        assert "media_variants" in inspect(connection).get_table_names(schema="app")
+
+    monkeypatch.setenv("ALLOW_MEDIA_DROP", "yes")
+    command.downgrade(alembic_config, "0017")
+    with engine.connect() as connection:
+        tables = inspect(connection).get_table_names(schema="app")
+        columns = {c["name"] for c in inspect(connection).get_columns("media_assets", schema="app")}
+    assert "media_variants" not in tables and "media_upload_keys" not in tables
+    assert "purpose" not in columns and "focal_x" not in columns
 
     command.upgrade(alembic_config, "head")
     engine.dispose()

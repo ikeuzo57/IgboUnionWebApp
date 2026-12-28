@@ -23,6 +23,9 @@ from app.modules.events.admin_router import router as event_admin_router
 from app.modules.events.router import router as events_router
 from app.modules.gallery.admin_router import router as gallery_admin_router
 from app.modules.gallery.router import router as gallery_router
+from app.modules.media import processing
+from app.modules.media import service as media_service
+from app.modules.media.router import router as media_router
 from app.modules.members.router import router as members_router
 from app.modules.messages.router import router as messages_router
 from app.modules.new_membership.review_router import router as review_router
@@ -56,9 +59,9 @@ def ready(session: Annotated[Session, Depends(get_session)]) -> dict[str, str]:
 
 
 async def keep_admin_private(request: Request, call_next):
-    """No cache may keep an officer's answers, refusals and errors included."""
+    """No cache may keep an officer's answers or a private picture, refusals included."""
     response = await call_next(request)
-    if request.url.path.startswith(f"{API_PREFIX}/admin/"):
+    if request.url.path.startswith((f"{API_PREFIX}/admin/", f"{API_PREFIX}/media/")):
         response.headers["Cache-Control"] = "private, no-store"
         response.headers["Vary"] = "Authorization"
     return response
@@ -118,6 +121,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if settings.supabase_url and secret and secret.get_secret_value()
         else None
     )
+    # How many photos are worked on at once, and the largest accepted (see Settings).
+    app.state.media = media_service.Limits(
+        settings.media_max_upload_bytes, processing.Gate(settings.media_processing_slots)
+    )
     app.include_router(router)
     app.include_router(auth_router, prefix=API_PREFIX)
     app.include_router(events_router, prefix=API_PREFIX)
@@ -129,6 +136,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(dues_router, prefix=API_PREFIX)
     app.include_router(attendance_router, prefix=API_PREFIX)
     app.include_router(roles_router, prefix=API_PREFIX)
+    app.include_router(media_router, prefix=API_PREFIX)
     app.include_router(gallery_admin_router, prefix=API_PREFIX)
     app.include_router(audit_router, prefix=API_PREFIX)
     app.include_router(new_membership_router, prefix=API_PREFIX)

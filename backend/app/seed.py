@@ -8,6 +8,10 @@ from datetime import date, datetime, time, timedelta
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+# Every table a seeded table points at must be known, or the database cannot sort the inserts:
+# pictures name the member they are of, and members name their application.
+import app.modules.members.models  # noqa: F401
+import app.modules.new_membership.models  # noqa: F401
 from app.config import Settings
 from app.db import create_db_engine, parse_database_url
 from app.modules.events.models import Event, EventCategory, EventStatus
