@@ -1,6 +1,6 @@
 # ADM-009 — User Roles: who holds which office
 
-Status: drafted 2026-12-27; questions for the owner below.
+Status: questions answered 2026-12-27 (every change is confirmed; hand-over action included; search by name, number and email; near-empty pages are fine; 7-day expiry; the Vice President may be a Role Confirmer).
 
 ## ROLE
 Full-stack implementation agent (database, fastapi, nextjs, testing and security-review skills).
@@ -11,6 +11,9 @@ Security review is mandatory: this screen decides who can see and change everyth
 take away an office role for a person from the Admin Portal, so I no longer use the command line.
 A second Super Admin (the President, `ROLE_CONFIRMER`) confirms each change before it takes
 effect. Every change is audited.
+
+A **hand-over** (owner, 2026-12-27) is one request that takes an office from the outgoing person
+and gives it to the incoming person, confirmed once.
 
 **Goal:** replace `python -m app.bootstrap_roles` for day-to-day use with pages and an API, keeping
 the same safeguards, and show who holds what. The command stays as the emergency path.
@@ -29,8 +32,8 @@ the same safeguards, and show who holds what. The command stays as the emergency
   roles table holds only ids.
 
 ## SCOPE
-1. Migration 0017: `app.role_changes` (a change request: target account, role, grant or revoke,
-   reason, requested by and when, status pending / confirmed / rejected / cancelled, decided by
+1. Migration 0017: `app.role_changes` (a change request: kind grant, revoke or hand over, role,
+   the target account (and, for a hand over, the outgoing and incoming accounts), reason, requested by and when, status pending / confirmed / rejected / cancelled, decided by
    and when). Permissions `roles.manage` (request) and `roles.confirm` (decide) already exist.
 2. API under `/api/v1/admin/roles`: list roles with their permissions and holders; list
    people with accounts (from members) and their roles; request a change; list pending changes;
@@ -38,14 +41,21 @@ the same safeguards, and show who holds what. The command stays as the emergency
 3. **Rules (in the service, enforced in FastAPI):**
    - A change takes effect only when someone other than the requester confirms it (holding
      `roles.confirm`; the target cannot confirm their own change).
-   - Nobody requests or confirms a change for themselves.
-   - The last two Super Admins cannot be revoked (at least two must remain once two exist).
+   - Nobody requests or confirms a change for themselves. For a hand over, neither the outgoing
+     nor the incoming person may request or confirm it; if the confirmer would be involved, a
+     different confirmer is needed.
+   - A hand over applies both halves in one transaction (revoke then grant), or neither.
+   - Confirmers: at least two people who can confirm (`SUPER_ADMIN` or `ROLE_CONFIRMER` holders)
+     must remain once two exist, so a revoke or hand over that would leave fewer is refused.
+     The President and the Vice President may both be Role Confirmers (owner, 2026-12-27).
    - A pending request expires after 7 days.
    - Unknown or reserved roles (`ADMIN`) are refused. `MEMBER` is not managed here.
    - A request re-checks everything at confirm time (the person may already hold, or have lost,
      the role).
 4. **Pages ("User Roles" section):** the roles and what each allows (read-only table from the
-   map), people and their roles, a request form (pick a person, role, reason), the pending list
+   map), people and their roles, a request form (grant, revoke or hand over; pick a person, role,
+   reason), a lookup by member name, member number or email (among members with an account;
+   emails are searched in our own members table, not in Supabase Auth), the pending list
    with Confirm / Reject for the confirmer, and the change history.
 5. Every request, confirmation, rejection and expiry is audited with ids and fixed words (reasons
    stay in the record only).
@@ -54,6 +64,8 @@ the same safeguards, and show who holds what. The command stays as the emergency
 - Request: `roles.manage` (Super Admin). Decide: `roles.confirm` (Super Admin, President as
   `ROLE_CONFIRMER`). Read: both. All need the second factor. Others are refused.
 - FastAPI is the boundary; the pages only hide what the API would refuse.
+- The email search never asks Supabase Auth and no secret key is involved; emails are not written
+  to audit entries.
 - Roles are read from the database on each request, so a confirmed revoke applies at once.
 - Pages are never cached; links are not prefetched; no emails, names or phone numbers in audit.
 - Two people confirming at once must not apply a change twice (row lock / conditional update).
@@ -65,36 +77,33 @@ the same safeguards, and show who holds what. The command stays as the emergency
 2. **Only people with an account appear** (a member linked to a sign-in). Granting an office to a
    member without an account is not possible until invitations (MEM-006) exist.
 3. **Expiry after 7 days** for unconfirmed requests.
-4. **Revoking your own office is allowed** only through the same two-step flow, never alone,
-   except that nobody may revoke the last two Super Admins.
-5. **The command stays** for the first Super Admin and break-glass, unchanged.
+4. **Nobody changes their own roles** (a revoke of one's own office is requested by someone else).
+5. **Role Confirmers:** the President and the Vice President (both hold `roles.confirm` and
+   `audit.read`, no settings). ADR-013 wording changes from "President (second Super Admin)" to
+   "President and Vice President (Role Confirmers)"; the executive committee still ratifies the ADR.
+6. **The command stays** for the first Super Admin and break-glass, unchanged.
 
-## QUESTIONS FOR THE OWNER
-1. Must the President (second Super Admin) confirm **every** change (including a Treasurer
-   handing over to a new Treasurer), or only changes to Super Admin and Confirmer roles?
-   I propose every change.
-2. Handover: when an office changes hands (new Treasurer), do you want a single "hand over"
-   action (revoke the old holder and grant the new one together, confirmed once)? I propose
-   **not in this slice**: two requests.
-3. How should I find a person? I propose a search by member name or number among members who
-   have an account. Is that enough until invitations exist?
-4. Since the owner's own account may be the only one so far, is it fine that the screens are
-   usable but nearly empty until officers get accounts (needs MEM-006)? Local testing will use
-   seeded test accounts.
-5. 7 days to expiry: right?
+## OWNER ANSWERS (2026-12-27)
+1. The President confirms every change.
+2. A single hand-over action is included in this slice.
+3. Search by member name or number, plus lookup by email, among members with an account.
+4. Pages that look nearly empty until officers have accounts are fine (test with seeded accounts).
+5. Unconfirmed requests expire after 7 days.
+6. The Vice President can be a third confirmer (as a Role Confirmer, not a full Super Admin).
 
 ## DEFERRED
-Hand-over action, per-person permission overrides (not allowed by ADR-009), role scopes and
+Per-person permission overrides (not allowed by ADR-009), role scopes and
 committee roles, email notices of requests (after Brevo), session revoke on role loss,
 reports of who held which office over time.
 
 ## ACCEPTANCE CRITERIA
-- [ ] The Super Admin can request a grant or revoke; nothing changes until the other Super Admin
+- [ ] The Super Admin can request a grant, revoke or hand over; nothing changes until the other Super Admin
       confirms; the change then applies on the next request.
-- [ ] Nobody can request or confirm a change for themselves; the requester cannot confirm.
-- [ ] The last two Super Admins cannot be revoked; an unknown role, `ADMIN` and `MEMBER` are refused.
+- [ ] Nobody can request or confirm a change involving themselves; the requester cannot confirm;
+      a hand over applies both halves or neither.
+- [ ] A change that would leave fewer than two confirmers is refused; an unknown role, `ADMIN` and `MEMBER` are refused.
 - [ ] Rejected, cancelled and expired requests change nothing; two confirmations at once apply once.
-- [ ] Only Super Admin and the President open the pages; other officers, members and officers
+- [ ] Only Super Admin, the President and the Vice President (Role Confirmer) open the pages; other officers, members and officers
       without the second factor are refused by the API.
 - [ ] Every step has an audit entry with ids and fixed words only.
 - [ ] The command-line step still works and its audit entries still appear.
