@@ -71,7 +71,7 @@ beforeEach(() => {
 });
 
 test("sections follow the person's permissions", () => {
-  expect(visibleSections(["view.all"]).map((s) => s.href)).toEqual(["/admin/applications", "/admin/members", "/admin/dues", "/admin/attendance", "/admin/events", "/admin/sponsors"]);
+  expect(visibleSections(["view.all"]).map((s) => s.href)).toEqual(["/admin/applications", "/admin/members", "/admin/dues", "/admin/attendance", "/admin/events", "/admin/gallery", "/admin/sponsors"]);
   expect(visibleSections(["messages.manage"]).map((s) => s.href)).toEqual(["/admin/messages"]);
   expect(visibleSections(["members.read"]).map((s) => s.href)).toEqual(["/admin/applications", "/admin/members"]);
   expect(visibleSections(["roles.manage", "settings.manage"])).toHaveLength(0);

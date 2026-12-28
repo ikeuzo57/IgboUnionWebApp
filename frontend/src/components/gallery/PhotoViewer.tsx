@@ -5,7 +5,7 @@ import { useRef, useState } from "react";
 import { ChevronLeftIcon, ChevronRightIcon, CloseIcon } from "@/components/icons";
 import { PhotoTile } from "@/components/gallery/PhotoTile";
 
-export type ViewerPhoto = { id: string; src: string | null; alt: string; caption: string | null };
+export type ViewerPhoto = { id: string; src: string | null; thumb?: string | null; alt: string; caption: string | null };
 
 // The grid of an album, and a full-size viewer. The viewer is a native modal dialog, so the
 // browser keeps keyboard focus inside it, closes it on Escape and returns focus to the photo
@@ -32,7 +32,7 @@ export function PhotoViewer({ photos }: { photos: ViewerPhoto[] }) {
               aria-label={`Open photo ${i + 1} of ${photos.length}: ${p.alt}`}
               className="block w-full overflow-hidden rounded-lg"
             >
-              <PhotoTile src={p.src} className="aspect-[3/2] w-full transition-transform hover:scale-105" />
+              <PhotoTile src={p.thumb ?? p.src} className="aspect-[3/2] w-full transition-transform hover:scale-105" />
             </button>
           </li>
         ))}

@@ -17,8 +17,9 @@ MAX_PIXELS = 50_000_000
 MAX_PIXELS_UNREDUCED = 24_000_000
 # Decoding is what costs memory, so only this many pictures are worked on at once.
 _decoding = threading.BoundedSemaphore(2)
-# The longest side of what is stored.
+# The longest side of what is stored, and of the small copy a grid of photos loads.
 MAX_SIDE = 1600
+THUMB_SIDE = 480
 
 # Pillow's name for a format: the content type and the file ending.
 FORMATS = {
@@ -37,16 +38,43 @@ class Picture:
     data: bytes
     content_type: str
     extension: str
+    width: int | None = None
+    height: int | None = None
+
+
+@dataclass(frozen=True)
+class Photo:
+    """A picture and the small copy of it that a grid loads."""
+
+    full: Picture
+    thumbnail: Picture
 
 
 def clean_picture(data: bytes) -> Picture:
     if not data or len(data) > MAX_UPLOAD_BYTES:
         raise BadImage
     with _decoding:
-        return _rewrite(data)
+        return _rewrite(data)[0]
 
 
-def _rewrite(data: bytes) -> Picture:
+def clean_photo(data: bytes) -> Photo:
+    """Like clean_picture, with the small copy made from the same decoded picture."""
+    if not data or len(data) > MAX_UPLOAD_BYTES:
+        raise BadImage
+    with _decoding:
+        full, thumbnail = _rewrite(data, with_thumbnail=True)
+    if thumbnail is None:
+        raise BadImage
+    return Photo(full, thumbnail)
+
+
+def _encode(image: Image.Image, kind: str) -> bytes:
+    out = BytesIO()
+    image.save(out, format=kind, quality=85)
+    return out.getvalue()
+
+
+def _rewrite(data: bytes, with_thumbnail: bool = False) -> tuple[Picture, Picture | None]:
     try:
         with Image.open(BytesIO(data), formats=list(FORMATS)) as source:
             # Many phones store a JPEG with extra pictures attached, which Pillow calls MPO.
@@ -68,9 +96,17 @@ def _rewrite(data: bytes) -> Picture:
                 image = image.convert("RGB")
             # Everything recorded about the file, as opposed to its pixels.
             image.info = {}
-            out = BytesIO()
-            image.save(out, format=kind, quality=85)
+            size = image.size
+            encoded = _encode(image, kind)
+            small = None
+            if with_thumbnail:
+                copy = image.copy()
+                copy.thumbnail((THUMB_SIDE, THUMB_SIDE))
+                small = _encode(copy, kind)
     except OSError, ValueError, SyntaxError, Image.DecompressionBombError:
         raise BadImage from None
     content_type, extension = FORMATS[kind]
-    return Picture(out.getvalue(), content_type, extension)
+    return (
+        Picture(encoded, content_type, extension, size[0], size[1]),
+        Picture(small, content_type, extension) if small is not None else None,
+    )

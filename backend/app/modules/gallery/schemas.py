@@ -11,6 +11,8 @@ class PhotoOut(BaseModel):
 
     id: uuid.UUID
     storage_key: str
+    # The small copy for grids; null for photos that have none.
+    thumb_key: str | None
     alt_text: str | None
     caption: str | None
     width: int | None

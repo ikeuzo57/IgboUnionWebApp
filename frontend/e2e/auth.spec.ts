@@ -178,3 +178,10 @@ test("attendance sends a signed-out visitor to sign in", async ({ page }) => {
     await expect(page).toHaveURL(new RegExp(`/login\\?next=${encodeURIComponent(path)}$`));
   }
 });
+
+test("gallery management sends a signed-out visitor to sign in", async ({ page }) => {
+  for (const path of ["/admin/gallery", "/admin/gallery/new", "/admin/gallery/11111111-2222-3333-4444-555555555555"]) {
+    await page.goto(path);
+    await expect(page).toHaveURL(new RegExp(`/login\\?next=${encodeURIComponent(path)}$`));
+  }
+});

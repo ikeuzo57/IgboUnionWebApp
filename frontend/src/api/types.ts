@@ -36,6 +36,8 @@ export type GalleryCategory = (typeof GALLERY_CATEGORIES)[number]["value"];
 export type Photo = {
   id: string;
   storage_key: string;
+  // The small copy for grids; null for photos that have none.
+  thumb_key: string | null;
   alt_text: string | null;
   caption: string | null;
   width: number | null;
@@ -104,6 +106,7 @@ export const PUBLIC_STATS_FIELDS = [
 export const PHOTO_FIELDS = [
   "id",
   "storage_key",
+  "thumb_key",
   "alt_text",
   "caption",
   "width",
@@ -482,3 +485,58 @@ export const MEMBER_ATTENDANCE_FIELDS = ["year", "per_year", "member_id", "membe
 export const MEETING_INPUT_FIELDS = ["title", "starts_at", "place"] as const;
 export const REGISTER_INPUT_FIELDS = ["entries"] as const;
 export const CORRECT_INPUT_FIELDS = ["seen_status", "new_status", "reason"] as const;
+
+// Gallery management (officers only).
+export type AdminAlbumStatus = "draft" | "published";
+export type AdminPhoto = {
+  id: string;
+  storage_key: string;
+  thumb_key: string | null;
+  alt_text: string | null;
+  caption: string | null;
+  width: number | null;
+  height: number | null;
+};
+export type AdminAlbum = {
+  id: string;
+  title: string;
+  category: GalleryCategory;
+  status: AdminAlbumStatus;
+  published_at: string | null;
+  event_id: string | null;
+  photo_count: number;
+  cover: AdminPhoto | null;
+};
+export type AdminAlbumPage = { items: AdminAlbum[]; total: number; limit: number; offset: number };
+export type AdminAlbumDetail = {
+  id: string;
+  title: string;
+  category: GalleryCategory;
+  status: AdminAlbumStatus;
+  published_at: string | null;
+  event_id: string | null;
+  version: string;
+  photos: AdminPhoto[];
+  max_photos: number;
+  can_manage: boolean;
+  can_publish: boolean;
+  can_unpublish: boolean;
+  can_delete: boolean;
+};
+export type EventChoice = { id: string; title: string; starts_at: string };
+export type EventChoices = { items: EventChoice[] };
+export type AlbumSaved = { id: string; version: string | null };
+export type PhotoSaved = { id: string; photo_count: number };
+export const ALBUM_TITLE_MAX = 200;
+export const PHOTO_ALT_MAX = 300;
+export const PHOTO_CAPTION_MAX = 300;
+export const ADMIN_PHOTO_FIELDS = ["id", "storage_key", "thumb_key", "alt_text", "caption", "width", "height"] as const satisfies (keyof AdminPhoto)[];
+export const ADMIN_ALBUM_FIELDS = ["id", "title", "category", "status", "published_at", "event_id", "photo_count", "cover"] as const satisfies (keyof AdminAlbum)[];
+export const ADMIN_ALBUM_PAGE_FIELDS = ["items", "total", "limit", "offset"] as const satisfies (keyof AdminAlbumPage)[];
+export const ADMIN_ALBUM_DETAIL_FIELDS = ["id", "title", "category", "status", "published_at", "event_id", "version", "photos", "max_photos", "can_manage", "can_publish", "can_unpublish", "can_delete"] as const satisfies (keyof AdminAlbumDetail)[];
+export const EVENT_CHOICE_FIELDS = ["id", "title", "starts_at"] as const satisfies (keyof EventChoice)[];
+export const EVENT_CHOICES_FIELDS = ["items"] as const satisfies (keyof EventChoices)[];
+export const ALBUM_INPUT_FIELDS = ["title", "category", "event_id"] as const;
+export const ALBUM_SAVED_FIELDS = ["id", "version"] as const satisfies (keyof AlbumSaved)[];
+export const PHOTO_SAVED_FIELDS = ["id", "photo_count"] as const satisfies (keyof PhotoSaved)[];
+export const PHOTO_UPDATE_INPUT_FIELDS = ["alt_text", "caption"] as const;

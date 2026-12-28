@@ -58,7 +58,7 @@ export default async function GalleryPage({
                 <GalleryCard
                   key={gallery.id}
                   gallery={gallery}
-                  src={gallery.cover ? mediaUrl(gallery.cover.storage_key) : null}
+                  src={gallery.cover ? mediaUrl(gallery.cover.thumb_key ?? gallery.cover.storage_key) : null}
                 />
               ))}
             </ul>
