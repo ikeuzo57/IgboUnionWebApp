@@ -145,6 +145,16 @@ No critical or high findings. Open, accepted for now:
 - The first photo is the cover; there is no separate cover picker.
 - **Security review (ADM-012):** no critical or high findings. Fixed before merge: the last photo of a published album cannot be removed (unpublish first), changing, moving, adding or removing a photo now makes an old view of the album stale, so publishing from an old page is refused, photos are cached for a day instead of a year, a file still held by another album is never deleted, a caption that is not plain text is refused instead of dropped, and gallery uploads got their own rate-limit zone. Accepted: server actions are picked by a header, so any action can be posted to the gallery path with a 6 MB body (same as events and sponsors), and photos added to a published album are public at once (the form says so).
 
+## User roles: follow-ups (ADM-009)
+
+- **Needs officers who can sign in.** An office can only be given to a member linked to a sign-in account, which needs invitations (MEM-006, on hold). Until then the page works for accounts made by hand.
+- **Not built:** per-person permission overrides (ADR-009 forbids them), role scopes and committee roles, email notices of waiting requests (after Brevo), signing a person out when they lose an office (their roles are read on every request, so it applies at once, but an open page stays open), a report of who held which office over time.
+- **The command still exists** (`python -m app.bootstrap_roles`) for the first Super Admin and emergencies. It now waits for any confirmation in progress, but it does not check the "at least two who can confirm" rule: use it with care.
+- **Reasons and notes are free text** in a table that cannot be edited or deleted. The form asks people not to put personal details there; if one is typed, it can only be removed by a reviewed migration. The app's database role owns the table, so it could in theory switch the guard off (same as the other append-only tables).
+- **No rate limit of its own** on role requests. Only Super Admins can ask, and the same change cannot wait twice, so the risk is small.
+- **Search by email** is for the Super Admin who asks for changes (not for confirmers). It lists up to 50 members who can sign in.
+- **Security review (ADM-009):** no critical or high findings. Fixed before merge: the confirmer's power is read again after waiting for the lock; a request cannot be applied once the person who asked has lost the power to ask; the people search is limited to the person who asks; the "at least one person who can ask" rule; sweeping expired requests in a fixed order; the command line waits for the same lock.
+
 ## Attendance: follow-ups (ADM-011)
 
 - **Bulk Excel/CSV insert of past meetings and registers** (ADM-011b): staged, previewed and checked before anything is saved. The owner plans to load the paper history this way.

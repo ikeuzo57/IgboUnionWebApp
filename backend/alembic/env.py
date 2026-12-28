@@ -13,6 +13,7 @@ from app.modules.events import models as events_models  # noqa: F401 - registers
 from app.modules.gallery import models as gallery_models  # noqa: F401 - registers the tables
 from app.modules.members import models as members_models  # noqa: F401 - registers the tables
 from app.modules.new_membership import models as new_membership_models  # noqa: F401 - registers the tables
+from app.modules.roles import models as roles_models  # noqa: F401 - registers the tables
 from app.modules.sponsors import models as sponsors_models  # noqa: F401 - registers the tables
 from app.modules.stats import models as stats_models  # noqa: F401 - registers the tables
 

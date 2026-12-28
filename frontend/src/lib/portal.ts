@@ -10,6 +10,8 @@ export const SECTIONS = [
   { href: "/admin/sponsors", label: "Advertising & Sponsors", any: ["content.manage", "view.all"] },
   // Private messages from the public: only those who may manage them are offered the inbox.
   { href: "/admin/messages", label: "Contact Messages", any: ["messages.manage"] },
+  // Who holds which office: Tech asks for changes, the President and Vice President confirm them.
+  { href: "/admin/roles", label: "User Roles", any: ["roles.manage", "roles.confirm"] },
   // Who did what, across the platform: Tech and the President as second Super Admin.
   { href: "/admin/audit", label: "Audit Log", any: ["audit.read"] },
 ] as const;

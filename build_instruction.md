@@ -209,6 +209,24 @@ uv run --env-file .env python -m app.seed
 5. **Attendance by member** shows each member's count as attended out of 10 with their excused and
    absent counts, and can be narrowed to members who attended fewer than a number.
 
+### Try User Roles
+
+1. Apply database changes: `uv run --env-file .env alembic upgrade head` (from `backend/`), or in the
+   Docker stack `docker compose -f infrastructure/docker/compose.local.yml exec api alembic upgrade head`.
+   This adds the role change requests table (0017).
+2. You need three test accounts that are also members who can sign in (a member linked to a
+   sign-in): one with `SUPER_ADMIN` (asks), one with `EXECUTIVE` and `ROLE_CONFIRMER` (the
+   President, confirms) and a plain member to receive an office. Grant roles locally with
+   `--break-glass`, never on UAT or production.
+3. As the Super Admin open http://localhost:3000/admin/roles, press **Ask for a Change**, choose
+   **Give an office**, an office, the member and a reason, and send it. Nothing changes yet.
+4. Sign in as the President: the request is under **Waiting for confirmation**. **Confirm** it (the
+   office applies on the person's next click) or **Reject** it with a note. The Super Admin who asked
+   can **Take Back** a waiting request but cannot confirm it.
+5. Try **Hand an office over** (one confirmation moves the office from one person to another) and
+   **Take an office away**. A change that would leave fewer than two people who can confirm is
+   refused. **History of changes** lists everything decided; requests not decided in 7 days lapse.
+
 ### Try Members
 
 1. Apply database changes: `uv run --env-file .env alembic upgrade head` (from `backend/`). This

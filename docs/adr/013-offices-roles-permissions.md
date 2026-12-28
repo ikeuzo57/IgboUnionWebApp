@@ -28,7 +28,7 @@ request, so removing one takes effect on the next request.
 | Treasurer, Financial Secretary | `TREASURER` | `members.read`, `members.approve`, `dues.manage`, `finance.records.manage` |
 | Secretary, Assistant Secretary | `SECRETARY` | `members.read`, `attendance.manage`, `documents.manage`, `content.manage`, `messages.manage` |
 | Tech | `SUPER_ADMIN` | `roles.manage`, `roles.confirm`, `settings.manage`, `audit.read` |
-| President (second Super Admin) | `ROLE_CONFIRMER`, added to `EXECUTIVE` | `roles.confirm`, `audit.read` |
+| President and Vice President (Role Confirmers) | `ROLE_CONFIRMER`, added to `EXECUTIVE` | `roles.confirm`, `audit.read` |
 | A delegate who only manages site content | `CONTENT_MANAGER` | `content.manage` |
 | Members | `MEMBER` | none |
 | Reserved, held by no office | `ADMIN` | none until decided |
@@ -39,7 +39,7 @@ permission is honoured.
 Safeguards: one account per person; the person who enters a record cannot approve it, and the
 other of the principal and deputy approves; the President and Vice President approve only as a
 backup, always audited and flagged, and never enter; nobody grants a role to themselves and a
-second Super Admin confirms grants; at least two Super Admins; grants and revokes are audited
+a different person confirms every grant, revoke and hand over (a Super Admin asks, a Role Confirmer or the other Super Admin confirms, and nobody decides a change that involves them); at least two people who can confirm remain (ADM-009); grants and revokes are audited
 in an append-only log; the audit log cannot be changed by the application's database role.
 
 ## Differences from the Blueprint (v3.5)
@@ -50,7 +50,7 @@ in an append-only log; the audit log cannot be changed by the application's data
    and Financial Secretary approve new members, with the President and Vice President as backup.
 3. The Blueprint gives content to a Content Manager role. Here `content.manage` is a permission
    held by the Secretary and Assistant Secretary; `CONTENT_MANAGER` remains for a delegate.
-4. `ROLE_CONFIRMER` is a role the Blueprint does not list. It lets the President act as a second
+4. `ROLE_CONFIRMER` is a role the Blueprint does not list. It lets the President, and the Vice President as a third confirmer, act as a second
    Super Admin without being able to change settings.
 
 ## Consequences
