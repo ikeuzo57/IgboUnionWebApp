@@ -39,9 +39,10 @@ class SupabaseStorage:
         if secret_key.startswith("eyJ"):
             self._headers["Authorization"] = f"Bearer {secret_key}"
 
-    def upload(self, key: str, data: bytes, content_type: str) -> None:
-        # Names are never reused, so a file can be cached for a long time.
-        headers = {"Content-Type": content_type, "Cache-Control": "max-age=31536000"}
+    def upload(self, key: str, data: bytes, content_type: str, max_age: int = 31_536_000) -> None:
+        # Names are never reused, so a file can be cached for a long time. Photos of people are
+        # cached for less, so a photo that is taken down stops being served within a day.
+        headers = {"Content-Type": content_type, "Cache-Control": f"max-age={max_age}"}
         self._send("POST", key, data, headers)
 
     def delete(self, key: str) -> None:

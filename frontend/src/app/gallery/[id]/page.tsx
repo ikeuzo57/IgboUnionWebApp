@@ -22,6 +22,8 @@ export default async function GalleryAlbumPage({ params }: Props) {
   const photos = gallery.photos.map((photo) => ({
     id: photo.id,
     src: mediaUrl(photo.storage_key),
+    // The grid loads the small copy when there is one; the viewer opens the full picture.
+    thumb: photo.thumb_key ? mediaUrl(photo.thumb_key) : null,
     // Public images should carry alt text; fall back to the caption or the album title.
     alt: photo.alt_text || photo.caption || gallery.title,
     caption: photo.caption,

@@ -6,6 +6,7 @@ export const SECTIONS = [
   { href: "/admin/dues", label: "Dues", any: ["dues.manage", "view.all"] },
   { href: "/admin/attendance", label: "Attendance", any: ["attendance.manage", "view.all"] },
   { href: "/admin/events", label: "Events Management", any: ["content.manage", "view.all"] },
+  { href: "/admin/gallery", label: "Gallery Management", any: ["content.manage", "view.all"] },
   { href: "/admin/sponsors", label: "Advertising & Sponsors", any: ["content.manage", "view.all"] },
   // Private messages from the public: only those who may manage them are offered the inbox.
   { href: "/admin/messages", label: "Contact Messages", any: ["messages.manage"] },
