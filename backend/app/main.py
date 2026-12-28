@@ -27,6 +27,7 @@ from app.modules.members.router import router as members_router
 from app.modules.messages.router import router as messages_router
 from app.modules.new_membership.review_router import router as review_router
 from app.modules.new_membership.router import router as new_membership_router
+from app.modules.roles.router import router as roles_router
 from app.modules.sponsors.router import router as sponsors_router
 from app.modules.stats.router import router as stats_router
 from app.storage import SupabaseStorage
@@ -127,6 +128,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(members_router, prefix=API_PREFIX)
     app.include_router(dues_router, prefix=API_PREFIX)
     app.include_router(attendance_router, prefix=API_PREFIX)
+    app.include_router(roles_router, prefix=API_PREFIX)
     app.include_router(gallery_admin_router, prefix=API_PREFIX)
     app.include_router(audit_router, prefix=API_PREFIX)
     app.include_router(new_membership_router, prefix=API_PREFIX)

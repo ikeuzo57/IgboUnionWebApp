@@ -27,6 +27,7 @@ from sqlalchemy.orm import Session
 from app.config import Settings
 from app.db import create_db_engine, require_tls_outside_local
 from app.modules.auth import repository, service
+from app.modules.roles.repository import serialise_role_changes
 
 MAX_REASON_CHARS = 200
 SUPER_ADMIN = "SUPER_ADMIN"
@@ -47,6 +48,8 @@ def run(
     break_glass: bool = False,
 ) -> service.Change:
     """Apply one change and commit it together with its audit entry."""
+    # Wait for any confirmation in progress, so the count of people who can confirm stays true.
+    serialise_role_changes(session)
     detail: dict = {"reason": reason}
     if operator is not None:
         if operator == user_id or not repository.has_role(session, operator, SUPER_ADMIN):

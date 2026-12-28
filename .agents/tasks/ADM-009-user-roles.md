@@ -1,6 +1,6 @@
 # ADM-009 — User Roles: who holds which office
 
-Status: questions answered 2026-12-27 (every change is confirmed; hand-over action included; search by name, number and email; near-empty pages are fine; 7-day expiry; the Vice President may be a Role Confirmer).
+Status: built; browser suite and the owner's check pending. Questions answered 2026-12-27 (every change is confirmed; hand-over action included; search by name, number and email; near-empty pages are fine; 7-day expiry; the Vice President may be a Role Confirmer).
 
 ## ROLE
 Full-stack implementation agent (database, fastapi, nextjs, testing and security-review skills).

@@ -97,6 +97,7 @@ def test_migrations_apply_match_models_and_reverse(
         "new_membership",
         "permissions",
         "role_permissions",
+        "role_changes",
         "roles",
         "site_stats",
         "sponsors",
