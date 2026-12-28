@@ -1,6 +1,6 @@
 from typing import Literal
 
-from pydantic import SecretStr, field_validator
+from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings
 
 
@@ -19,6 +19,11 @@ class Settings(BaseSettings):
     # The project's secret (service_role) key, used only to store and remove pictures. It grants
     # full access to the project: never give it to the web app. Without it uploads answer 503.
     supabase_secret_key: SecretStr | None = None
+    # The image module (IMG-001). How many photos are processed at once: the planned server has one
+    # CPU and 2 GB, and a large photo takes a few hundred MB while it is decoded, so the default is
+    # one. A larger server can raise it. The largest photo accepted, in bytes (12 MiB at most).
+    media_processing_slots: int = Field(default=1, ge=1, le=4)
+    media_max_upload_bytes: int = Field(default=12 * 1024 * 1024, ge=1, le=12 * 1024 * 1024)
 
     @field_validator("supabase_url")
     @classmethod

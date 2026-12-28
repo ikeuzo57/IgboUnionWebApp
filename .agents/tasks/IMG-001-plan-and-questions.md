@@ -1,6 +1,6 @@
 # IMG-001 plan and questions: the secure image pipeline
 
-Status: questions answered 2026-12-27 (see OWNER ANSWERS); ready to build. Works together with the ticket `IMG-001-secure-image-pipeline.md`
+Status: built; the owner's check with the real bucket is pending (see OWNER ANSWERS). Works together with the ticket `IMG-001-secure-image-pipeline.md`
 (Blueprint v3.6 section 33, `docs/architecture/image-management.md`, ADR-008). Retention for
 unattached images is settled by the owner: **30 days**.
 

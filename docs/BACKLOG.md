@@ -145,6 +145,17 @@ No critical or high findings. Open, accepted for now:
 - The first photo is the cover; there is no separate cover picker.
 - **Security review (ADM-012):** no critical or high findings. Fixed before merge: the last photo of a published album cannot be removed (unpublish first), changing, moving, adding or removing a photo now makes an old view of the album stale, so publishing from an old page is refused, photos are cached for a day instead of a year, a file still held by another album is never deleted, a caption that is not plain text is refused instead of dropped, and gallery uploads got their own rate-limit zone. Accepted: server actions are picked by a header, so any action can be posted to the gallery path with a 6 MB body (same as events and sponsors), and photos added to a published album are public at once (the form says so).
 
+## Image module: follow-ups (IMG-001)
+
+- **No page uses it yet.** IMG-002 adds the upload and preview pages, the focal-point picker and the responsive display; IMG-003 attaches pictures to records, publishes them (copying approved sizes to a public bucket), replaces them and moves events, sponsors and the gallery over one at a time. Until then the old uploaders keep working unchanged.
+- **Benchmark (1 CPU, 2 GB container, 2026-12-27):** the largest accepted photo (24 megapixels, 7.7 MiB) takes about 6 s for a hero picture and 0.5 to 1.4 s for the other purposes; one photo at a time peaks near 290 MB; two at once take no less total time (16 s against 13.6 s) and use about 550 MB. So one slot is the default. This should be confirmed on the real server once it exists.
+- **The API names differ from the Blueprint's proposal** (section 33.5 said PATCH and DELETE): changes are POSTs (`POST /media/images/{id}` and `POST /media/images/{id}/delete`), like the rest of the officers' API, and an upload is a raw body with query fields rather than multipart, as the gallery uploader does. This avoids a new dependency.
+- **Needs a private bucket** `media-staging` in each Supabase project (the owner creates it). Not needed locally.
+- **Not built:** archiving (the column exists), the publish step and public copies, replacing a picture, JPEG fallback sizes (WebP only, the owner's choice), a scheduler for the cleanup command (run by hand for now).
+- **The cleanup command** removes unused pictures 30 days after upload (or after they were last released) and unfinished uploads after an hour; a dry run lists them. Run it only with the owner's go-ahead.
+- **Two photo limits exist side by side** until IMG-003: the old uploaders allow two photos being worked on at once; the new module has its own limit. A few photos could briefly overlap.
+- **Security review (IMG-001):** see the completion report.
+
 ## User roles: follow-ups (ADM-009)
 
 - **Needs officers who can sign in.** An office can only be given to a member linked to a sign-in account, which needs invitations (MEM-006, on hold). Until then the page works for accounts made by hand.
