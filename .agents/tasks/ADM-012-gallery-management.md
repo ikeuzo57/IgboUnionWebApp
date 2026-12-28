@@ -1,6 +1,6 @@
 # ADM-012 — Gallery management: albums and photos
 
-Status: questions answered 2026-12-26 (thumbnails now; Secretary and Content Manager write; 100 photos and 5 MB; draft albums deletable; optional event link; bulk import as a follow-up task). Awaiting the owner's go-ahead to build.
+Status: questions answered 2026-12-26 (thumbnails now; Secretary and Content Manager write; 100 photos and 5 MB; draft albums deletable; optional event link; bulk import as a follow-up task). built; browser suite and the owner's check with the real bucket pending.
 
 ## ROLE
 Full-stack implementation agent (database, fastapi, nextjs, testing and security-review skills).
