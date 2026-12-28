@@ -248,6 +248,21 @@ The all-in-Docker stack does not read those two files. For it, set `SUPABASE_SEC
 To start the second step again for a test user, remove their factor in the Supabase dashboard
 (**Authentication > Users**, open the user).
 
+### Try Gallery Management
+
+1. Apply database changes: `uv run --env-file .env alembic upgrade head` (from `backend/`), or in the
+   Docker stack `docker compose -f infrastructure/docker/compose.local.yml exec api alembic upgrade head`.
+   This adds migration 0016 (a small copy of each photo, for the grid).
+2. Photos need a second public bucket: in the Supabase dashboard **Storage > New bucket**, named
+   `gallery-photos`, with **Public bucket** on. The secret key and `MEDIA_BASE_URL` are the ones from
+   "Set up event pictures". Without them, uploads answer "cannot be stored right now".
+3. Sign in as the Secretary or Content Manager and open http://localhost:3000/admin/gallery.
+   **Add Album**, then choose several photos, describe each one and press **Upload**. Move them up or
+   down (the first is the cover), then **Publish Album** and check http://localhost:3000/gallery.
+4. The President and Vice President can open the pages but cannot change anything.
+5. After more than about ten photos the page waits a few seconds between uploads: the web server
+   allows about twenty form posts a minute.
+
 ## Tests and checks
 
 From the project root:

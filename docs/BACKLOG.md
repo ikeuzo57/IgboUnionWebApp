@@ -136,6 +136,15 @@ No critical or high findings. Open, accepted for now:
 - Deploy order: migration 0010 before the new API, and the `sponsor-logos` bucket before using logos (without it uploads answer 503).
 - Event picture audit entries do not yet record file names, and removing a picture that is not there still bumps the version; sponsors now do both correctly.
 
+## Gallery management: follow-ups (ADM-012)
+
+- **Bulk import of photos** (ADM-012b, next): staged, previewed and checked before anything is saved. Uploading by hand is one photo per request and slow for hundreds.
+- Not built: drag-and-drop ordering (up and down buttons only), cropping or rotating, a category editor, members-only albums, downloads, and moving the event picture and sponsor logo onto the shared media records.
+- **A photo taken down** is deleted from storage at once, but a browser that already has it can keep showing it for up to a day (gallery photos are cached for one day, not a year). Unpublishing hides the album page but not the photo addresses, which are random and unlisted: a takedown that must be immediate needs the file deleted (Remove photo), and a CDN purge once a CDN sits in front of the bucket.
+- **Uploads share the web server's form-post budget** only in the sense that they have their own: about 40 a minute after a burst of 15 (`gallery_posts` in the Nginx config), and the uploader spaces photos about 3 seconds apart after the first 8. Behind Cloudflare the real-client-address setup (already a go-live condition in the Nginx config) is needed, or everyone shares one budget.
+- The first photo is the cover; there is no separate cover picker.
+- **Security review (ADM-012):** no critical or high findings. Fixed before merge: the last photo of a published album cannot be removed (unpublish first), changing, moving, adding or removing a photo now makes an old view of the album stale, so publishing from an old page is refused, photos are cached for a day instead of a year, a file still held by another album is never deleted, a caption that is not plain text is refused instead of dropped, and gallery uploads got their own rate-limit zone. Accepted: server actions are picked by a header, so any action can be posted to the gallery path with a 6 MB body (same as events and sponsors), and photos added to a published album are public at once (the form says so).
+
 ## Attendance: follow-ups (ADM-011)
 
 - **Bulk Excel/CSV insert of past meetings and registers** (ADM-011b): staged, previewed and checked before anything is saved. The owner plans to load the paper history this way.
