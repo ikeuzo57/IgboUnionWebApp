@@ -11,6 +11,7 @@ from app.modules.contact import models as contact_models  # noqa: F401 - registe
 from app.modules.dues import models as dues_models  # noqa: F401 - registers the tables
 from app.modules.events import models as events_models  # noqa: F401 - registers the tables
 from app.modules.gallery import models as gallery_models  # noqa: F401 - registers the tables
+from app.modules.media import models as media_models  # noqa: F401 - registers the tables
 from app.modules.members import models as members_models  # noqa: F401 - registers the tables
 from app.modules.new_membership import models as new_membership_models  # noqa: F401 - registers the tables
 from app.modules.roles import models as roles_models  # noqa: F401 - registers the tables

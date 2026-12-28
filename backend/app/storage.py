@@ -14,6 +14,8 @@ from fastapi import Request
 logger = logging.getLogger(__name__)
 
 TIMEOUT_SECONDS = 20
+# A stored picture is never larger than this (the master is a few hundred KB).
+MAX_DOWNLOAD_BYTES = 16 * 1024 * 1024
 
 
 class StorageUnavailable(Exception):  # noqa: N818
@@ -50,14 +52,21 @@ class SupabaseStorage:
         body = json.dumps({"prefixes": [name]}).encode()
         self._send("DELETE", bucket, body, {"Content-Type": "application/json"})
 
-    def _send(self, method: str, path: str, data: bytes, headers: dict[str, str]) -> None:
+    def download(self, key: str) -> bytes:
+        """A private file, read with the secret key. Nothing larger than MAX_DOWNLOAD_BYTES."""
+        return self._send("GET", f"authenticated/{key}", None, {})
+
+    def _send(self, method: str, path: str, data: bytes | None, headers: dict[str, str]) -> bytes:
         # The address is built from the configured https project URL and names made here.
         request = urllib.request.Request(  # noqa: S310
             self._url + path, data=data, method=method, headers={**self._headers, **headers}
         )
         try:
-            with _opener.open(request, timeout=TIMEOUT_SECONDS):
-                pass
+            with _opener.open(request, timeout=TIMEOUT_SECONDS) as response:
+                body = response.read(MAX_DOWNLOAD_BYTES + 1) if method == "GET" else b""
+            if len(body) > MAX_DOWNLOAD_BYTES:
+                raise StorageUnavailable
+            return body
         except HTTPError as error:
             logger.warning("Storage %s refused: status %s", method, error.code)
             raise StorageUnavailable from None

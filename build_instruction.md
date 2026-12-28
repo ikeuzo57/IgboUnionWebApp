@@ -227,6 +227,34 @@ uv run --env-file .env python -m app.seed
    **Take an office away**. A change that would leave fewer than two people who can confirm is
    refused. **History of changes** lists everything decided; requests not decided in 7 days lapse.
 
+### Try the image module (IMG-001, no page uses it yet)
+
+1. Apply database changes: `uv run --env-file .env alembic upgrade head` (from `backend/`), or in the
+   Docker stack rebuild it and run `alembic upgrade head` in the `api` container. This adds the
+   image module's columns and tables (0018). Existing event, sponsor and gallery pictures are untouched.
+2. There is no page yet (IMG-002 adds them), so the module is checked by its tests:
+   `uv run pytest tests/test_media.py` (from `backend/`, with `TEST_DATABASE_URL` set).
+   To look at the result yourself, run one of your own photos through it (nothing is uploaded):
+   `uv run python scripts/try_photo.py "C:/path/to/photo.jpg" gallery` (purposes: hero, event,
+   gallery, board, avatar, sponsor). It writes the master and each size into a new folder next to
+   the photo and reports whether the location and camera details are gone. Use a phone photo with
+   location on, and one taken sideways, and open the results.
+   Once you have created a private bucket named `media-staging` in the UAT Supabase project, check
+   the real storage path once: `uv run --env-file .env.uat python scripts/check_storage.py` (from
+   `backend/`, with `SUPABASE_URL` and `SUPABASE_SECRET_KEY` in that file). It uploads a tiny file,
+   reads it back, deletes it and prints PASSED or FAILED; it prints no key.
+3. To see what a server of the planned size does, run the benchmark in a container limited to
+   1 CPU and 2 GB: `docker build -t igbo-media-bench backend`, then
+   `docker run --rm --cpus=1 --memory=2g --memory-swap=2g -v "<repo>/backend/app:/srv/app:ro"
+   -v "<repo>/backend/scripts:/srv/scripts:ro" igbo-media-bench python scripts/benchmark_media.py`.
+   It makes its own test photos.
+4. Pictures nobody uses can be listed with `uv run --env-file .env python -m app.media_cleanup`
+   (a dry run: it only lists ids). It removes nothing without `--confirm`; use it only with the
+   owner's go-ahead.
+5. Settings (optional): `MEDIA_PROCESSING_SLOTS` (photos worked on at once, default 1) and
+   `MEDIA_MAX_UPLOAD_BYTES` (default and most 12 MiB). Uploads need a private Storage bucket named
+   `media-staging` in the Supabase project.
+
 ### Try Members
 
 1. Apply database changes: `uv run --env-file .env alembic upgrade head` (from `backend/`). This
