@@ -1,8 +1,8 @@
-import type { AdminAlbumDetail, AdminAlbumPage, AlbumSaved, EventChoices, PhotoSaved } from "@/api/types";
+import type { AdminAlbumDetail, AdminAlbumPage, AlbumSaved, EventChoices, PhotoSaved, StepResult } from "@/api/types";
 import type { AlbumView } from "@/content/admin-gallery";
 import { PAGE_SIZE, UUID_SHAPE } from "@/lib/portal";
 
-import { get, post, postFor, upload } from "./api";
+import { get, post, postFor } from "./api";
 import { accessToken } from "./session";
 
 export async function listAlbums(view: AlbumView, page: number): Promise<AdminAlbumPage | null> {
@@ -39,20 +39,29 @@ export async function updateAlbum(id: string, body: AlbumBody & { version: strin
   return UUID_SHAPE.test(id) ? postFor<AlbumSaved>(`/admin/galleries/${id}`, token, body) : { status: 404, data: null };
 }
 
-export async function changeAlbum(id: string, action: "publish" | "unpublish" | "delete", version: string): Promise<number> {
+export async function changeAlbum(id: string, action: "delete", version: string): Promise<number> {
   const token = await accessToken();
   if (!token) return 401;
   if (!UUID_SHAPE.test(id)) return 404;
-  return post(`/admin/galleries/${id}/${action}`, token, { version });
+  // Deleting may remove public copies a publish left behind, which takes longer than a form post.
+  return (await postFor<AlbumSaved>(`/admin/galleries/${id}/${action}`, token, { version }, true)).status;
 }
 
-export async function uploadPhoto(id: string, alt: string, caption: string, file: Blob): Promise<{ status: number; data: PhotoSaved | null }> {
+// Publishing and taking an album down work a few photos at a time: each call answers how many are
+// left, and the caller calls again until it is done.
+export async function stepAlbum(id: string, action: "publish" | "unpublish" | "withdraw", version: string): Promise<{ status: number; data: StepResult | null }> {
   const token = await accessToken();
   if (!token) return { status: 401, data: null };
   if (!UUID_SHAPE.test(id)) return { status: 404, data: null };
-  const params = new URLSearchParams({ alt_text: alt });
-  if (caption) params.set("caption", caption);
-  return upload<PhotoSaved>(`/admin/galleries/${id}/photos?${params}`, token, file);
+  return postFor<StepResult>(`/admin/galleries/${id}/${action}`, token, action === "withdraw" ? {} : { version }, true);
+}
+
+// Puts a photo from the image library into the album.
+export async function addPhoto(id: string, assetId: string, caption: string | null): Promise<{ status: number; data: PhotoSaved | null }> {
+  const token = await accessToken();
+  if (!token) return { status: 401, data: null };
+  if (!UUID_SHAPE.test(id) || !UUID_SHAPE.test(assetId)) return { status: 404, data: null };
+  return postFor<PhotoSaved>(`/admin/galleries/${id}/photos`, token, { asset_id: assetId, caption }, true);
 }
 
 export async function changePhoto(id: string, photoId: string, action: "update" | "move" | "delete", body?: unknown): Promise<number> {

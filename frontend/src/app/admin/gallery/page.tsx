@@ -5,6 +5,8 @@ import { redirect } from "next/navigation";
 import { GALLERY_CATEGORIES } from "@/api/types";
 import { NoAccess, PortalShell } from "@/components/admin/PortalShell";
 import { PhotoTile } from "@/components/gallery/PhotoTile";
+import { previewSizes } from "@/components/media/ImageTile";
+import { ResponsiveImage } from "@/components/media/ResponsiveImage";
 import { ALBUM_NOTICES, ALBUM_VIEWS, SEARCH_PAGE_MAX, STATUS_COLOURS, STATUS_LABELS, albumViewFrom, type AlbumView } from "@/content/admin-gallery";
 import { mediaUrl } from "@/lib/media";
 import { noticeFor } from "@/lib/notices";
@@ -67,7 +69,11 @@ export default async function AdminGalleryPage({ searchParams }: { searchParams:
         <ul className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {albums.items.map((album) => (
             <li key={album.id} className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
-              <PhotoTile src={album.cover ? mediaUrl(album.cover.thumb_key ?? album.cover.storage_key) : null} className="aspect-[4/3] w-full" />
+              {album.cover?.picture ? (
+                <ResponsiveImage sizes={previewSizes(album.cover.picture)} alt="" decorative ratio={4 / 3} focal={{ x: album.cover.picture.focal_x, y: album.cover.picture.focal_y }} displayWidths="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw" />
+              ) : (
+                <PhotoTile src={album.cover?.thumb_key ?? album.cover?.storage_key ? mediaUrl((album.cover.thumb_key ?? album.cover.storage_key) as string) : null} className="aspect-[4/3] w-full" />
+              )}
               <div className="p-4 text-sm">
                 <p className="break-words font-bold">{album.title}</p>
                 <p className="mt-1 text-muted">

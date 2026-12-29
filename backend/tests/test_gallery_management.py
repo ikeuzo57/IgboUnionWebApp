@@ -18,7 +18,7 @@ from app.modules.auth import service as auth_service
 from app.modules.auth.models import AuditLog
 from app.modules.auth.tokens import SigningKeys, TokenVerifier
 from app.modules.events.models import Event
-from app.modules.gallery import admin_service
+from app.modules.gallery import admin_repository
 from app.modules.gallery.models import Gallery, GalleryItem, MediaAsset
 
 URL = "/api/v1/admin/galleries"
@@ -95,15 +95,48 @@ def make(api: TestClient, headers: dict, **changes) -> dict:
     return response.json()
 
 
+class Made:
+    def __init__(self, status_code: int) -> None:
+        self.status_code = status_code
+
+
 def upload(
     api: TestClient, headers: dict, album: dict, data: bytes | None = None, alt="A dancer", **query
-):
-    return api.post(
-        f"{URL}/{album['id']}/photos",
-        params={"alt_text": alt, **query},
-        headers={**headers, "Content-Type": "application/octet-stream"},
-        content=picture() if data is None else data,
+) -> Made:
+    """An older-style photo, as albums made before the image library hold them: put straight into
+    the database and the fake storage (the old upload route is gone)."""
+    session = api.app.dependency_overrides[get_session]()
+    gallery = session.get(Gallery, uuid.UUID(album["id"]))
+    if gallery is None:
+        return Made(404)
+    name = uuid.uuid4().hex
+    key, thumb = f"gallery-photos/{name}.jpg", f"gallery-photos/{name}-t.jpg"
+    store = api.app.state.storage
+    store.files[key] = (b"full", "image/jpeg")
+    store.files[thumb] = (b"small", "image/jpeg")
+    asset = MediaAsset(
+        id=uuid.uuid4(),
+        storage_key=key,
+        thumb_key=thumb,
+        mime_type="image/jpeg",
+        size_bytes=4,
+        alt_text=alt,
+        width=1600,
+        height=800,
     )
+    session.add(asset)
+    session.flush()
+    session.add(
+        GalleryItem(
+            gallery_id=gallery.id,
+            media_asset_id=asset.id,
+            caption=query.get("caption"),
+            sort_order=admin_repository.next_position(session, gallery.id),
+        )
+    )
+    gallery.updated_at = datetime.now(UTC)
+    session.flush()
+    return Made(201)
 
 
 def detail(api: TestClient, headers: dict, album: dict) -> dict:
@@ -191,78 +224,6 @@ def test_an_album_can_be_linked_to_an_event_or_not(
     assert ghost.status_code == 422
 
 
-def test_a_photo_is_stored_with_a_small_copy_and_a_description(
-    api: TestClient, db_session: Session, secretary, store: FakeStorage
-) -> None:
-    album = make(api, secretary)
-
-    response = upload(api, secretary, album, alt="Dancers in red", caption="Opening dance")
-
-    assert response.status_code == 201
-    assert response.json()["photo_count"] == 1
-    photo = detail(api, secretary, album)["photos"][0]
-    assert photo["alt_text"] == "Dancers in red" and photo["caption"] == "Opening dance"
-    assert photo["storage_key"].startswith("gallery-photos/")
-    assert photo["thumb_key"].startswith("gallery-photos/") and "-t." in photo["thumb_key"]
-    assert set(store.files) == {photo["storage_key"], photo["thumb_key"]}
-    full = Image.open(BytesIO(store.files[photo["storage_key"]][0]))
-    small = Image.open(BytesIO(store.files[photo["thumb_key"]][0]))
-    assert full.size == (1600, 800) and small.size == (480, 240)
-    assert (photo["width"], photo["height"]) == (1600, 800)
-
-
-def test_wrong_files_are_refused_and_nothing_is_stored(
-    api: TestClient, secretary, store: FakeStorage
-) -> None:
-    album = make(api, secretary)
-    svg = b'<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>'
-
-    for data in (b"", b"hello", svg, picture() + b"x" * (5 * 1024 * 1024)):
-        assert upload(api, secretary, album, data=data).status_code in (413, 422)
-    assert detail(api, secretary, album)["photos"] == []
-    assert store.files == {}
-
-
-def test_a_photo_needs_a_plain_description(api: TestClient, secretary) -> None:
-    album = make(api, secretary)
-
-    for alt in ("", "   ", "two\nlines", "hidden\u202etext", "x" * 301):
-        assert upload(api, secretary, album, alt=alt).status_code == 422
-    assert upload(api, secretary, album, caption="y" * 301).status_code == 422
-    assert detail(api, secretary, album)["photos"] == []
-
-
-def test_storage_failing_loses_nothing_and_leaves_no_stray_file(
-    api: TestClient, secretary, store: FakeStorage
-) -> None:
-    album = make(api, secretary)
-    store.break_after = 1
-
-    response = upload(api, secretary, album)
-
-    assert response.status_code == 503
-    assert detail(api, secretary, album)["photos"] == []
-    assert store.files == {}
-
-
-def test_without_storage_a_photo_cannot_be_added(api: TestClient, secretary) -> None:
-    api.app.state.storage = None
-    album = make(api, secretary)
-
-    assert upload(api, secretary, album).status_code == 503
-
-
-def test_an_album_holds_at_most_a_hundred_photos(
-    api: TestClient, db_session: Session, secretary, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.setattr(admin_service, "MAX_ALBUM_PHOTOS", 2)
-    album = ready(api, secretary, photos=2)
-
-    assert upload(api, secretary, album).status_code == 409
-    assert len(detail(api, secretary, album)["photos"]) == 2
-    assert detail(api, secretary, album)["max_photos"] == 2
-
-
 def test_photos_keep_their_order_and_can_be_moved(api: TestClient, secretary) -> None:
     album = ready(api, secretary, photos=3)
     ids = [photo["id"] for photo in album["photos"]]
@@ -305,10 +266,15 @@ def test_a_photo_description_and_caption_can_be_changed(
         json={"alt_text": "Drummers", "caption": None},
     )
     assert cleared.json()["caption"] is None
+    # A description may be left empty: the public page then uses the album's title.
     blank = api.post(
         f"{URL}/{album['id']}/photos/{photo_id}", headers=secretary, json={"alt_text": " "}
     )
-    assert blank.status_code == 422
+    assert blank.status_code == 200 and blank.json()["alt_text"] is None
+    too_long = api.post(
+        f"{URL}/{album['id']}/photos/{photo_id}", headers=secretary, json={"alt_text": "x" * 301}
+    )
+    assert too_long.status_code == 422
     other = api.post(
         f"{URL}/{album['id']}/photos/{uuid.uuid4()}", headers=secretary, json={"alt_text": "x"}
     )
@@ -349,7 +315,7 @@ def test_a_removal_that_storage_cannot_delete_still_removes_the_photo(
     assert detail(api, secretary, album)["photos"] == []
 
 
-def test_an_album_is_published_only_with_described_photos(
+def test_an_album_is_published_with_at_least_one_photo(
     api: TestClient, db_session: Session, secretary
 ) -> None:
     empty = make(api, secretary)
@@ -359,16 +325,18 @@ def test_an_album_is_published_only_with_described_photos(
     )
     assert refused.status_code == 422
 
+    # A photo with no description of its own is fine: the page uses the album's title.
     album = ready(api, secretary)
     asset = db_session.scalar(select(MediaAsset).where(MediaAsset.id == album["photos"][0]["id"]))
     asset.alt_text = None
     db_session.flush()
-    assert detail(api, secretary, album)["can_publish"] is False
+    album = detail(api, secretary, album)
+    assert album["can_publish"] is True
     undescribed = api.post(
         f"{URL}/{album['id']}/publish", headers=secretary, json={"version": album["version"]}
     )
-    assert undescribed.status_code == 422
-    assert detail(api, secretary, album)["status"] == "draft"
+    assert undescribed.status_code == 200 and undescribed.json()["done"] is True
+    assert detail(api, secretary, album)["status"] == "published"
 
 
 def test_publishing_shows_the_album_on_the_public_gallery_and_unpublishing_hides_it(
@@ -417,17 +385,6 @@ def test_publishing_twice_or_from_an_old_view_is_refused(api: TestClient, secret
     )
 
     assert again.status_code == 409 and stale.status_code == 409
-
-
-def test_photos_can_be_added_to_a_published_album_and_it_stays_public(
-    api: TestClient, secretary
-) -> None:
-    album = ready(api, secretary)
-    api.post(f"{URL}/{album['id']}/publish", headers=secretary, json={"version": album["version"]})
-
-    assert upload(api, secretary, album, alt="Later photo").status_code == 201
-
-    assert len(api.get(f"{PUBLIC}/{album['id']}").json()["photos"]) == 2
 
 
 def test_a_draft_album_is_deleted_with_its_files_and_a_published_one_is_not(
@@ -518,7 +475,8 @@ def test_who_can_read_and_who_can_write(
         api.post(f"{URL}/{album['id']}/publish", headers=headers, json=version),
         api.post(f"{URL}/{album['id']}/unpublish", headers=headers, json=version),
         api.post(f"{URL}/{album['id']}/delete", headers=headers, json=version),
-        upload(api, headers, album),
+        api.post(f"{URL}/{album['id']}/photos", headers=headers, json={"asset_id": photo_id}),
+        api.post(f"{URL}/{album['id']}/withdraw", headers=headers),
         api.post(f"{URL}/{album['id']}/photos/{photo_id}", headers=headers, json={"alt_text": "x"}),
         api.post(
             f"{URL}/{album['id']}/photos/{photo_id}/move",
@@ -617,7 +575,6 @@ def test_the_audit_log_holds_ids_and_fixed_words_only(
         "gallery.publish",
         "gallery.unpublish",
         "gallery.delete",
-        "gallery.photo.add",
         "gallery.photo.update",
         "gallery.photo.move",
         "gallery.photo.remove",
@@ -641,12 +598,6 @@ def test_the_database_refuses_a_thumbnail_key_that_is_not_relative(db_session: S
                 ),
                 {"key": f"gallery-photos/{uuid.uuid4().hex}.jpg", "thumb": key},
             )
-
-
-def test_photos_are_cached_for_a_day_only(api: TestClient, secretary, store: FakeStorage) -> None:
-    ready(api, secretary)
-
-    assert store.max_ages == [86_400, 86_400]
 
 
 def test_the_last_photo_of_a_published_album_cannot_be_removed(api: TestClient, secretary) -> None:
@@ -685,16 +636,6 @@ def test_a_change_to_the_photos_makes_an_old_view_of_the_album_stale(
     assert detail(api, secretary, album)["version"] != old
     stale = api.post(f"{URL}/{album['id']}/publish", headers=secretary, json={"version": old})
     assert stale.status_code == 409
-
-
-def test_a_caption_that_is_not_plain_text_is_refused_not_dropped(
-    api: TestClient, secretary
-) -> None:
-    album = make(api, secretary)
-
-    for caption in ("two\nlines", "hidden\u202etext"):
-        assert upload(api, secretary, album, caption=caption).status_code == 422
-    assert detail(api, secretary, album)["photos"] == []
 
 
 def test_a_photo_shared_with_another_album_keeps_its_files(

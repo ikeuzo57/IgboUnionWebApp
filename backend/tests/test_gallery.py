@@ -114,9 +114,13 @@ def test_detail_lists_photos_in_order(api: TestClient, db_session: Session) -> N
         "storage_key",
         "thumb_key",
         "alt_text",
+        "decorative",
         "caption",
         "width",
         "height",
+        "focal_x",
+        "focal_y",
+        "sizes",
     }
 
 

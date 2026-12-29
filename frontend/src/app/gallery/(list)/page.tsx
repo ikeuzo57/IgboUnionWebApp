@@ -6,7 +6,7 @@ import { GALLERY_CATEGORIES } from "@/api/types";
 import { GalleryCard } from "@/components/gallery/GalleryCard";
 import { PageBanner } from "@/components/PageBanner";
 import { galleryHref, GALLERY_PAGE_SIZE, parseGalleryQuery } from "@/lib/gallery-query";
-import { mediaUrl } from "@/lib/media";
+import { mediaUrl, publicSizes } from "@/lib/media";
 import { listGalleries } from "@/services/galleries";
 
 export const metadata: Metadata = {
@@ -58,7 +58,8 @@ export default async function GalleryPage({
                 <GalleryCard
                   key={gallery.id}
                   gallery={gallery}
-                  src={gallery.cover ? mediaUrl(gallery.cover.thumb_key ?? gallery.cover.storage_key) : null}
+                  src={gallery.cover?.thumb_key ?? gallery.cover?.storage_key ? mediaUrl((gallery.cover.thumb_key ?? gallery.cover.storage_key) as string) : null}
+                  sizes={gallery.cover ? publicSizes(gallery.cover) : []}
                 />
               ))}
             </ul>

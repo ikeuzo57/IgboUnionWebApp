@@ -325,6 +325,30 @@ own uploader until IMG-003c. Older sponsor logos keep showing until you choose a
 5. The Images page refuses to delete a logo a sponsor uses, and allows it once it is removed.
 6. A President or Vice President (view-all) sees the logo with no buttons.
 
+### Try gallery photos from the image library (IMG-003c)
+
+Albums now hold photos from the Images library, as events and sponsors do. Photos already in albums keep
+working untouched, and an album may mix old and new photos.
+
+1. Needs the buckets from the earlier image steps (private `media-staging`, **public** `media-public`) and
+   `MEDIA_BASE_URL` in `frontend/.env.local`. **No migration.** The old one-photo upload is gone.
+2. Sign in as a Secretary or Content Manager, open **Gallery Management** and an album (or add one). Under
+   **Upload photos** choose several photos (up to 12 MB each) and press Upload: each is checked, saved in the
+   library as a gallery photo and added to the album, one after another with progress. Try a photo that fails
+   (a GIF) and see it stay in the list. Under **Use photos from the library** add one already uploaded. A
+   photo may be in several albums.
+3. Leave a photo's description empty: the public page describes it by the album's title ("Photo from ...").
+   The photo rows show a preview from the library; **Save Photo**, **Move** and **Remove** work as before.
+4. Press **Publish Album**. The page shows "Publishing: 3 of 7 photos ready..." and goes on until done; only
+   then does the album appear on the public Gallery. Close the page halfway and press it again: it carries on.
+5. Open the Gallery and the album: the grid loads small sizes, the viewer opens the photo whole from a size
+   that suits the screen (check the browser's Network tab). Photos are cached for one day.
+6. **Unpublish Album** hides the album at once and then removes the public copies a few photos at a time. A
+   photo that another published album also holds keeps its copies. Removing a photo or deleting a draft
+   album returns library photos to the library (clean-up removes them after 30 days if nothing uses them);
+   older photos are deleted as before.
+7. A President or Vice President (view-all) sees the album with no buttons.
+
 ### Try Members
 
 1. Apply database changes: `uv run --env-file .env alembic upgrade head` (from `backend/`). This

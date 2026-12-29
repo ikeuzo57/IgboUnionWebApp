@@ -19,14 +19,21 @@ _ORDER = (GalleryItem.sort_order, GalleryItem.media_asset_id)
 
 
 def _photo(item: GalleryItem, asset: MediaAsset) -> dict:
+    # A photo from the image library is shown from its public sizes (filled in by the router); its
+    # private master and sizes are never named here.
+    library = asset.purpose is not None
     return {
         "id": asset.id,
-        "storage_key": asset.storage_key,
-        "thumb_key": asset.thumb_key,
+        "storage_key": None if library else asset.storage_key,
+        "thumb_key": None if library else asset.thumb_key,
         "alt_text": asset.alt_text,
+        "decorative": asset.decorative,
         "caption": item.caption,
         "width": asset.width,
         "height": asset.height,
+        "focal_x": 0.5 if asset.focal_x is None else asset.focal_x,
+        "focal_y": 0.5 if asset.focal_y is None else asset.focal_y,
+        "library": library,
     }
 
 
