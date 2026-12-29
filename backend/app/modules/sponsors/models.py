@@ -1,10 +1,10 @@
 import uuid
 from datetime import date, datetime
 
-from sqlalchemy import CheckConstraint, Date, DateTime, String, false, func
+from sqlalchemy import CheckConstraint, Date, DateTime, ForeignKey, Index, String, false, func
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.db import Base
+from app.db import SCHEMA, Base
 
 
 class Sponsor(Base):
@@ -19,6 +19,7 @@ class Sponsor(Base):
         CheckConstraint(
             "website_url IS NULL OR website_url LIKE 'https://%'", name="website_is_https"
         ),
+        Index(None, "logo_asset_id"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
@@ -27,6 +28,9 @@ class Sponsor(Base):
     website_url: Mapped[str | None] = mapped_column(String(300))
     # A relative storage key, "sponsor-logos/<random>.<ext>".
     logo_path: Mapped[str | None] = mapped_column(String(200))
+    # A logo from the image library; it takes over from logo_path (the old one-file logo), which
+    # is then cleared.
+    logo_asset_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey(f"{SCHEMA}.media_assets.id"))
     # New entries are not shown until someone publishes them.
     is_published: Mapped[bool] = mapped_column(server_default=false())
     # Lower numbers come first.

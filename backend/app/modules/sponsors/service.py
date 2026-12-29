@@ -6,10 +6,12 @@ from datetime import UTC, date, datetime
 
 from sqlalchemy.orm import Session
 
-from app.images import clean_picture
 from app.modules.auth.dependencies import CurrentUser
 from app.modules.auth.service import record_audit
 from app.modules.events.service import LOCAL_ZONE
+from app.modules.media import publication
+from app.modules.media import repository as media_repository
+from app.modules.media import service as media_service
 from app.modules.sponsors import repository
 from app.modules.sponsors.models import Sponsor
 from app.modules.sponsors.schemas import (
@@ -81,8 +83,15 @@ def read(session: Session, user: CurrentUser, sponsor_id: uuid.UUID) -> AdminSpo
     sponsor = repository.get(session, sponsor_id)
     if sponsor is None:
         raise NotFound
+    picture = None
+    if sponsor.logo_asset_id is not None:
+        try:
+            picture = media_service.read(session, user, sponsor.logo_asset_id)
+        except media_service.NotFound:
+            picture = None
     return AdminSponsorDetail(
         **_admin_fields(sponsor, today()),
+        picture=picture,
         version=sponsor.updated_at,
         can_manage=MANAGE_PERMISSION in user.permissions,
     )
@@ -135,22 +144,58 @@ def update(
 
 
 def set_published(
-    session: Session, user: CurrentUser, sponsor_id: uuid.UUID, version: datetime, published: bool
+    session: Session,
+    storage: SupabaseStorage | None,
+    user: CurrentUser,
+    sponsor_id: uuid.UUID,
+    version: datetime,
+    published: bool,
 ) -> SponsorSaved:
-    sponsor = _locked(session, sponsor_id, version)
-    if sponsor.is_published == published:
-        session.rollback()
+    """Publishing puts the sponsor's logo on the public site too: its sizes are copied to the
+    public bucket first, and recorded together with the new state (or removed if that fails).
+    Hiding takes the copies away unless another published sponsor uses the same logo."""
+    sponsor = repository.get(session, sponsor_id)
+    if sponsor is None:
+        raise NotFound
+    if sponsor.updated_at != version or sponsor.is_published == published:
         raise Conflict
-    sponsor.is_published = published
-    sponsor.updated_at = datetime.now(UTC)
-    saved = SponsorSaved(id=sponsor_id, version=sponsor.updated_at)
-    _audit(session, user, "publish" if published else "hide", sponsor_id)
-    session.commit()
+    asset_id = sponsor.logo_asset_id
+    copies: list[publication.Copy] = []
+    if published and asset_id is not None:
+        _logo(session, user, asset_id)
+        session.commit()
+        copies = publication.copy_to_public(session, storage, asset_id)
+    try:
+        sponsor = _locked(session, sponsor_id, version)
+        if sponsor.is_published == published:
+            session.rollback()
+            raise Conflict
+        sponsor.is_published = published
+        sponsor.updated_at = datetime.now(UTC)
+        saved = SponsorSaved(id=sponsor_id, version=sponsor.updated_at)
+        surplus = _record(session, user, asset_id, copies) if published and asset_id else []
+        _audit(session, user, "publish" if published else "hide", sponsor_id)
+        session.commit()
+    except Exception:
+        publication.discard(storage, copies)
+        raise
+    publication.discard(storage, surplus)
+    if not published and asset_id is not None:
+        publication.withdraw(session, storage, user, asset_id)
     return saved
 
 
+def _record(session: Session, user: CurrentUser, asset_id: uuid.UUID, copies):
+    """Records the copies; a logo that changed or went while they were made is a conflict."""
+    try:
+        return publication.record(session, user, asset_id, copies, describe=False)
+    except publication.Changed:
+        session.rollback()
+        raise Conflict from None
+
+
 def _discard(storage: SupabaseStorage | None, key: str | None) -> None:
-    """Delete a logo no sponsor uses any more. A failure leaves a stray file, nothing worse."""
+    """Delete an older-style logo no sponsor uses any more. A failure leaves a stray file."""
     if storage is None or not key or not key.startswith(f"{BUCKET}/"):
         return
     try:
@@ -160,40 +205,70 @@ def _discard(storage: SupabaseStorage | None, key: str | None) -> None:
         logger.warning("Stored logo was not deleted: %s", key)
 
 
-def set_logo(
+def _logo(session: Session, user: CurrentUser, asset_id: uuid.UUID):
+    try:
+        return media_service.attachable(session, user, asset_id, "sponsor")
+    except media_service.NotFound:
+        raise NotFound from None
+
+
+def _release(session: Session, asset_id: uuid.UUID | None) -> None:
+    """Note when a logo stopped being used; the 30 days before clean-up count from here."""
+    asset = repository.asset(session, asset_id) if asset_id else None
+    if asset is not None:
+        asset.released_at = datetime.now(UTC)
+
+
+def _lock_assets(session: Session, new: uuid.UUID, old: uuid.UUID | None) -> None:
+    """Lock the new and the old logo in a fixed order before the pointer changes, so two changes at
+    once cannot wait on each other, and a logo deleted meanwhile is "not found", not an error."""
+    for asset_id in sorted({new, *([old] if old else [])}, key=str):
+        if media_repository.get(session, asset_id, lock=True) is None:
+            session.rollback()
+            raise NotFound
+
+
+def attach_logo(
     session: Session,
     storage: SupabaseStorage | None,
     user: CurrentUser,
     sponsor_id: uuid.UUID,
     version: datetime,
-    data: bytes,
+    asset_id: uuid.UUID,
 ) -> SponsorSaved:
-    if storage is None:
-        raise StorageUnavailable
-    picture = clean_picture(data)
-    # Checked before uploading so a stale change sends nothing, and again, with the row locked,
-    # afterwards. The row is not held while the file is on its way.
+    """Use a logo from the library for this sponsor, replacing any other. On a published sponsor
+    the new logo's sizes go public in the same step and the old one's are taken away."""
     sponsor = repository.get(session, sponsor_id)
     if sponsor is None:
         raise NotFound
     if sponsor.updated_at != version:
         raise Conflict
+    _logo(session, user, asset_id)
+    public = sponsor.is_published
+    # Ends the read, so the row is not held while files are copied.
     session.commit()
-    key = f"{BUCKET}/{uuid.uuid4().hex}.{picture.extension}"
-    storage.upload(key, picture.data, picture.content_type)
+    copies = publication.copy_to_public(session, storage, asset_id) if public else []
     try:
         sponsor = _locked(session, sponsor_id, version)
-        previous = sponsor.logo_path
-        sponsor.logo_path = key
+        previous, legacy = sponsor.logo_asset_id, sponsor.logo_path
+        _lock_assets(session, asset_id, previous)
+        sponsor.logo_asset_id = asset_id
+        sponsor.logo_path = None
         sponsor.updated_at = datetime.now(UTC)
+        surplus = _record(session, user, asset_id, copies) if public else []
+        if previous is not None and previous != asset_id:
+            _release(session, previous)
         saved = SponsorSaved(id=sponsor_id, version=sponsor.updated_at)
-        # Random file names, no personal data: they say which file was added and which replaced.
-        _audit(session, user, "logo.set", sponsor_id, {"from": previous, "to": key})
+        replaced = str(previous) if previous else legacy
+        _audit(session, user, "logo.set", sponsor_id, {"picture": str(asset_id), "from": replaced})
         session.commit()
     except Exception:
-        _discard(storage, key)
+        publication.discard(storage, copies)
         raise
-    _discard(storage, previous)
+    publication.discard(storage, surplus)
+    _discard(storage, legacy)
+    if previous is not None and previous != asset_id:
+        publication.withdraw(session, storage, user, previous)
     return saved
 
 
@@ -205,15 +280,21 @@ def remove_logo(
     version: datetime,
 ) -> SponsorSaved:
     sponsor = _locked(session, sponsor_id, version)
-    previous = sponsor.logo_path
-    if previous is None:
+    previous, legacy = sponsor.logo_asset_id, sponsor.logo_path
+    if previous is None and legacy is None:
         # Nothing to remove: no new version, and no entry for the audit log to carry.
         session.rollback()
         return SponsorSaved(id=sponsor_id, version=version)
+    sponsor.logo_asset_id = None
     sponsor.logo_path = None
     sponsor.updated_at = datetime.now(UTC)
+    _release(session, previous)
     saved = SponsorSaved(id=sponsor_id, version=sponsor.updated_at)
-    _audit(session, user, "logo.remove", sponsor_id, {"from": previous})
+    _audit(
+        session, user, "logo.remove", sponsor_id, {"from": str(previous) if previous else legacy}
+    )
     session.commit()
-    _discard(storage, previous)
+    _discard(storage, legacy)
+    if previous is not None:
+        publication.withdraw(session, storage, user, previous)
     return saved

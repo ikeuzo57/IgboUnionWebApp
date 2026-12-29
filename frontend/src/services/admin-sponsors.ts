@@ -1,7 +1,7 @@
 import type { AdminSponsorDetail, AdminSponsorList, SponsorInput, SponsorSaved } from "@/api/types";
 import { UUID_SHAPE } from "@/lib/portal";
 
-import { get, post, postFor, upload } from "./api";
+import { get, post, postFor } from "./api";
 import { accessToken } from "./session";
 
 export async function listAdminSponsors(): Promise<AdminSponsorList | null> {
@@ -30,11 +30,12 @@ export async function updateSponsor(id: string, sponsor: SponsorInput & { versio
   return UUID_SHAPE.test(id) ? postFor<SponsorSaved>(`/admin/sponsors/${id}`, token, sponsor) : { status: 404, data: null };
 }
 
-export async function uploadSponsorLogo(id: string, version: string, file: Blob): Promise<Saved> {
+// Uses a logo from the image library for the sponsor (replacing any other). Returns the status.
+export async function attachSponsorLogo(id: string, version: string, assetId: string): Promise<number> {
   const token = await accessToken();
-  if (!token) return { status: 401, data: null };
-  if (!UUID_SHAPE.test(id)) return { status: 404, data: null };
-  return upload<SponsorSaved>(`/admin/sponsors/${id}/logo?${new URLSearchParams({ version })}`, token, file);
+  if (!token) return 401;
+  if (!UUID_SHAPE.test(id) || !UUID_SHAPE.test(assetId)) return 404;
+  return (await postFor<SponsorSaved>(`/admin/sponsors/${id}/logo`, token, { version, asset_id: assetId })).status;
 }
 
 export async function changeSponsor(id: string, action: "publish" | "hide" | "logo/delete", version: string): Promise<number> {

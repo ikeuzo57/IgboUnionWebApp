@@ -2,9 +2,9 @@
 
 import { redirect } from "next/navigation";
 
-import { LOGO_MAX_BYTES, SPONSOR_ERRORS, SPONSOR_ORDER_RANGE } from "@/content/admin-sponsors";
+import { SPONSOR_ERRORS, SPONSOR_ORDER_RANGE } from "@/content/admin-sponsors";
 import { UUID_SHAPE } from "@/lib/portal";
-import { changeSponsor, createSponsor, updateSponsor, uploadSponsorLogo } from "@/services/admin-sponsors";
+import { attachSponsorLogo, changeSponsor, createSponsor, updateSponsor } from "@/services/admin-sponsors";
 
 export type SponsorFormValues = {
   name: string;
@@ -31,11 +31,7 @@ export async function saveSponsor(_previous: SponsorFormState, form: FormData): 
     starts_on: text(form, "starts_on"),
     ends_on: text(form, "ends_on"),
   };
-  const file = form.get("logo");
-  const logo = file instanceof File && file.size > 0 ? file : null;
-  // The browser empties a file field after a failed save, so say to choose it again.
-  const refuse = (error: string): SponsorFormState => ({ error: logo ? `${error} ${SPONSOR_ERRORS.logoAgain}` : error, values });
-  if (logo && logo.size > LOGO_MAX_BYTES) return refuse(SPONSOR_ERRORS.logoSize);
+  const refuse = (error: string): SponsorFormState => ({ error, values });
   const sort_order = Number(values.sort_order || 100);
   if (!values.name) return refuse(SPONSOR_ERRORS.missing);
   if (!Number.isInteger(sort_order) || sort_order < SPONSOR_ORDER_RANGE.min || sort_order > SPONSOR_ORDER_RANGE.max) {
@@ -57,17 +53,27 @@ export async function saveSponsor(_previous: SponsorFormState, form: FormData): 
   if (status === 409) return refuse(SPONSOR_ERRORS.changed);
   if (status === 422 || status === 413) return refuse(SPONSOR_ERRORS.refused);
   if (!data) return refuse(SPONSOR_ERRORS.failed);
+  redirect(`/admin/sponsors/${data.id}?notice=${id ? "saved" : "created"}`);
+}
 
-  // The text is saved by now. A problem with the logo is reported on the sponsor's own page.
-  let notice = id ? "saved" : "created";
-  if (logo && data.version) {
-    const sent = await uploadSponsorLogo(data.id, data.version, logo).catch(() => unreachable);
-    if (sent.status !== 200) notice = sent.status === 422 ? "badLogo" : "noLogo";
-  } else if (id && data.version && form.get("remove_logo")) {
-    const removed = await changeSponsor(data.id, "logo/delete", data.version).catch(() => 503);
-    if (removed !== 200) notice = "noLogo";
-  }
-  redirect(`/admin/sponsors/${data.id}?notice=${notice}`);
+// The logo changes on its own, straight away, so that a logo from the library is never tied to
+// whether the text could be saved. Both name the version the person was looking at.
+async function logoChange(form: FormData, change: (id: string, version: string, asset: string) => Promise<number>, done: string) {
+  const id = text(form, "id");
+  if (!UUID_SHAPE.test(id)) redirect("/admin/sponsors");
+  const page = `/admin/sponsors/${id}`;
+  const status = await change(id, text(form, "version"), text(form, "asset")).catch(() => 503);
+  if (status === 401) redirect(`/login?next=${encodeURIComponent(page)}`);
+  const notice = { 200: done, 404: "logoGone", 409: "changed", 503: "noStorage" }[status] ?? "failed";
+  redirect(`${page}?notice=${notice}`);
+}
+
+export async function chooseLogo(form: FormData): Promise<void> {
+  await logoChange(form, attachSponsorLogo, "logoSet");
+}
+
+export async function removeLogo(form: FormData): Promise<void> {
+  await logoChange(form, (id, version) => changeSponsor(id, "logo/delete", version), "logoRemoved");
 }
 
 async function act(action: "publish" | "hide", form: FormData): Promise<void> {
@@ -76,7 +82,7 @@ async function act(action: "publish" | "hide", form: FormData): Promise<void> {
   const status = await changeSponsor(id, action, text(form, "version")).catch(() => 503);
   const page = `/admin/sponsors/${id}`;
   if (status === 401) redirect(`/login?next=${encodeURIComponent(page)}`);
-  if (status !== 200) redirect(`${page}?notice=${status === 409 ? "changed" : "failed"}`);
+  if (status !== 200) redirect(`${page}?notice=${{ 409: "changed", 503: "noStorage" }[status] ?? "failed"}`);
   redirect(`${page}?notice=${action === "publish" ? "published" : "hidden"}`);
 }
 

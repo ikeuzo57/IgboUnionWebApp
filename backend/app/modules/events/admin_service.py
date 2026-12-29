@@ -21,6 +21,7 @@ from app.modules.events.admin_schemas import (
 )
 from app.modules.events.models import PUBLIC_STATUSES, Event, EventStatus
 from app.modules.media import publication
+from app.modules.media import repository as media_repository
 from app.modules.media import service as media_service
 from app.storage import StorageUnavailable, SupabaseStorage
 
@@ -262,6 +263,15 @@ def _record(session: Session, user: CurrentUser, asset_id: uuid.UUID, copies):
         raise Conflict from None
 
 
+def _lock_assets(session: Session, new: uuid.UUID, old: uuid.UUID | None) -> None:
+    """Lock the new and the old picture in a fixed order before the pointer changes, so two
+    changes at once cannot wait on each other, and a picture deleted meanwhile is "not found"."""
+    for asset_id in sorted({new, *([old] if old else [])}, key=str):
+        if media_repository.get(session, asset_id, lock=True) is None:
+            session.rollback()
+            raise NotFound
+
+
 def _release(session: Session, asset_id: uuid.UUID | None) -> None:
     """Note when a picture stopped being used; the 30 days before clean-up count from here."""
     asset = repository.asset(session, asset_id) if asset_id else None
@@ -294,6 +304,7 @@ def attach_picture(
     try:
         event = _locked(session, event_id, version, EDITABLE)
         previous, legacy = event.image_asset_id, event.image_path
+        _lock_assets(session, asset_id, previous)
         event.image_asset_id = asset_id
         event.image_path = None
         moment = datetime.now(UTC)

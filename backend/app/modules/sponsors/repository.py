@@ -5,6 +5,7 @@ from datetime import date
 from sqlalchemy import ColumnElement, func, or_, select
 from sqlalchemy.orm import Session
 
+from app.modules.gallery.models import MediaAsset
 from app.modules.sponsors.models import Sponsor
 
 # More than the Home page would ever show; it only bounds the answer.
@@ -32,6 +33,10 @@ def count_showing(session: Session, day: date) -> int:
 
 def every(session: Session) -> Sequence[Sponsor]:
     return session.scalars(select(Sponsor).order_by(*ORDER).limit(MAX_SPONSORS)).all()
+
+
+def asset(session: Session, asset_id: uuid.UUID) -> MediaAsset | None:
+    return session.get(MediaAsset, asset_id)
 
 
 def get(session: Session, sponsor_id: uuid.UUID) -> Sponsor | None:

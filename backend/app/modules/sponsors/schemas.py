@@ -5,6 +5,7 @@ from urllib.parse import urlsplit
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from app.modules.media.schemas import MediaImage, PublicPicture
 from app.validation import TrimmedText, has_hidden_characters
 
 NAME_MAX = 100
@@ -13,9 +14,7 @@ WEBSITE_MAX = 300
 ORDER_MAX = 999
 
 
-class SponsorOut(BaseModel):
-    """Public fields only. Anything added here is visible to anonymous visitors."""
-
+class SponsorBase(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     name: str
@@ -24,7 +23,14 @@ class SponsorOut(BaseModel):
     logo_path: str | None
 
 
-class AdminSponsor(SponsorOut):
+class SponsorOut(SponsorBase):
+    """Public fields only. Anything added here is visible to anonymous visitors."""
+
+    # The published logo from the image library; logo_path is only for older entries.
+    logo: PublicPicture | None = None
+
+
+class AdminSponsor(SponsorBase):
     id: uuid.UUID
     is_published: bool
     sort_order: int
@@ -35,6 +41,8 @@ class AdminSponsor(SponsorOut):
 
 
 class AdminSponsorDetail(AdminSponsor):
+    # The logo chosen from the image library, if any (it replaces logo_path).
+    picture: MediaImage | None
     version: datetime
     can_manage: bool
 
@@ -115,6 +123,13 @@ class SponsorVersionIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     version: AwareDatetime
+
+
+class LogoIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    version: AwareDatetime
+    asset_id: uuid.UUID
 
 
 class SponsorSaved(BaseModel):

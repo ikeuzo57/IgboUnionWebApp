@@ -4,11 +4,13 @@ import { notFound } from "next/navigation";
 
 import { NoAccess, PortalShell } from "@/components/admin/PortalShell";
 import { SponsorForm } from "@/components/admin/SponsorForm";
+import { SponsorPicture } from "@/components/admin/SponsorPicture";
 import { SponsorState } from "@/components/admin/SponsorState";
 import { SPONSOR_NOTICES } from "@/content/admin-sponsors";
 import { mediaUrl } from "@/lib/media";
 import { UUID_SHAPE, canOpen } from "@/lib/portal";
 import { getAdminSponsor } from "@/services/admin-sponsors";
+import { listImages } from "@/services/admin-images";
 import { portalUser } from "@/services/portal";
 
 import { hideSponsor, publishSponsor } from "../actions";
@@ -25,6 +27,7 @@ export default async function AdminSponsorPage({ params, searchParams }: Props) 
   if (!canOpen(me.permissions, "/admin/sponsors")) return <NoAccess />;
   const sponsor = await getAdminSponsor(id);
   if (!sponsor) notFound();
+  const library = sponsor.can_manage ? await listImages("sponsor", 1) : null;
   const notice = noticeFor(SPONSOR_NOTICES, (await searchParams).notice);
   const publishing = !sponsor.is_published;
   return (
@@ -69,8 +72,6 @@ export default async function AdminSponsorPage({ params, searchParams }: Props) 
               sort_order: String(sponsor.sort_order),
               starts_on: sponsor.starts_on ?? "",
               ends_on: sponsor.ends_on ?? "",
-              logoUrl: sponsor.logo_path ? mediaUrl(sponsor.logo_path) : null,
-              hasLogo: sponsor.logo_path !== null,
             }}
           />
         ) : (
@@ -80,6 +81,7 @@ export default async function AdminSponsorPage({ params, searchParams }: Props) 
           </div>
         )}
       </div>
+      <SponsorPicture sponsor={sponsor} legacyUrl={sponsor.logo_path ? mediaUrl(sponsor.logo_path) : null} library={library?.items ?? []} />
     </PortalShell>
   );
 }

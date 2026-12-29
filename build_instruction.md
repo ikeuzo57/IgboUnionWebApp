@@ -306,6 +306,25 @@ pictures until IMG-003b and IMG-003c. Older events keep their old picture until 
    works once it is removed.
 8. Sign in as a President or Vice President (view-all): the picture shows, with no buttons.
 
+### Try sponsor logos from the image library (IMG-003b)
+
+Sponsors now use a logo from the Images library, the way events use a picture. Gallery photos still use their
+own uploader until IMG-003c. Older sponsor logos keep showing until you choose a new one.
+
+1. Needs the same buckets as event pictures: private `media-staging` and **public** `media-public`, and
+   `MEDIA_BASE_URL` in `frontend/.env.local`. Apply the migration (`uv run --env-file .env alembic upgrade
+   head` from `backend/`): 0020 adds one column to sponsors; downgrading forgets which logo each sponsor used.
+2. Sign in as a Secretary or Content Manager, open **Advertising & Sponsors**, and open a sponsor (add a
+   sponsor first if needed: its logo is added after the first save). Under **Logo**: upload a new logo (it is
+   used at once) or press **Use this logo** on one already in the library. A transparent PNG is best; an SVG
+   is refused. The card shows the logo whole, never cropped.
+3. Press **Publish Sponsor**. Home should show the logo sharp inside its card (in the browser's Network tab the
+   small card loads a small file). No description is needed: the page says "<name> logo".
+4. **Hide Sponsor** removes the public copies from `media-public` (the private sizes stay in the library).
+   Publishing it again copies them back. **Remove logo** or choosing another logo does the same for the old one.
+5. The Images page refuses to delete a logo a sponsor uses, and allows it once it is removed.
+6. A President or Vice President (view-all) sees the logo with no buttons.
+
 ### Try Members
 
 1. Apply database changes: `uv run --env-file .env alembic upgrade head` (from `backend/`). This

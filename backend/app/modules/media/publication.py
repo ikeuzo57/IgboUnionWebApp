@@ -25,6 +25,7 @@ from app.modules.gallery.models import MediaAsset
 from app.modules.media import repository
 from app.modules.media.models import MediaVariant
 from app.modules.media.schemas import PublicPicture, PublicPictureSize
+from app.modules.sponsors.models import Sponsor
 from app.storage import StorageUnavailable, SupabaseStorage
 
 logger = logging.getLogger(__name__)
@@ -100,7 +101,12 @@ def copy_to_public(
 
 
 def record(
-    session: Session, user: CurrentUser, asset_id: uuid.UUID, copies: list[Copy]
+    session: Session,
+    user: CurrentUser,
+    asset_id: uuid.UUID,
+    copies: list[Copy],
+    *,
+    describe: bool = True,
 ) -> list[str]:
     """Write the copies into the picture's sizes (the caller commits) and return the copies that
     are not needed. The picture is locked first (after the record that uses it, before its sizes,
@@ -109,7 +115,8 @@ def record(
     asset = repository.get(session, asset_id, lock=True)
     if asset is None:
         raise Changed
-    if not has_description(asset):
+    # Events need a description (a photo has no name to fall back on); sponsor logos use the name.
+    if describe and not has_description(asset):
         raise NeedsDescription
     made = {copy.variant_id: copy for copy in copies}
     surplus: list[str] = []
@@ -148,8 +155,8 @@ def _audit(session, user: CurrentUser | None, action: str, asset_id: uuid.UUID, 
     )
 
 
-def is_published(session: Session, asset_id: uuid.UUID) -> bool:
-    """Whether a published record uses this picture. Each owner that goes public adds its test."""
+def event_published(session: Session, asset_id: uuid.UUID) -> bool:
+    """Whether a published event uses this picture (its description is then required)."""
     return (
         session.scalar(
             select(Event.id)
@@ -158,6 +165,24 @@ def is_published(session: Session, asset_id: uuid.UUID) -> bool:
         )
         is not None
     )
+
+
+def sponsor_published(session: Session, asset_id: uuid.UUID) -> bool:
+    """Whether a published sponsor uses this logo, whether or not today is inside its dates (the
+    dates only decide whether Home lists it)."""
+    return (
+        session.scalar(
+            select(Sponsor.id)
+            .where(Sponsor.logo_asset_id == asset_id, Sponsor.is_published)
+            .limit(1)
+        )
+        is not None
+    )
+
+
+def is_published(session: Session, asset_id: uuid.UUID) -> bool:
+    """Whether a published record uses this picture. Each owner that goes public adds its test."""
+    return event_published(session, asset_id) or sponsor_published(session, asset_id)
 
 
 def withdraw(
