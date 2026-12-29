@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import type { AdminSponsorDetail, Me, Sponsor } from "@/api/types";
@@ -10,14 +10,13 @@ vi.mock("@/services/session", () => ({ getMe: async () => me, accessToken: async
 const get = vi.fn();
 const post = vi.fn();
 const postFor = vi.fn();
-const upload = vi.fn();
 vi.mock("@/services/api", () => ({
   get: (...args: unknown[]) => get(...args),
   post: (...args: unknown[]) => post(...args),
   postFor: (...args: unknown[]) => postFor(...args),
-  upload: (...args: unknown[]) => upload(...args),
 }));
 vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn() }),
   redirect: (to: string) => {
     throw new Error(`redirect:${to}`);
   },
@@ -27,9 +26,8 @@ vi.mock("next/navigation", () => ({
 }));
 
 import DetailPage from "@/app/admin/sponsors/[id]/page";
-import { hideSponsor, publishSponsor, saveSponsor } from "@/app/admin/sponsors/actions";
+import { chooseLogo, hideSponsor, publishSponsor, removeLogo, saveSponsor } from "@/app/admin/sponsors/actions";
 import ListPage from "@/app/admin/sponsors/page";
-import { SponsorForm } from "@/components/admin/SponsorForm";
 import { SponsorCarousel } from "@/components/home/SponsorCarousel";
 
 const officer = (permissions: string[]): Me => ({ id: "me", email: "o@example.org", roles: ["SECRETARY"], permissions, mfa_required: true, mfa_verified: true });
@@ -40,6 +38,7 @@ const sponsor: AdminSponsorDetail = {
   tagline: "Good food",
   website_url: "https://ada.example",
   logo_path: null,
+  picture: null,
   is_published: false,
   sort_order: 100,
   starts_on: null,
@@ -62,9 +61,9 @@ beforeEach(() => {
 });
 
 const featured: Sponsor[] = [
-  { name: "Ada Foods", tagline: "Good food", website_url: "https://ada.example", logo_path: null },
-  { name: "Obi Print", tagline: null, website_url: null, logo_path: null },
-  { name: "Evil", tagline: null, website_url: "javascript:alert(1)", logo_path: null },
+  { name: "Ada Foods", tagline: "Good food", website_url: "https://ada.example", logo_path: null, logo: null },
+  { name: "Obi Print", tagline: null, website_url: null, logo_path: null, logo: null },
+  { name: "Evil", tagline: null, website_url: "javascript:alert(1)", logo_path: null, logo: null },
 ];
 
 test("featured businesses show their name, tagline and a safe link", () => {
@@ -189,13 +188,6 @@ test("an id that is not an id never reaches the API", async () => {
   expect(postFor).not.toHaveBeenCalled();
 });
 
-const saved = { status: 200, data: { id: ID, version: "v2" } };
-const withLogo = (values: Record<string, string>, bytes = 10) => {
-  const data = form(values);
-  data.set("logo", new File([new Uint8Array(bytes)], "logo.png", { type: "image/png" }));
-  return data;
-};
-
 test("a logo is shown instead of the letter, and the others keep the letter", () => {
   render(<SponsorCarousel sponsors={[{ ...featured[0], logoUrl: "https://media.example/a.png" }, featured[1]]} />);
 
@@ -204,82 +196,126 @@ test("a logo is shown instead of the letter, and the others keep the letter", ()
   expect(screen.getByText("O")).toBeTruthy();
 });
 
-test("a chosen logo follows the text, with the version that save produced", async () => {
-  postFor.mockResolvedValue({ ...saved, status: 201 });
-  upload.mockResolvedValue(saved);
+const LOGO_ID = "99999999-8888-7777-6666-555555555555";
+const logo = (overrides = {}) => ({ alt_text: null, decorative: false, width: 960, height: 320, focal_x: 0.5, focal_y: 0.5, sizes: [{ path: "media-public/a.webp", width: 640, height: 213 }], ...overrides });
 
-  await expect(saveSponsor({}, withLogo(typed))).rejects.toThrow("?notice=created");
+test("a library logo is shown whole with every size offered, and described by the name when it has no description", () => {
+  render(<SponsorCarousel sponsors={[{ ...featured[0], logo: logo(), logoSizes: [{ src: "https://media.example/media-public/a.webp", width: 640 }, { src: "https://media.example/media-public/b.webp", width: 320 }] }]} />);
 
-  expect(upload.mock.calls[0][0]).toBe(`/admin/sponsors/${ID}/logo?version=v2`);
+  const image = screen.getByRole("img", { name: "Ada Foods logo" });
+  expect(image.getAttribute("srcset")).toBe("https://media.example/media-public/b.webp 320w, https://media.example/media-public/a.webp 640w");
+  expect(image.className).toContain("object-contain");
 });
 
-test("no logo chosen sends no upload", async () => {
-  postFor.mockResolvedValue({ ...saved, status: 201 });
+test("a library logo with a description uses it, and a decorative one is silent", () => {
+  const sizes = [{ src: "https://media.example/media-public/a.webp", width: 640 }];
+  const { rerender } = render(<SponsorCarousel sponsors={[{ ...featured[0], logo: logo({ alt_text: "Ada Foods sign" }), logoSizes: sizes }]} />);
+  expect(screen.getByRole("img", { name: "Ada Foods sign" })).toBeTruthy();
 
-  await expect(saveSponsor({}, form(typed))).rejects.toThrow("?notice=created");
+  rerender(<SponsorCarousel sponsors={[{ ...featured[0], logo: logo({ decorative: true }), logoSizes: sizes }]} />);
+  expect(screen.queryByRole("img")).toBeNull();
+});
 
-  expect(upload).not.toHaveBeenCalled();
+test("a library logo with no usable address falls back to the older logo, then the letter", () => {
+  const { rerender } = render(<SponsorCarousel sponsors={[{ ...featured[0], logo: logo(), logoSizes: [], logoUrl: "https://media.example/old.png" }]} />);
+  expect(screen.getByRole("img").getAttribute("src")).toBe("https://media.example/old.png");
+
+  rerender(<SponsorCarousel sponsors={[{ ...featured[0], logo: logo(), logoSizes: [] }]} />);
+  expect(screen.queryByRole("img")).toBeNull();
+  expect(screen.getByText("A")).toBeTruthy();
+});
+
+test("choosing a library logo asks for it with the version on screen, then says so", async () => {
+  postFor.mockResolvedValue({ status: 200, data: { id: ID, version: "v3" } });
+
+  await expect(chooseLogo(form({ id: ID, version: "v2", asset: LOGO_ID }))).rejects.toThrow(`redirect:/admin/sponsors/${ID}?notice=logoSet`);
+
+  expect(postFor).toHaveBeenCalledWith(`/admin/sponsors/${ID}/logo`, "t", { version: "v2", asset_id: LOGO_ID });
 });
 
 test.each([
-  [422, "badLogo"],
-  [503, "noLogo"],
-])("a logo refused with %i leaves the sponsor saved and says so", async (status, notice) => {
-  postFor.mockResolvedValue(saved);
-  upload.mockResolvedValue({ status, data: null });
+  [409, "changed"],
+  [404, "logoGone"],
+  [503, "noStorage"],
+  [500, "failed"],
+])("a logo answered with %i says %s", async (status, notice) => {
+  postFor.mockResolvedValue({ status, data: null });
 
-  await expect(saveSponsor({}, withLogo({ ...typed, id: ID, version: "v1" }))).rejects.toThrow(`?notice=${notice}`);
+  await expect(chooseLogo(form({ id: ID, version: "v2", asset: LOGO_ID }))).rejects.toThrow(`?notice=${notice}`);
 });
 
-test("removing the logo is its own change after the save", async () => {
-  postFor.mockResolvedValue(saved);
+test("a logo that is not an id never reaches the API", async () => {
+  await expect(chooseLogo(form({ id: ID, version: "v2", asset: "../me" }))).rejects.toThrow("?notice=logoGone");
+  await expect(chooseLogo(form({ id: "../me", version: "v2", asset: LOGO_ID }))).rejects.toThrow("redirect:/admin/sponsors");
+  expect(postFor).not.toHaveBeenCalled();
+});
+
+test("removing the logo sends the version on screen", async () => {
   post.mockResolvedValue(200);
 
-  await expect(saveSponsor({}, form({ ...typed, id: ID, version: "v1", remove_logo: "on" }))).rejects.toThrow("?notice=saved");
+  await expect(removeLogo(form({ id: ID, version: "v2" }))).rejects.toThrow("?notice=logoRemoved");
 
   expect(post).toHaveBeenCalledWith(`/admin/sponsors/${ID}/logo/delete`, "t", { version: "v2" });
 });
 
-test("an oversized logo saves nothing and asks for it again", async () => {
-  const state = await saveSponsor({}, withLogo(typed, 5 * 1024 * 1024 + 1));
+test("publishing with storage down says so", async () => {
+  post.mockResolvedValue(503);
 
-  expect(state.error).toMatch(/5 MB or smaller.*Choose the logo again/);
-  expect(postFor).not.toHaveBeenCalled();
-  expect(upload).not.toHaveBeenCalled();
+  await expect(publishSponsor(form({ id: ID, version: "v1" }))).rejects.toThrow("?notice=noStorage");
 });
 
-const stored = { id: ID, version: "v1", ...typed };
-const click = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
-const removal = (container: HTMLElement) => container.querySelector('input[name="remove_logo"]');
+const image = (overrides = {}) => ({
+  id: LOGO_ID,
+  purpose: "sponsor" as const,
+  status: "ready" as const,
+  width: 960,
+  height: 320,
+  mime_type: "image/webp",
+  size_bytes: 1000,
+  alt_text: null,
+  decorative: false,
+  focal_x: 0.5,
+  focal_y: 0.5,
+  owner_member_id: null,
+  created_at: "2098-01-01T00:00:00Z",
+  variants: [{ id: "aaaaaaaa-1111-2222-3333-444444444444", format: "webp", width: 640, height: 213, bytes: 500, path: "/x" }],
+  can_change: true,
+  ...overrides,
+});
+const showWith = async (detail: object, library: unknown[] = []) => {
+  get.mockImplementation(async (path: string) => (path === "/media/images" ? { items: library, total: library.length } : { ...sponsor, ...detail }));
+  render(await DetailPage({ params: Promise.resolve({ id: ID }), searchParams: Promise.resolve({}) }));
+};
 
-test("a chosen logo is previewed, can be cleared and an oversized one is dropped", () => {
-  URL.createObjectURL = vi.fn(() => "blob:chosen");
-  URL.revokeObjectURL = vi.fn();
-  render(<SponsorForm />);
-  const field = screen.getByLabelText("Choose a logo (optional)") as HTMLInputElement;
-  const pick = (bytes: number) => fireEvent.change(field, { target: { files: [new File([new Uint8Array(bytes)], "a.png", { type: "image/png" })] } });
+test("the sponsor page shows the chosen logo whole, with the library to choose from", async () => {
+  await showWith({ picture: image() }, [image(), image({ id: "bbbbbbbb-1111-2222-3333-444444444444" })]);
 
-  expect(screen.queryByRole("img")).toBeNull();
-  pick(10);
-  expect(screen.getByRole("img").getAttribute("src")).toBe("blob:chosen");
-  click("Clear chosen logo");
-  expect(screen.queryByRole("img")).toBeNull();
-
-  pick(5 * 1024 * 1024 + 1);
-  expect(screen.queryByRole("img")).toBeNull();
-  expect(screen.getByRole("alert").textContent).toMatch(/5 MB/);
+  expect(screen.getAllByRole("img")[0].getAttribute("src")).toBe(`/admin/images/file/${LOGO_ID}/aaaaaaaa-1111-2222-3333-444444444444`);
+  expect(screen.getByText(/never cropped/)).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Remove logo" })).toBeTruthy();
+  // The logo in use is not offered again; the other one is.
+  expect(screen.getAllByRole("button", { name: "Use this logo" })).toHaveLength(1);
 });
 
-test("a saved logo can be marked for deletion and kept again before saving", () => {
-  const { container } = render(<SponsorForm sponsor={{ ...stored, hasLogo: true, logoUrl: "https://media.example/a.png" }} />);
-  expect(removal(container)).toBeNull();
+test("a small logo is flagged", async () => {
+  await showWith({ picture: image({ width: 300 }) });
 
-  click("Delete logo");
-  expect(removal(container)).toBeTruthy();
-  expect(screen.queryByRole("img")).toBeNull();
-  expect(screen.getByRole("status").textContent).toMatch(/when you save/);
+  expect(screen.getByRole("status").textContent).toMatch(/small/);
+});
 
-  click("Keep the logo");
-  expect(removal(container)).toBeNull();
-  expect(screen.getByRole("img").getAttribute("src")).toBe("https://media.example/a.png");
+test("an older logo is shown with a note, and can be replaced", async () => {
+  process.env.MEDIA_BASE_URL = "https://media.example";
+  await showWith({ logo_path: "sponsor-logos/old.png" });
+
+  expect(screen.getAllByRole("img")[0].getAttribute("src")).toBe("https://media.example/sponsor-logos/old.png");
+  expect(screen.getByText(/added the old way/)).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Remove logo" })).toBeTruthy();
+});
+
+test("someone who may only look sees the logo and no way to change it", async () => {
+  me = officer(["view.all"]);
+  await showWith({ picture: image(), can_manage: false });
+
+  expect(screen.getAllByRole("img").length).toBeGreaterThan(0);
+  expect(screen.queryByRole("button")).toBeNull();
 });

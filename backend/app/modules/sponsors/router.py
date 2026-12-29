@@ -2,18 +2,18 @@ import uuid
 from collections.abc import Callable
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
-from pydantic import AwareDatetime
+from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.db import get_session
-from app.images import MAX_UPLOAD_BYTES, BadImage
-from app.limits import SizeLimitedRoute, size_limited
+from app.limits import SizeLimitedRoute
 from app.modules.auth.dependencies import CurrentUser, require_any_permission, require_permission
+from app.modules.media import publication
 from app.modules.sponsors import repository, service
 from app.modules.sponsors.schemas import (
     AdminSponsorDetail,
     AdminSponsorList,
+    LogoIn,
     SponsorIn,
     SponsorOut,
     SponsorSaved,
@@ -25,7 +25,6 @@ from app.storage import StorageUnavailable, SupabaseStorage, get_storage
 router = APIRouter(tags=["sponsors"])
 reads = APIRouter(prefix="/admin/sponsors")
 changes = APIRouter(prefix="/admin/sponsors", route_class=SizeLimitedRoute)
-uploads = APIRouter(prefix="/admin/sponsors", route_class=size_limited(MAX_UPLOAD_BYTES))
 
 Reader = Annotated[CurrentUser, Depends(require_any_permission(*service.READ_PERMISSIONS))]
 Manager = Annotated[CurrentUser, Depends(require_permission(service.MANAGE_PERMISSION))]
@@ -44,10 +43,6 @@ def answer(change: Callable[[], object]):
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Not found") from None
     except service.Conflict:
         raise HTTPException(status.HTTP_409_CONFLICT, detail="Changed meanwhile") from None
-    except BadImage:
-        raise HTTPException(
-            status.HTTP_422_UNPROCESSABLE_CONTENT, detail="Not a picture that can be used"
-        ) from None
     except StorageUnavailable:
         raise HTTPException(
             status.HTTP_503_SERVICE_UNAVAILABLE, detail="Logos cannot be stored right now"
@@ -56,7 +51,16 @@ def answer(change: Callable[[], object]):
 
 @router.get("/sponsors", response_model=list[SponsorOut])
 def list_sponsors(session: Database):
-    return repository.showing(session, service.today())
+    sponsors = repository.showing(session, service.today())
+    logos = publication.public_pictures(
+        session, {sponsor.logo_asset_id for sponsor in sponsors if sponsor.logo_asset_id}
+    )
+    return [
+        SponsorOut.model_validate(sponsor).model_copy(
+            update={"logo": logos.get(sponsor.logo_asset_id)}
+        )
+        for sponsor in sponsors
+    ]
 
 
 @reads.get("", response_model=AdminSponsorList, responses=SIGN_IN_ERRORS)
@@ -86,41 +90,37 @@ def update_sponsor(sponsor_id: uuid.UUID, data: SponsorUpdateIn, user: Manager, 
 
 @changes.post("/{sponsor_id}/publish", response_model=SponsorSaved, responses=CHANGE_ERRORS)
 def publish_sponsor(
-    sponsor_id: uuid.UUID, data: SponsorVersionIn, user: Manager, session: Database
-):
-    return answer(lambda: service.set_published(session, user, sponsor_id, data.version, True))
-
-
-@changes.post("/{sponsor_id}/hide", response_model=SponsorSaved, responses=CHANGE_ERRORS)
-def hide_sponsor(sponsor_id: uuid.UUID, data: SponsorVersionIn, user: Manager, session: Database):
-    return answer(lambda: service.set_published(session, user, sponsor_id, data.version, False))
-
-
-async def raw_body(request: Request) -> bytes:
-    return await request.body()
-
-
-@uploads.post(
-    "/{sponsor_id}/logo",
-    response_model=SponsorSaved,
-    responses={**CHANGE_ERRORS, 413: {"description": "Too large"}},
-    openapi_extra={
-        "requestBody": {
-            "required": True,
-            "content": {"application/octet-stream": {"schema": {"format": "binary"}}},
-        }
-    },
-)
-def set_sponsor_logo(
     sponsor_id: uuid.UUID,
-    version: AwareDatetime,
-    # Listed after the permission check, so nobody else's file is even read.
+    data: SponsorVersionIn,
     user: Manager,
-    data: Annotated[bytes, Depends(raw_body)],
     session: Database,
     storage: Storage,
 ):
-    return answer(lambda: service.set_logo(session, storage, user, sponsor_id, version, data))
+    return answer(
+        lambda: service.set_published(session, storage, user, sponsor_id, data.version, True)
+    )
+
+
+@changes.post("/{sponsor_id}/hide", response_model=SponsorSaved, responses=CHANGE_ERRORS)
+def hide_sponsor(
+    sponsor_id: uuid.UUID,
+    data: SponsorVersionIn,
+    user: Manager,
+    session: Database,
+    storage: Storage,
+):
+    return answer(
+        lambda: service.set_published(session, storage, user, sponsor_id, data.version, False)
+    )
+
+
+@changes.post("/{sponsor_id}/logo", response_model=SponsorSaved, responses=CHANGE_ERRORS)
+def set_sponsor_logo(
+    sponsor_id: uuid.UUID, data: LogoIn, user: Manager, session: Database, storage: Storage
+):
+    return answer(
+        lambda: service.attach_logo(session, storage, user, sponsor_id, data.version, data.asset_id)
+    )
 
 
 @changes.post("/{sponsor_id}/logo/delete", response_model=SponsorSaved, responses=CHANGE_ERRORS)
@@ -136,4 +136,3 @@ def remove_sponsor_logo(
 
 router.include_router(reads)
 router.include_router(changes)
-router.include_router(uploads)

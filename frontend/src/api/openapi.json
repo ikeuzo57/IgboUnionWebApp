@@ -4461,6 +4461,71 @@
         }
       }
     },
+    "/api/v1/admin/sponsors/{sponsor_id}/logo": {
+      "post": {
+        "tags": [
+          "sponsors"
+        ],
+        "summary": "Set Sponsor Logo",
+        "operationId": "set_sponsor_logo_api_v1_admin_sponsors__sponsor_id__logo_post",
+        "parameters": [
+          {
+            "name": "sponsor_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Sponsor Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LogoIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SponsorSaved"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "Not allowed"
+          },
+          "404": {
+            "description": "No such sponsor"
+          },
+          "409": {
+            "description": "Changed by someone else"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/sponsors/{sponsor_id}/logo/delete": {
       "post": {
         "tags": [
@@ -4520,84 +4585,6 @@
                 "schema": {
                   "$ref": "#/components/schemas/HTTPValidationError"
                 }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/admin/sponsors/{sponsor_id}/logo": {
-      "post": {
-        "tags": [
-          "sponsors"
-        ],
-        "summary": "Set Sponsor Logo",
-        "operationId": "set_sponsor_logo_api_v1_admin_sponsors__sponsor_id__logo_post",
-        "parameters": [
-          {
-            "name": "sponsor_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "title": "Sponsor Id"
-            }
-          },
-          {
-            "name": "version",
-            "in": "query",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "date-time",
-              "title": "Version"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SponsorSaved"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Not signed in"
-          },
-          "403": {
-            "description": "Not allowed"
-          },
-          "404": {
-            "description": "No such sponsor"
-          },
-          "409": {
-            "description": "Changed by someone else"
-          },
-          "413": {
-            "description": "Too large"
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        },
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/octet-stream": {
-              "schema": {
-                "format": "binary"
               }
             }
           }
@@ -5802,6 +5789,16 @@
             "type": "boolean",
             "title": "Showing"
           },
+          "picture": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MediaImage"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "version": {
             "type": "string",
             "format": "date-time",
@@ -5824,6 +5821,7 @@
           "starts_on",
           "ends_on",
           "showing",
+          "picture",
           "version",
           "can_manage"
         ],
@@ -7455,6 +7453,27 @@
         },
         "type": "object",
         "title": "HTTPValidationError"
+      },
+      "LogoIn": {
+        "properties": {
+          "version": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Version"
+          },
+          "asset_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Asset Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "version",
+          "asset_id"
+        ],
+        "title": "LogoIn"
       },
       "MeOut": {
         "properties": {
@@ -10070,6 +10089,16 @@
               }
             ],
             "title": "Logo Path"
+          },
+          "logo": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PublicPicture"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",

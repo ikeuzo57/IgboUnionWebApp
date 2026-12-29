@@ -18,6 +18,8 @@ type Props = {
   displayWidths?: string;
   // Only the one picture visible when the page opens: it loads at once and first. The rest are lazy.
   priority?: boolean;
+  // "contain" shows the whole picture inside the frame (a logo); the default trims around the focal point.
+  fit?: "cover" | "contain";
   // Fill a frame the page sizes itself (a fixed height or width) instead of making one from the shape.
   fill?: boolean;
   className?: string;
@@ -27,7 +29,7 @@ type Props = {
 // chooses the smallest size that is sharp enough for the screen from the sizes that already exist:
 // nothing is resized again, and a missing picture shows a plain placeholder instead of a broken one.
 // It has no state, so it works in server and client components alike.
-export function ResponsiveImage({ sizes, alt, decorative = false, ratio, width, height, focal, displayWidths = "100vw", priority = false, fill = false, className = "" }: Props) {
+export function ResponsiveImage({ sizes, alt, decorative = false, ratio, width, height, focal, displayWidths = "100vw", priority = false, fill = false, fit = "cover", className = "" }: Props) {
   const shape = ratio ?? (width && height ? width / height : 4 / 3);
   const frame = `relative block w-full overflow-hidden ${fill ? "h-full" : ""} ${className}`;
   const space = fill ? undefined : { aspectRatio: shape };
@@ -52,7 +54,7 @@ export function ResponsiveImage({ sizes, alt, decorative = false, ratio, width, 
         loading={priority ? "eager" : "lazy"}
         fetchPriority={priority ? "high" : "auto"}
         decoding="async"
-        className="absolute inset-0 h-full w-full object-cover"
+        className={`absolute inset-0 h-full w-full ${fit === "contain" ? "object-contain" : "object-cover"}`}
         style={{ objectPosition: point }}
       />
     </span>

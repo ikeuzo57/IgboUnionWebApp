@@ -119,6 +119,7 @@ def test_shown_only_while_published(api: TestClient, db_session: Session, secret
             "tagline": "Food",
             "website_url": "https://ada.example",
             "logo_path": None,
+            "logo": None,
         }
     ]
     assert act(api, secretary, sponsor_id, "publish") == 409

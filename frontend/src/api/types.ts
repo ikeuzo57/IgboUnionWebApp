@@ -283,8 +283,10 @@ export type EventSaved = { id: string; status: EventStatus; version: string };
 export const EVENT_SAVED_FIELDS = ["id", "status", "version"] as const satisfies (keyof EventSaved)[];
 
 // Featured businesses and sponsors.
-export type Sponsor = { name: string; tagline: string | null; website_url: string | null; logo_path: string | null };
-export type AdminSponsor = Sponsor & {
+type SponsorBasics = { name: string; tagline: string | null; website_url: string | null; logo_path: string | null };
+// The published logo from the image library (logo); logo_path is only for older entries.
+export type Sponsor = SponsorBasics & { logo: PublicPicture | null };
+export type AdminSponsor = SponsorBasics & {
   id: string;
   is_published: boolean;
   sort_order: number;
@@ -292,7 +294,7 @@ export type AdminSponsor = Sponsor & {
   ends_on: string | null;
   showing: boolean;
 };
-export type AdminSponsorDetail = AdminSponsor & { version: string; can_manage: boolean };
+export type AdminSponsorDetail = AdminSponsor & { picture: MediaImage | null; version: string; can_manage: boolean };
 export type AdminSponsorList = { items: AdminSponsor[] };
 export type SponsorInput = {
   name: string;
@@ -303,9 +305,10 @@ export type SponsorInput = {
   ends_on: string | null;
 };
 export type SponsorSaved = { id: string; version: string | null };
-export const SPONSOR_FIELDS = ["name", "tagline", "website_url", "logo_path"] as const satisfies (keyof Sponsor)[];
-export const ADMIN_SPONSOR_FIELDS = [...SPONSOR_FIELDS, "id", "is_published", "sort_order", "starts_on", "ends_on", "showing"] as const satisfies (keyof AdminSponsor)[];
-export const ADMIN_SPONSOR_DETAIL_FIELDS = [...ADMIN_SPONSOR_FIELDS, "version", "can_manage"] as const satisfies (keyof AdminSponsorDetail)[];
+export const SPONSOR_BASIC_FIELDS = ["name", "tagline", "website_url", "logo_path"] as const satisfies (keyof SponsorBasics)[];
+export const SPONSOR_FIELDS = [...SPONSOR_BASIC_FIELDS, "logo"] as const satisfies (keyof Sponsor)[];
+export const ADMIN_SPONSOR_FIELDS = [...SPONSOR_BASIC_FIELDS, "id", "is_published", "sort_order", "starts_on", "ends_on", "showing"] as const satisfies (keyof AdminSponsor)[];
+export const ADMIN_SPONSOR_DETAIL_FIELDS = [...ADMIN_SPONSOR_FIELDS, "picture", "version", "can_manage"] as const satisfies (keyof AdminSponsorDetail)[];
 export const SPONSOR_INPUT_FIELDS = ["name", "tagline", "website_url", "sort_order", "starts_on", "ends_on"] as const satisfies (keyof SponsorInput)[];
 
 // Contact messages (officers only).
