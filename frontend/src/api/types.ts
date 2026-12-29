@@ -579,3 +579,31 @@ export const ROLE_CHANGE_FIELDS = ["id", "kind", "role", "status", "target", "fr
 export const ROLE_CHANGE_PAGE_FIELDS = ["items", "total", "limit", "offset"] as const satisfies (keyof RoleChangePage)[];
 export const ROLE_CHANGE_INPUT_FIELDS = ["kind", "role", "target_user_id", "from_user_id", "reason"] as const;
 export const ROLE_DECISION_INPUT_FIELDS = ["note"] as const;
+
+// The image module (IMG-001): pictures are private; each size is read through the site's own address.
+export const MEDIA_PURPOSES = ["hero", "event", "gallery", "board", "avatar", "sponsor"] as const;
+export type MediaPurpose = (typeof MEDIA_PURPOSES)[number];
+export type MediaVariant = { id: string; format: string; width: number; height: number; bytes: number; path: string };
+export type MediaImage = {
+  id: string;
+  purpose: MediaPurpose;
+  status: "pending" | "ready" | "failed" | "archived";
+  width: number | null;
+  height: number | null;
+  mime_type: string;
+  size_bytes: number;
+  alt_text: string | null;
+  decorative: boolean;
+  focal_x: number;
+  focal_y: number;
+  owner_member_id: string | null;
+  created_at: string;
+  variants: MediaVariant[];
+  can_change: boolean;
+};
+export type MediaImagePage = { items: MediaImage[]; total: number };
+export const MEDIA_ALT_MAX = 300;
+export const MEDIA_VARIANT_FIELDS = ["id", "format", "width", "height", "bytes", "path"] as const satisfies (keyof MediaVariant)[];
+export const MEDIA_IMAGE_FIELDS = ["id", "purpose", "status", "width", "height", "mime_type", "size_bytes", "alt_text", "decorative", "focal_x", "focal_y", "owner_member_id", "created_at", "variants", "can_change"] as const satisfies (keyof MediaImage)[];
+export const MEDIA_IMAGE_PAGE_FIELDS = ["items", "total"] as const satisfies (keyof MediaImagePage)[];
+export const MEDIA_UPDATE_INPUT_FIELDS = ["alt_text", "decorative", "focal_x", "focal_y"] as const;

@@ -9,7 +9,14 @@ from app.db import get_session
 from app.limits import SizeLimitedRoute, size_limited
 from app.modules.auth.dependencies import CurrentUser, current_user
 from app.modules.media import processing, service
-from app.modules.media.schemas import ALT_MAX, MediaImage, MediaImageUpdate, Purpose, one_plain_line
+from app.modules.media.schemas import (
+    ALT_MAX,
+    MediaImage,
+    MediaImagePage,
+    MediaImageUpdate,
+    Purpose,
+    one_plain_line,
+)
 from app.storage import StorageUnavailable, SupabaseStorage, get_storage
 
 PREFIX = "/media/images"
@@ -162,6 +169,17 @@ def upload(
     )
     response.status_code = status.HTTP_201_CREATED if created else status.HTTP_200_OK
     return image
+
+
+@reads.get("", response_model=MediaImagePage)
+def list_images(
+    user: Signed,
+    session: Database,
+    purpose: Annotated[Purpose | None, Query()] = None,
+    limit: Annotated[int, Query(ge=1, le=50)] = 24,
+    offset: Annotated[int, Query(ge=0, le=100_000)] = 0,
+):
+    return answer(lambda: service.list_images(session, user, purpose, limit, offset))
 
 
 @reads.get("/{image_id}", response_model=MediaImage, responses=NOT_FOUND)

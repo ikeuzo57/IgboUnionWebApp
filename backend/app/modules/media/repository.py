@@ -17,6 +17,43 @@ def get(session: Session, asset_id: uuid.UUID, *, lock: bool = False) -> MediaAs
     return session.get(MediaAsset, asset_id, with_for_update=lock, populate_existing=lock)
 
 
+def list_ready(
+    session: Session, purpose: str | None, limit: int, offset: int, *, avatars: bool
+) -> tuple[int, list[MediaAsset]]:
+    """The image module's finished pictures, newest first. Pictures made before the module (no
+    purpose) and ones still being made are not listed."""
+    where = [MediaAsset.purpose.is_not(None), MediaAsset.status == "ready"]
+    if purpose is not None:
+        where.append(MediaAsset.purpose == purpose)
+    if not avatars:
+        # Members' own photos are listed only for those who may see the members themselves.
+        where.append(MediaAsset.purpose != "avatar")
+    total = session.scalar(select(func.count()).select_from(MediaAsset).where(*where)) or 0
+    rows = session.scalars(
+        select(MediaAsset)
+        .where(*where)
+        .order_by(MediaAsset.created_at.desc(), MediaAsset.id)
+        .limit(limit)
+        .offset(offset)
+    )
+    return total, list(rows)
+
+
+def variants_for(
+    session: Session, asset_ids: list[uuid.UUID]
+) -> dict[uuid.UUID, list[MediaVariant]]:
+    """The sizes of several pictures in one query, smallest first."""
+    found: dict[uuid.UUID, list[MediaVariant]] = {asset_id: [] for asset_id in asset_ids}
+    if asset_ids:
+        for row in session.scalars(
+            select(MediaVariant)
+            .where(MediaVariant.asset_id.in_(asset_ids))
+            .order_by(MediaVariant.width)
+        ):
+            found[row.asset_id].append(row)
+    return found
+
+
 def variants(session: Session, asset_id: uuid.UUID) -> list[MediaVariant]:
     return list(
         session.scalars(
