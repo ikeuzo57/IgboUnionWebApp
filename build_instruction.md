@@ -255,6 +255,31 @@ uv run --env-file .env python -m app.seed
    `MEDIA_MAX_UPLOAD_BYTES` (default and most 12 MiB). Uploads need a private Storage bucket named
    `media-staging` in the Supabase project.
 
+### Try the Images page (IMG-002)
+
+Nothing public changes: events, sponsors, gallery and Home still use their own pictures. The Images
+page is the only place that uses the image module until IMG-003.
+
+1. Run the API with storage settings. `backend/.env` needs `SUPABASE_URL` and `SUPABASE_SECRET_KEY`
+   (the UAT project's secret key; never put it in `frontend/`), and the private `media-staging`
+   bucket must exist in that project. Pictures uploaded while testing stay in that bucket; delete them
+   from the Images page when you are done. Apply migrations (`uv run --env-file .env alembic upgrade head`).
+2. Start the API and the web app as in "Every time" above, and sign in as an officer who holds
+   `content.manage` (Secretary or Content Manager). Open **Images** in the side menu.
+3. **Add a picture:** choose a use, choose a photo, press Upload Picture. A bar shows progress. You land on
+   the picture's page. Try a phone photo with location on, one taken sideways, a very small photo (a
+   "small for its use" note appears), a GIF and a file over 12 MB (plain messages, nothing stored).
+4. **Focal point:** click or drag on the picture, use the arrow keys on the round marker (Shift moves
+   further), or type the two percentages. The frames below show how each place on the site would trim it.
+   Press Save Changes, reopen the page and check the point was kept.
+5. **Description:** write one, or tick "only decorates"; Save Changes. The list marks pictures that still
+   need a description.
+6. **Delete:** only a picture no page uses can be deleted. Delete the test pictures.
+7. Sign in as an officer with only `view.all` (President or Vice President): the list and pages open, but
+   there is no upload, save or delete.
+8. Open a picture's size address while signed out (`/admin/images/file/<id>/<size id>`): you are sent
+   to sign in; nothing is shown.
+
 ### Try Members
 
 1. Apply database changes: `uv run --env-file .env alembic upgrade head` (from `backend/`). This

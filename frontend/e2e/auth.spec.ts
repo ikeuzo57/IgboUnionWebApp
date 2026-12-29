@@ -186,6 +186,13 @@ test("gallery management sends a signed-out visitor to sign in", async ({ page }
   }
 });
 
+test("images sends a signed-out visitor to sign in", async ({ page }) => {
+  for (const path of ["/admin/images", "/admin/images/11111111-2222-3333-4444-555555555555"]) {
+    await page.goto(path);
+    await expect(page).toHaveURL(new RegExp(`/login\\?next=${encodeURIComponent(path)}$`));
+  }
+});
+
 test("user roles sends a signed-out visitor to sign in", async ({ page }) => {
   for (const path of ["/admin/roles", "/admin/roles/new", "/admin/roles/history"]) {
     await page.goto(path);
