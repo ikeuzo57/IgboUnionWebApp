@@ -13,7 +13,20 @@ export type EventSummary = {
   starts_at: string;
   ends_at: string;
   image_path: string | null;
+  // The published picture from the image library; image_path is only for older events.
+  image: PublicPicture | null;
   categories: Category[];
+};
+
+export type PublicPictureSize = { path: string; width: number; height: number };
+export type PublicPicture = {
+  alt_text: string | null;
+  decorative: boolean;
+  width: number | null;
+  height: number | null;
+  focal_x: number;
+  focal_y: number;
+  sizes: PublicPictureSize[];
 };
 
 export type EventPage = {
@@ -88,8 +101,11 @@ export const EVENT_FIELDS = [
   "starts_at",
   "ends_at",
   "image_path",
+  "image",
   "categories",
 ] as const satisfies (keyof EventSummary)[];
+export const PUBLIC_PICTURE_FIELDS = ["alt_text", "decorative", "width", "height", "focal_x", "focal_y", "sizes"] as const satisfies (keyof PublicPicture)[];
+export const PUBLIC_PICTURE_SIZE_FIELDS = ["path", "width", "height"] as const satisfies (keyof PublicPictureSize)[];
 export const EVENT_PAGE_FIELDS = [
   "items",
   "total",
@@ -239,6 +255,8 @@ export type AdminEventDetail = AdminEventSummary & {
   description: string;
   categories: string[];
   image_path: string | null;
+  // The picture chosen from the image library, if any (it replaces image_path).
+  picture: MediaImage | null;
   version: string;
   can_edit: boolean;
   can_publish: boolean;
@@ -253,6 +271,7 @@ export const ADMIN_EVENT_DETAIL_FIELDS = [
   "description",
   "categories",
   "image_path",
+  "picture",
   "version",
   "can_edit",
   "can_publish",

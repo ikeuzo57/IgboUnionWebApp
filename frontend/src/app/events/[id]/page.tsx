@@ -31,7 +31,7 @@ export default async function EventPage({ params }: Props) {
 
       <article className="mt-6 flex flex-col gap-8 md:flex-row">
         <div className="shrink-0">
-          <EventImage path={event.image_path} title={event.title} />
+          <EventImage picture={event.image} path={event.image_path} title={event.title} />
         </div>
         <div className="min-w-0 flex-1">
           <h1 className="font-serif text-3xl font-bold sm:text-4xl">{event.title}</h1>

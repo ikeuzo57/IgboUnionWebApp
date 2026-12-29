@@ -13,7 +13,7 @@ export default async function NewEventPage() {
   if (!me.permissions.includes("content.manage")) return <NoAccess />;
   const categories = await getEventCategories();
   return (
-    <PortalShell permissions={me.permissions} current="/admin/events" title="Add Event" intro="It is saved as a draft, which the public cannot see.">
+    <PortalShell permissions={me.permissions} current="/admin/events" title="Add Event" intro="It is saved as a draft, which the public cannot see. Add its picture once the draft is saved.">
       <p className="mb-4 text-sm">
         <Link href="/admin/events" prefetch={false} className="font-semibold text-brand-green underline">
           Back to all events

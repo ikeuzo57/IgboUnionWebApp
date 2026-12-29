@@ -18,6 +18,8 @@ type Props = {
   displayWidths?: string;
   // Only the one picture visible when the page opens: it loads at once and first. The rest are lazy.
   priority?: boolean;
+  // Fill a frame the page sizes itself (a fixed height or width) instead of making one from the shape.
+  fill?: boolean;
   className?: string;
 };
 
@@ -25,12 +27,13 @@ type Props = {
 // chooses the smallest size that is sharp enough for the screen from the sizes that already exist:
 // nothing is resized again, and a missing picture shows a plain placeholder instead of a broken one.
 // It has no state, so it works in server and client components alike.
-export function ResponsiveImage({ sizes, alt, decorative = false, ratio, width, height, focal, displayWidths = "100vw", priority = false, className = "" }: Props) {
+export function ResponsiveImage({ sizes, alt, decorative = false, ratio, width, height, focal, displayWidths = "100vw", priority = false, fill = false, className = "" }: Props) {
   const shape = ratio ?? (width && height ? width / height : 4 / 3);
-  const frame = `relative block w-full overflow-hidden ${className}`;
+  const frame = `relative block w-full overflow-hidden ${fill ? "h-full" : ""} ${className}`;
+  const space = fill ? undefined : { aspectRatio: shape };
   if (sizes.length === 0) {
     return (
-      <span aria-hidden="true" className={`${frame} flex items-center justify-center bg-gradient-to-br from-brand-green to-brand-green-dark text-brand-lime`} style={{ aspectRatio: shape }}>
+      <span aria-hidden="true" className={`${frame} flex items-center justify-center bg-gradient-to-br from-brand-green to-brand-green-dark text-brand-lime`} style={space}>
         <LeafIcon className="h-10 w-10" />
       </span>
     );
@@ -39,7 +42,7 @@ export function ResponsiveImage({ sizes, alt, decorative = false, ratio, width, 
   const widest = ordered[ordered.length - 1];
   const point = focal ? `${Math.round(focal.x * 100)}% ${Math.round(focal.y * 100)}%` : "50% 50%";
   return (
-    <span className={frame} style={{ aspectRatio: shape }}>
+    <span className={frame} style={space}>
       {/* eslint-disable-next-line @next/next/no-img-element -- the sizes are already made; Next's optimizer would resize them again */}
       <img
         src={widest.src}

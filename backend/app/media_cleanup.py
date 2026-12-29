@@ -23,7 +23,7 @@ from sqlalchemy.orm import Session
 import app.main  # noqa: F401 - loads every table, so "in use" knows every column that points at one
 from app.config import Settings
 from app.db import create_db_engine, require_tls_outside_local
-from app.modules.media import repository, service
+from app.modules.media import publication, repository, service
 from app.storage import SupabaseStorage
 
 UNUSED_FOR = timedelta(days=30)
@@ -34,6 +34,8 @@ UNFINISHED_AFTER = timedelta(hours=1)
 class Report:
     unfinished: list[uuid.UUID] = field(default_factory=list)
     unused: list[uuid.UUID] = field(default_factory=list)
+    # Pictures whose public copies should have been removed already (an interrupted unpublish).
+    public_left: list[uuid.UUID] = field(default_factory=list)
     removed: int = 0
     files_left: int = 0
     keys_forgotten: int = 0
@@ -50,12 +52,17 @@ def run(
     now = now or datetime.now(UTC)
     unfinished = repository.stale_unfinished(session, now - UNFINISHED_AFTER)
     unused = repository.unused_since(session, now - UNUSED_FOR)
-    report = Report([a.id for a in unfinished], [a.id for a in unused])
+    report = Report(
+        [a.id for a in unfinished], [a.id for a in unused], publication.still_public(session)
+    )
     if not confirm:
         return report
     if storage is None:
         # The rows would go and the files would stay, with nothing pointing at them.
         raise service.StorageUnavailable
+    for asset_id in report.public_left:
+        if not publication.withdraw(session, storage, None, asset_id):
+            report.files_left += 1
     for asset in (*unfinished, *unused):
         try:
             # Checked again under a lock: something may have started using it since the list.
@@ -103,7 +110,8 @@ def main(argv: list[str] | None = None) -> int:
         engine.dispose()
     mode = "Removed" if args.confirm else "Would remove"
     print(f"{mode} {len(report.unfinished)} unfinished upload(s), {len(report.unused)} unused.")
-    for asset_id in (*report.unfinished, *report.unused):
+    print(f"Public copies still to take away: {len(report.public_left)}.")
+    for asset_id in (*report.unfinished, *report.unused, *report.public_left):
         print(f"  {asset_id}")
     if args.confirm:
         print(f"Files that could not be removed: {report.files_left}.")

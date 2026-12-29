@@ -3,6 +3,8 @@ from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict
 
+from app.modules.media.schemas import PublicPicture
+
 
 class CategoryOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
@@ -23,6 +25,8 @@ class EventOut(BaseModel):
     starts_at: datetime
     ends_at: datetime
     image_path: str | None
+    # The published picture from the image library; image_path is only for older events.
+    image: PublicPicture | None = None
     categories: list[CategoryOut]
 
 

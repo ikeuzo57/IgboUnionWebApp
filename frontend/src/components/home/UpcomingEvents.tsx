@@ -3,16 +3,23 @@ import Link from "next/link";
 import type { EventSummary } from "@/api/types";
 import { ArrowRightIcon, ClockIcon, LeafIcon, PinIcon } from "@/components/icons";
 import { dateBlock, formatStart } from "@/lib/format";
-import { mediaUrl } from "@/lib/media";
+import { ResponsiveImage } from "@/components/media/ResponsiveImage";
+import { mediaUrl, publicSizes } from "@/lib/media";
 
 function HomeEventCard({ event }: { event: EventSummary }) {
   const date = dateBlock(event.starts_at);
-  const picture = event.image_path ? mediaUrl(event.image_path) : null;
+  const sizes = event.image ? publicSizes(event.image) : [];
+  const picture = sizes.length === 0 && event.image_path ? mediaUrl(event.image_path) : null;
   return (
     <li>
       <article className="flex h-full flex-col">
         <div className="relative flex h-44 items-center justify-center rounded-xl bg-gradient-to-br from-brand-green to-brand-green-dark text-brand-lime">
-          {picture ? (
+          {event.image && sizes.length > 0 ? (
+            // The frame is wide and short on this page, so the focal point decides what is kept.
+            <div className="h-full w-full overflow-hidden rounded-xl">
+              <ResponsiveImage fill sizes={sizes} alt={event.image.alt_text ?? event.title} decorative={event.image.decorative} focal={{ x: event.image.focal_x, y: event.image.focal_y }} displayWidths="(min-width: 768px) 33vw, 100vw" />
+            </div>
+          ) : picture ? (
             // eslint-disable-next-line @next/next/no-img-element -- served by Storage, already sized by the API
             <img src={picture} alt={event.title} className="h-full w-full rounded-xl object-cover" />
           ) : (

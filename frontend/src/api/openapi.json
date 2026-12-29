@@ -5039,6 +5039,71 @@
         }
       }
     },
+    "/api/v1/admin/events/{event_id}/picture": {
+      "post": {
+        "tags": [
+          "event management"
+        ],
+        "summary": "Set Event Picture",
+        "operationId": "set_event_picture_api_v1_admin_events__event_id__picture_post",
+        "parameters": [
+          {
+            "name": "event_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Event Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PictureIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventSaved"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "Not allowed"
+          },
+          "404": {
+            "description": "No such event"
+          },
+          "409": {
+            "description": "Changed by someone else"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/events/{event_id}/image/delete": {
       "post": {
         "tags": [
@@ -5103,84 +5168,6 @@
           }
         }
       }
-    },
-    "/api/v1/admin/events/{event_id}/image": {
-      "post": {
-        "tags": [
-          "event management"
-        ],
-        "summary": "Set Event Image",
-        "operationId": "set_event_image_api_v1_admin_events__event_id__image_post",
-        "parameters": [
-          {
-            "name": "event_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "title": "Event Id"
-            }
-          },
-          {
-            "name": "version",
-            "in": "query",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "date-time",
-              "title": "Version"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/EventSaved"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Not signed in"
-          },
-          "403": {
-            "description": "Not allowed"
-          },
-          "404": {
-            "description": "No such event"
-          },
-          "409": {
-            "description": "Changed by someone else"
-          },
-          "413": {
-            "description": "Too large"
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        },
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/octet-stream": {
-              "schema": {
-                "format": "binary"
-              }
-            }
-          }
-        }
-      }
     }
   },
   "components": {
@@ -5235,6 +5222,16 @@
             ],
             "title": "Image Path"
           },
+          "picture": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MediaImage"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "version": {
             "type": "string",
             "format": "date-time",
@@ -5268,6 +5265,7 @@
           "description",
           "categories",
           "image_path",
+          "picture",
           "version",
           "can_edit",
           "can_publish",
@@ -7014,6 +7012,16 @@
               }
             ],
             "title": "Image Path"
+          },
+          "image": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PublicPicture"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "categories": {
             "items": {
@@ -9093,6 +9101,27 @@
         ],
         "title": "PhotoUpdateIn"
       },
+      "PictureIn": {
+        "properties": {
+          "version": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Version"
+          },
+          "asset_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Asset Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "version",
+          "asset_id"
+        ],
+        "title": "PictureIn"
+      },
       "PossibleDuplicate": {
         "properties": {
           "id": {
@@ -9144,6 +9173,97 @@
           "matches"
         ],
         "title": "PossibleDuplicate"
+      },
+      "PublicPicture": {
+        "properties": {
+          "alt_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alt Text"
+          },
+          "decorative": {
+            "type": "boolean",
+            "title": "Decorative"
+          },
+          "width": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Width"
+          },
+          "height": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Height"
+          },
+          "focal_x": {
+            "type": "number",
+            "title": "Focal X"
+          },
+          "focal_y": {
+            "type": "number",
+            "title": "Focal Y"
+          },
+          "sizes": {
+            "items": {
+              "$ref": "#/components/schemas/PublicPictureSize"
+            },
+            "type": "array",
+            "title": "Sizes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "alt_text",
+          "decorative",
+          "width",
+          "height",
+          "focal_x",
+          "focal_y",
+          "sizes"
+        ],
+        "title": "PublicPicture",
+        "description": "What a visitor needs to show a published picture: no ids, no owner, no private key."
+      },
+      "PublicPictureSize": {
+        "properties": {
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "width": {
+            "type": "integer",
+            "title": "Width"
+          },
+          "height": {
+            "type": "integer",
+            "title": "Height"
+          }
+        },
+        "type": "object",
+        "required": [
+          "path",
+          "width",
+          "height"
+        ],
+        "title": "PublicPictureSize"
       },
       "PublicStats": {
         "properties": {

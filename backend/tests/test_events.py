@@ -86,6 +86,7 @@ def test_detail_returns_only_public_fields(api: TestClient, db_session: Session)
         "starts_at",
         "ends_at",
         "image_path",
+        "image",
         "categories",
     }
     # Categories come back in sidebar order.

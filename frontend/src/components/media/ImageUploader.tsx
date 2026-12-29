@@ -15,7 +15,11 @@ const newKey = () => crypto.randomUUID().replaceAll("-", "");
 // write its description (kept out of the upload address, which is written to server logs).
 // The picture goes to this site's own upload address, never straight to FastAPI or Storage. The
 // retry key stays the same while the same picture is retried, so a repeat never makes two copies.
-export function ImageUploader({ purpose: initial }: { purpose: MediaPurpose | null }) {
+// With afterUpload the picture is handed on (for a form that uses it) instead of opening its page,
+// and with fixed the use cannot be changed, as when the form already says what it is for.
+type Props = { purpose: MediaPurpose | null; fixed?: boolean; afterUpload?: (id: string) => void; heading?: string };
+
+export function ImageUploader({ purpose: initial, fixed = false, afterUpload, heading = "Add a picture" }: Props) {
   const router = useRouter();
   const [purpose, setPurpose] = useState<MediaPurpose>(initial ?? "event");
   const [file, setFile] = useState<File | null>(null);
@@ -65,7 +69,14 @@ export function ImageUploader({ purpose: initial }: { purpose: MediaPurpose | nu
         try {
           const { id } = JSON.parse(request.responseText) as { id?: string };
           if (id) {
-            router.push(`/admin/images/${id}?notice=uploaded`);
+            if (afterUpload) {
+              setPercent(null);
+              setProcessing(false);
+              setFile(null);
+              afterUpload(id);
+            } else {
+              router.push(`/admin/images/${id}?notice=uploaded`);
+            }
             return;
           }
         } catch {
@@ -82,21 +93,25 @@ export function ImageUploader({ purpose: initial }: { purpose: MediaPurpose | nu
   return (
     <section aria-labelledby="add-image" className="rounded-xl border border-gray-200 bg-white p-6 text-sm shadow-sm">
       <h2 id="add-image" className="font-bold">
-        Add a picture
+        {heading}
       </h2>
-      <div className="mt-3 sm:max-w-md">
-        <label className="block font-semibold">
-          Where will it be used?
-          <select value={purpose} disabled={busy} onChange={(event) => { retryKey.current = newKey(); setPurpose(event.target.value as MediaPurpose); }} className={FIELD}>
-            {LIBRARY_PURPOSES.map((value) => (
-              <option key={value} value={value}>
-                {SLOTS[value].label}
-              </option>
-            ))}
-          </select>
-          <span className="block text-xs font-normal text-muted">Looks best at {SLOTS[purpose].recommendedWidth} pixels wide or more. It is never enlarged.</span>
-        </label>
-      </div>
+      {fixed ? (
+        <p className="mt-1 text-xs text-muted">Looks best at {SLOTS[purpose].recommendedWidth} pixels wide or more. It is never enlarged.</p>
+      ) : (
+        <div className="mt-3 sm:max-w-md">
+          <label className="block font-semibold">
+            Where will it be used?
+            <select value={purpose} disabled={busy} onChange={(event) => { retryKey.current = newKey(); setPurpose(event.target.value as MediaPurpose); }} className={FIELD}>
+              {LIBRARY_PURPOSES.map((value) => (
+                <option key={value} value={value}>
+                  {SLOTS[value].label}
+                </option>
+              ))}
+            </select>
+            <span className="block text-xs font-normal text-muted">Looks best at {SLOTS[purpose].recommendedWidth} pixels wide or more. It is never enlarged.</span>
+          </label>
+        </div>
+      )}
       <label className="mt-3 block font-semibold">
         Choose a picture (JPEG, PNG or WebP, up to 12 MB)
         <input type="file" accept={IMAGE_TYPES} disabled={busy} onChange={(event) => choose(event.currentTarget.files?.[0] ?? null)} className="mt-1 block w-full text-sm" />

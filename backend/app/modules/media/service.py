@@ -21,7 +21,7 @@ from sqlalchemy.orm import Session
 from app.modules.auth.dependencies import CurrentUser
 from app.modules.auth.service import record_audit
 from app.modules.gallery.models import MediaAsset
-from app.modules.media import processing, repository
+from app.modules.media import processing, publication, repository
 from app.modules.media.models import MediaUploadKey, MediaVariant
 from app.modules.media.schemas import (
     MediaImage,
@@ -214,6 +214,17 @@ def _manifest(
         ],
         can_change=_can_change(session, user, asset) if can_change is None else can_change,
     )
+
+
+def attachable(
+    session: Session, user: CurrentUser, asset_id: uuid.UUID, purpose: str
+) -> MediaAsset:
+    """A finished picture of the right kind that this person may see, for an owning module to use.
+    Anything else is "not found", so a picture's existence is not revealed."""
+    asset = _visible(session, user, asset_id)
+    if asset.purpose != purpose or asset.status != "ready":
+        raise NotFound
+    return asset
 
 
 def list_images(
@@ -478,6 +489,14 @@ def update(
     if asset.decorative and asset.alt_text:
         session.rollback()
         raise NotAccepted
+    # A picture on the public site keeps its description (or stays decoration).
+    if (
+        changed
+        and not publication.has_description(asset)
+        and publication.is_published(session, asset.id)
+    ):
+        session.rollback()
+        raise NotAccepted
     if changed:
         asset.updated_at = now()
         session.flush()
@@ -511,13 +530,15 @@ def purge(
         asset = locked
     sizes = repository.variants(session, asset_id)
     keys = [asset.storage_key] + [row.private_key for row in sizes]
+    public_keys = [row.public_key for row in sizes if row.public_key]
     detail: dict = {"purpose": asset.purpose}
     if asset.owner_member_id is not None:
         detail["member"] = str(asset.owner_member_id)
     repository.delete_asset(session, asset_id)
     _audit(session, user, action, asset_id, detail)
     session.commit()
-    return _discard(storage, keys)
+    clean_public = publication.discard(storage, public_keys)
+    return _discard(storage, keys) and clean_public
 
 
 def delete(

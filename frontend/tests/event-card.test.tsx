@@ -14,6 +14,7 @@ const event: EventSummary = {
   starts_at: "2027-01-10T18:00:00Z",
   ends_at: "2027-01-10T22:00:00Z",
   image_path: "events/yam.jpg",
+  image: null,
   categories: [
     { code: "cultural", name: "Cultural Events" },
     { code: "social-family", name: "Social & Family" },

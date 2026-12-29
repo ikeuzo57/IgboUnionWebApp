@@ -9,6 +9,8 @@ import {
   CONTACT_FIELDS,
   CONTACT_LIMITS,
   EVENT_FIELDS,
+  PUBLIC_PICTURE_FIELDS,
+  PUBLIC_PICTURE_SIZE_FIELDS,
   EVENT_PAGE_FIELDS,
   GALLERY_CATEGORIES,
   GALLERY_DETAIL_FIELDS,
@@ -102,6 +104,8 @@ const properties = (schema: string) => Object.keys(contract.components.schemas[s
 test.each([
   ["CategoryOut", CATEGORY_FIELDS],
   ["EventOut", EVENT_FIELDS],
+  ["PublicPicture", PUBLIC_PICTURE_FIELDS],
+  ["PublicPictureSize", PUBLIC_PICTURE_SIZE_FIELDS],
   ["EventPage", EVENT_PAGE_FIELDS],
   ["PublicStats", PUBLIC_STATS_FIELDS],
   ["PhotoOut", PHOTO_FIELDS],
