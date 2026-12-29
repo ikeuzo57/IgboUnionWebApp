@@ -18,7 +18,7 @@ export const SLOTS: Record<MediaPurpose, Slot> = {
   gallery: { label: "Gallery photo", recommendedWidth: 1600, frames: [{ label: "Gallery grid", ratio: 4 / 3 }] },
   board: { label: "Board portrait", recommendedWidth: 800, frames: [{ label: "Board portrait", ratio: 1 }] },
   avatar: { label: "Profile picture", recommendedWidth: 400, frames: [{ label: "Profile picture", ratio: 1 }] },
-  sponsor: { label: "Sponsor or advert", recommendedWidth: 1200, frames: [{ label: "Sponsor strip", ratio: 3 }] },
+  sponsor: { label: "Sponsor or advert", recommendedWidth: 640, frames: [{ label: "Home page sponsors", ratio: 224 / 96 }] },
 };
 
 export function purposeFrom(value: string | undefined): MediaPurpose | null {

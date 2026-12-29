@@ -156,6 +156,24 @@ No critical or high findings. Open, accepted for now:
 - **Two photo limits exist side by side** until IMG-003: the old uploaders allow two photos being worked on at once; the new module has its own limit. A few photos could briefly overlap.
 - **Security review (IMG-001):** see the completion report.
 
+## Sponsor logos: follow-ups (IMG-003b)
+
+- Same bucket needs and takedown behaviour as event pictures (see the IMG-003 section): public files have
+  random names and a one-year cache; `media.unpublish` lists the file names for a manual Cloudflare purge.
+- **Copies exist while a sponsor is published, even outside its first/last day shown** (owner decision): a
+  logo of a sponsor whose dates have passed is still reachable by its address until the sponsor is hidden.
+- **SVG logos are refused** (hidden scripts); the business must send a PNG. A safe SVG converter would be its
+  own task.
+- **Logos need no description**; Home uses "<name> logo". A logo shared between a sponsor and an event is
+  not possible (purposes differ), so the event description rule never applies to a logo.
+- **Gallery photos (IMG-003c)** still use the old uploader and public bucket, so they can still look soft.
+- **A slow publish can be reported as failed.** Next.js gives the API 8 s; copying four sizes to the public
+  bucket can take longer, so the officer may see the "nothing was changed" notice although the API finished.
+  Reload the page to see the real state. A longer timeout for publish/attach (events too) is a small follow-up.
+- **Nginx.** `infrastructure/nginx/default.conf` still allows 6 MB on `/admin/sponsors` (and events) for the
+  old file upload; with the new design a small default is enough. Trim it when the Nginx upload location
+  from IMG-002 is set up.
+
 ## Event pictures: follow-ups (IMG-003)
 
 - **Public bucket.** `media-public` must exist (public) in UAT and later production before an event with a

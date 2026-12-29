@@ -4,6 +4,7 @@ import { useRef } from "react";
 
 import type { Sponsor } from "@/api/types";
 import { ArrowRightIcon, ChevronLeftIcon, ChevronRightIcon } from "@/components/icons";
+import { ResponsiveImage, type ImageSize } from "@/components/media/ResponsiveImage";
 
 const TINTS = ["bg-brand-green-soft", "bg-brand-gold-soft", "bg-brand-red-soft"];
 
@@ -13,7 +14,7 @@ const linkable = (address: string | null): address is string => address !== null
 // The businesses officers have chosen. With none (or if they could not be loaded) the whole
 // section is left out rather than shown empty.
 // A sponsor with the address of its logo, worked out on the server where the storage address is known.
-export type FeaturedSponsor = Sponsor & { logoUrl?: string | null };
+export type FeaturedSponsor = Sponsor & { logoUrl?: string | null; logoSizes?: ImageSize[] };
 
 export function SponsorCarousel({ sponsors }: { sponsors: FeaturedSponsor[] | null }) {
   const track = useRef<HTMLUListElement>(null);
@@ -64,7 +65,12 @@ export function SponsorCarousel({ sponsors }: { sponsors: FeaturedSponsor[] | nu
                 )}
               </p>
               {sponsor.tagline ? <p className="text-xs text-muted">{sponsor.tagline}</p> : null}
-              {sponsor.logoUrl ? (
+              {sponsor.logo && sponsor.logoSizes && sponsor.logoSizes.length > 0 ? (
+                // A logo from the image library: every size is offered and the whole logo is shown.
+                <div className="mt-3 h-24 rounded-lg border border-gray-200 bg-white p-2">
+                  <ResponsiveImage fill fit="contain" sizes={sponsor.logoSizes} alt={sponsor.logo.alt_text ?? `${sponsor.name} logo`} decorative={sponsor.logo.decorative} displayWidths="224px" />
+                </div>
+              ) : sponsor.logoUrl ? (
                 <div className="mt-3 flex h-24 items-center justify-center rounded-lg border border-gray-200 bg-white p-2">
                   {/* eslint-disable-next-line @next/next/no-img-element -- already sized by the API */}
                   <img src={sponsor.logoUrl} alt={`${sponsor.name} logo`} loading="lazy" className="max-h-full max-w-full object-contain" />

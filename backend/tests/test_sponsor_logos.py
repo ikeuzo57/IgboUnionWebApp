@@ -1,40 +1,52 @@
+"""A sponsor's logo: attach and replace, public copies made at publish and removed when hidden."""
+
 import uuid
-from io import BytesIO
 
 import pytest
 from auth_support import ISSUER, Signer
 from fastapi.testclient import TestClient
-from PIL import Image
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app import images, storage
+from app import storage
 from app.config import Settings
 from app.db import get_session
 from app.main import create_app
 from app.modules.auth import service as auth_service
 from app.modules.auth.models import AuditLog
 from app.modules.auth.tokens import SigningKeys, TokenVerifier
+from app.modules.gallery.models import MediaAsset
+from app.modules.media.models import MediaVariant
 
 URL = "/api/v1/admin/sponsors"
+WIDTHS = (320, 640, 960)
 
 
 class FakeStorage:
     """Stands in for Supabase Storage, which tests never call."""
 
     def __init__(self) -> None:
-        self.files: dict[str, tuple[bytes, str]] = {}
+        self.files: dict[str, bytes] = {}
         self.broken = False
+        self.stuck: set[str] = set()
 
     def upload(self, key: str, data: bytes, content_type: str) -> None:
         if self.broken:
             raise storage.StorageUnavailable
-        self.files[key] = (data, content_type)
+        self.files[key] = data
 
-    def delete(self, key: str) -> None:
+    def download(self, key: str) -> bytes:
         if self.broken:
             raise storage.StorageUnavailable
-        del self.files[key]
+        return self.files[key]
+
+    def delete(self, key: str) -> None:
+        if self.broken or key in self.stuck:
+            raise storage.StorageUnavailable
+        self.files.pop(key, None)
+
+    def public(self) -> list[str]:
+        return sorted(key for key in self.files if key.startswith("media-public/"))
 
 
 @pytest.fixture
@@ -74,184 +86,434 @@ def secretary(officer) -> dict[str, str]:
 
 
 @pytest.fixture
-def sponsor(api: TestClient, secretary) -> dict:
-    created = api.post(URL, headers=secretary, json={"name": "Ada Foods"}).json()
-    assert created["version"]
-    return created
+def make_sponsor(api: TestClient, secretary):
+    def make(name: str = "Ada Foods") -> dict:
+        created = api.post(URL, headers=secretary, json={"name": name}).json()
+        assert created["version"]
+        return created
+
+    return make
 
 
-def picture(kind: str = "JPEG", size: tuple[int, int] = (40, 20), **save) -> bytes:
-    out = BytesIO()
-    Image.new("RGB", size, "green").save(out, format=kind, **save)
-    return out.getvalue()
+@pytest.fixture
+def sponsor(make_sponsor) -> dict:
+    return make_sponsor()
 
 
-def send(api: TestClient, headers: dict, sponsor: dict, data: bytes):
+@pytest.fixture
+def make_logo(db_session: Session, store: FakeStorage):
+    """A finished logo of the image module, with private sizes in the fake storage."""
+
+    def make(*, alt: str | None = None, purpose: str = "sponsor") -> uuid.UUID:
+        asset_id = uuid.uuid4()
+        asset = MediaAsset(
+            id=asset_id,
+            storage_key=f"media-staging/{asset_id}/master.webp",
+            mime_type="image/webp",
+            size_bytes=100,
+            width=960,
+            height=320,
+            purpose=purpose,
+            status="ready",
+            alt_text=alt,
+            decorative=False,
+        )
+        db_session.add(asset)
+        db_session.flush()
+        store.files[asset.storage_key] = b"master"
+        for width in WIDTHS:
+            key = f"media-staging/{asset_id}/{width}.webp"
+            store.files[key] = f"size-{asset_id}-{width}".encode()
+            db_session.add(
+                MediaVariant(
+                    asset_id=asset_id, width=width, height=width // 3, bytes=100, private_key=key
+                )
+            )
+        db_session.flush()
+        return asset_id
+
+    return make
+
+
+def attach(api: TestClient, headers: dict, sponsor: dict, asset_id):
     return api.post(
         f"{URL}/{sponsor['id']}/logo",
-        params={"version": sponsor["version"]},
-        headers={**headers, "Content-Type": "application/octet-stream"},
-        content=data,
+        headers=headers,
+        json={"version": sponsor["version"], "asset_id": str(asset_id)},
     )
 
 
-def stored_path(api: TestClient, headers: dict, sponsor: dict) -> str | None:
-    return api.get(f"{URL}/{sponsor['id']}", headers=headers).json()["logo_path"]
+def act(api: TestClient, headers: dict, sponsor: dict, action: str):
+    return api.post(
+        f"{URL}/{sponsor['id']}/{action}", headers=headers, json={"version": sponsor["version"]}
+    )
 
 
-def actions(db_session: Session) -> list[str]:
-    query = select(AuditLog.action).where(AuditLog.action.startswith("sponsor.logo"))
+def current(api: TestClient, headers: dict, sponsor: dict) -> dict:
+    return api.get(f"{URL}/{sponsor['id']}", headers=headers).json()
+
+
+def shown(api: TestClient) -> list[dict]:
+    return api.get("/api/v1/sponsors").json()
+
+
+def public_keys(db_session: Session, asset_id) -> list[str]:
+    rows = db_session.scalars(
+        select(MediaVariant.public_key).where(
+            MediaVariant.asset_id == asset_id, MediaVariant.public_key.is_not(None)
+        )
+    )
+    return sorted(rows)
+
+
+def actions(db_session: Session, prefix: str) -> list[str]:
+    query = select(AuditLog.action).where(AuditLog.action.startswith(prefix))
     return sorted(db_session.scalars(query))
 
 
-@pytest.mark.parametrize(
-    ("kind", "content_type", "ending"),
-    [("JPEG", "image/jpeg", ".jpg"), ("PNG", "image/png", ".png"), ("WEBP", "image/webp", ".webp")],
-)
-def test_a_logo_is_stored_and_shown_once_published(
-    api: TestClient, db_session: Session, store, secretary, sponsor, kind, content_type, ending
+def test_an_unpublished_logo_stays_private(
+    api, db_session, store, secretary, sponsor, make_logo
 ) -> None:
-    saved = send(api, secretary, sponsor, picture(kind)).json()
+    asset_id = make_logo()
 
-    [(key, (data, stored_type))] = store.files.items()
-    assert key.startswith("sponsor-logos/") and key.endswith(ending)
-    assert stored_type == content_type
-    assert Image.open(BytesIO(data)).format == kind
-    assert actions(db_session) == ["sponsor.logo.set"]
+    assert attach(api, secretary, sponsor, asset_id).status_code == 200
 
-    api.post(
-        f"{URL}/{sponsor['id']}/publish", headers=secretary, json={"version": saved["version"]}
-    )
-    [public] = api.get("/api/v1/sponsors").json()
-    assert public["logo_path"] == key
+    detail = current(api, secretary, sponsor)
+    assert detail["picture"]["id"] == str(asset_id) and detail["logo_path"] is None
+    assert store.public() == []
+    assert shown(api) == []
+    assert actions(db_session, "sponsor.logo") == ["sponsor.logo.set"]
 
 
-def test_replacing_and_removing_delete_the_old_file(
-    api: TestClient, db_session: Session, store, secretary, sponsor
+def test_publishing_copies_every_size_but_the_master_and_needs_no_description(
+    api, db_session, store, secretary, sponsor, make_logo
 ) -> None:
-    first = send(api, secretary, sponsor, picture()).json()
-    [old] = store.files
-    second = send(api, secretary, {**sponsor, "version": first["version"]}, picture("PNG")).json()
+    asset_id = make_logo(alt=None)
+    saved = attach(api, secretary, sponsor, asset_id).json()
 
-    [new] = store.files
-    assert new != old
-
-    response = api.post(
-        f"{URL}/{sponsor['id']}/logo/delete", headers=secretary, json={"version": second["version"]}
+    assert (
+        act(api, secretary, {**sponsor, "version": saved["version"]}, "publish").status_code == 200
     )
+
+    assert len(store.public()) == len(WIDTHS)
+    assert public_keys(db_session, asset_id) == store.public()
+    [one] = shown(api)
+    logo = one["logo"]
+    assert [size["width"] for size in logo["sizes"]] == list(WIDTHS)
+    assert {size["path"] for size in logo["sizes"]} == set(store.public())
+    assert logo["alt_text"] is None
+    text = str(one)
+    assert str(asset_id) not in text and "media-staging" not in text
+    assert store.files[f"media-staging/{asset_id}/master.webp"] == b"master"
+
+
+def test_hiding_takes_the_public_copies_away_and_publishing_again_restores_them(
+    api, db_session, store, secretary, sponsor, make_logo
+) -> None:
+    asset_id = make_logo()
+    saved = attach(api, secretary, sponsor, asset_id).json()
+    published = act(api, secretary, {**sponsor, "version": saved["version"]}, "publish").json()
+
+    hidden = act(api, secretary, {**sponsor, "version": published["version"]}, "hide").json()
+
+    assert store.public() == [] and public_keys(db_session, asset_id) == []
+    assert shown(api) == []
+    assert f"media-staging/{asset_id}/640.webp" in store.files
+    again = act(api, secretary, {**sponsor, "version": hidden["version"]}, "publish")
+    assert again.status_code == 200
+    assert len(store.public()) == len(WIDTHS)
+    assert actions(db_session, "media.") == ["media.publish", "media.publish", "media.unpublish"]
+
+
+def test_copies_stay_while_the_sponsor_is_outside_its_dates(
+    api, db_session, store, secretary, sponsor, make_logo
+) -> None:
+    saved = attach(api, secretary, sponsor, make_logo()).json()
+    dated = api.post(
+        f"{URL}/{sponsor['id']}",
+        headers=secretary,
+        json={"name": "Ada Foods", "ends_on": "2000-01-01", "version": saved["version"]},
+    ).json()
+
+    act(api, secretary, {**sponsor, "version": dated["version"]}, "publish")
+
+    # Not listed on Home today, but published, so the copies exist.
+    assert shown(api) == []
+    assert len(store.public()) == len(WIDTHS)
+
+
+def test_replacing_a_published_logo_swaps_the_public_copies(
+    api, db_session, store, secretary, sponsor, make_logo
+) -> None:
+    old, new = make_logo(), make_logo()
+    saved = attach(api, secretary, sponsor, old).json()
+    published = act(api, secretary, {**sponsor, "version": saved["version"]}, "publish").json()
+    old_copies = store.public()
+
+    assert (
+        attach(api, secretary, {**sponsor, "version": published["version"]}, new).status_code == 200
+    )
+
+    assert public_keys(db_session, old) == []
+    assert store.public() == public_keys(db_session, new)
+    assert set(old_copies).isdisjoint(store.public())
+    assert db_session.get(MediaAsset, old).released_at is not None
+
+
+def test_removing_the_logo_takes_the_copies_away(
+    api, db_session, store, secretary, sponsor, make_logo
+) -> None:
+    saved = attach(api, secretary, sponsor, make_logo()).json()
+    published = act(api, secretary, {**sponsor, "version": saved["version"]}, "publish").json()
+
+    response = act(api, secretary, {**sponsor, "version": published["version"]}, "logo/delete")
 
     assert response.status_code == 200
-    assert store.files == {}
-    assert stored_path(api, secretary, sponsor) is None
-    assert actions(db_session) == ["sponsor.logo.remove", "sponsor.logo.set", "sponsor.logo.set"]
+    assert store.public() == []
+    assert shown(api)[0]["logo"] is None
 
 
-def test_location_data_is_removed(api: TestClient, store, secretary, sponsor) -> None:
-    exif = Image.Exif()
-    exif[0x010F] = "SecretCamera"
-    exif[0x8825] = {1: "N", 2: (38.0, 37.0, 1.0)}
+def test_a_logo_in_use_cannot_be_deleted_until_released(api, secretary, sponsor, make_logo) -> None:
+    asset_id = make_logo()
+    saved = attach(api, secretary, sponsor, asset_id).json()
+    delete = f"/api/v1/media/images/{asset_id}/delete"
 
-    send(api, secretary, sponsor, picture(exif=exif) + b"HIDDEN-EXTRA")
-
-    [(data, _)] = store.files.values()
-    assert b"SecretCamera" not in data and b"HIDDEN-EXTRA" not in data
-    assert not Image.open(BytesIO(data)).getexif()
+    assert api.post(delete, headers=secretary).status_code == 409
+    act(api, secretary, {**sponsor, "version": saved["version"]}, "logo/delete")
+    assert api.post(delete, headers=secretary).status_code in (200, 204)
 
 
-@pytest.mark.parametrize(
-    "data",
-    [
-        b"",
-        b"<svg xmlns='http://www.w3.org/2000/svg'><script/></svg>",
-        b"<html>not a picture</html>",
-        picture("GIF"),
-        picture()[:40],
-    ],
-)
-def test_anything_else_is_refused(
-    api: TestClient, db_session: Session, store, secretary, sponsor, data
+def test_one_logo_on_two_sponsors_stays_public_while_either_is_published(
+    api, store, secretary, make_sponsor, make_logo
 ) -> None:
-    assert send(api, secretary, sponsor, data).status_code == 422
-    assert store.files == {}
-    assert actions(db_session) == []
+    asset_id = make_logo()
+    first, second = make_sponsor("One"), make_sponsor("Two")
+    published = []
+    for sponsor in (first, second):
+        saved = attach(api, secretary, sponsor, asset_id).json()
+        published.append(
+            act(api, secretary, {**sponsor, "version": saved["version"]}, "publish").json()
+        )
+
+    act(api, secretary, {**first, "version": published[0]["version"]}, "hide")
+    assert len(store.public()) == len(WIDTHS)
+    act(api, secretary, {**second, "version": published[1]["version"]}, "hide")
+    assert store.public() == []
 
 
-def test_too_large_a_file_is_refused(api: TestClient, store, secretary, sponsor) -> None:
-    too_big = b"0" * (images.MAX_UPLOAD_BYTES + 1)
+def test_a_sponsor_logo_cannot_be_used_for_an_event(
+    api, store, secretary, sponsor, make_logo
+) -> None:
+    """The logo's purpose is sponsor, so an event refuses it; the check is the purpose."""
+    asset_id = make_logo()
+    event = api.post(
+        "/api/v1/admin/events",
+        headers=secretary,
+        json={
+            "title": "T",
+            "location": "L",
+            "description": "D",
+            "starts_at": "2098-09-01T17:00:00Z",
+            "ends_at": "2098-09-01T22:00:00Z",
+        },
+    ).json()
 
-    assert send(api, secretary, sponsor, too_big).status_code == 413
-    assert store.files == {}
+    response = api.post(
+        f"/api/v1/admin/events/{event['id']}/picture",
+        headers=secretary,
+        json={"version": event["version"], "asset_id": str(asset_id)},
+    )
+
+    assert response.status_code == 404
+
+
+def test_choosing_a_library_logo_removes_an_old_style_one(
+    api, db_session, store, secretary, sponsor, make_logo
+) -> None:
+    from app.modules.sponsors.models import Sponsor
+
+    row = db_session.get(Sponsor, uuid.UUID(sponsor["id"]))
+    row.logo_path = "sponsor-logos/old.png"
+    store.files["sponsor-logos/old.png"] = b"old"
+    db_session.flush()
+    version = current(api, secretary, sponsor)["version"]
+
+    attach(api, secretary, {**sponsor, "version": version}, make_logo())
+
+    assert "sponsor-logos/old.png" not in store.files
+    assert current(api, secretary, sponsor)["logo_path"] is None
+
+
+def test_old_style_logos_still_show(api, db_session, secretary, sponsor) -> None:
+    from app.modules.sponsors.models import Sponsor
+
+    db_session.get(Sponsor, uuid.UUID(sponsor["id"])).logo_path = "sponsor-logos/old.png"
+    db_session.flush()
+    version = current(api, secretary, sponsor)["version"]
+    act(api, secretary, {**sponsor, "version": version}, "publish")
+
+    [one] = shown(api)
+    assert one["logo_path"] == "sponsor-logos/old.png" and one["logo"] is None
+
+
+def test_only_sponsor_logos_can_be_used(api, secretary, sponsor, make_logo) -> None:
+    assert attach(api, secretary, sponsor, make_logo(purpose="event")).status_code == 404
+    assert attach(api, secretary, sponsor, uuid.uuid4()).status_code == 404
 
 
 @pytest.mark.parametrize("roles", [(), ("MEMBER",), ("TREASURER",), ("EXECUTIVE",)])
-def test_only_those_who_manage_content_may_upload_or_remove(
-    api: TestClient, store, officer, sponsor, roles
+def test_only_those_who_manage_content_may_attach_or_remove(
+    api, store, officer, sponsor, make_logo, roles
 ) -> None:
+    asset_id = make_logo()
     for headers, code in ((officer(*roles), 403), ({}, 401)):
-        assert send(api, headers, sponsor, picture()).status_code == code
-        response = api.post(
-            f"{URL}/{sponsor['id']}/logo/delete",
-            headers=headers,
-            json={"version": sponsor["version"]},
-        )
-        assert response.status_code == code
-    assert send(api, officer("SECRETARY", aal="aal1"), sponsor, picture()).status_code == 403
-    assert store.files == {}
+        assert attach(api, headers, sponsor, asset_id).status_code == code
+        assert act(api, headers, sponsor, "logo/delete").status_code == code
+    assert attach(api, officer("SECRETARY", aal="aal1"), sponsor, asset_id).status_code == 403
 
 
-def test_an_out_of_date_upload_stores_nothing(api: TestClient, store, secretary, sponsor) -> None:
-    send(api, secretary, sponsor, picture())
-    [kept] = store.files
+def test_an_out_of_date_change_does_nothing(api, store, secretary, sponsor, make_logo) -> None:
+    saved = attach(api, secretary, sponsor, make_logo()).json()
+    assert saved["version"] != sponsor["version"]
 
-    assert send(api, secretary, sponsor, picture("PNG")).status_code == 409
-    assert list(store.files) == [kept]
+    assert attach(api, secretary, sponsor, make_logo()).status_code == 409
+    assert store.public() == []
 
 
-def test_a_storage_failure_leaves_the_sponsor_as_it_was(
-    api: TestClient, db_session: Session, store, secretary, sponsor
+def test_a_storage_failure_while_publishing_leaves_the_sponsor_hidden(
+    api, db_session, store, secretary, sponsor, make_logo
 ) -> None:
+    asset_id = make_logo()
+    saved = attach(api, secretary, sponsor, asset_id).json()
     store.broken = True
 
-    assert send(api, secretary, sponsor, picture()).status_code == 503
-    assert stored_path(api, secretary, sponsor) is None
-    assert actions(db_session) == []
+    response = act(api, secretary, {**sponsor, "version": saved["version"]}, "publish")
+
+    assert response.status_code == 503
+    store.broken = False
+    assert store.public() == [] and public_keys(db_session, asset_id) == []
+    assert current(api, secretary, sponsor)["is_published"] is False
 
 
-def test_without_a_key_uploads_are_unavailable(api: TestClient, secretary, sponsor) -> None:
+def test_without_storage_a_logo_cannot_be_published(api, secretary, sponsor, make_logo) -> None:
+    saved = attach(api, secretary, sponsor, make_logo()).json()
     api.app.state.storage = None
 
-    assert send(api, secretary, sponsor, picture()).status_code == 503
+    assert (
+        act(api, secretary, {**sponsor, "version": saved["version"]}, "publish").status_code == 503
+    )
 
 
-def test_an_unknown_sponsor_is_not_found(api: TestClient, secretary, sponsor) -> None:
-    missing = {**sponsor, "id": str(uuid.uuid4())}
+def test_a_logo_withdrawn_while_another_sponsor_publishes_it_is_not_published_blank(
+    api, store, secretary, make_sponsor, make_logo, monkeypatch
+) -> None:
+    from app.modules.media import publication
 
-    assert send(api, secretary, missing, picture()).status_code == 404
+    asset_id = make_logo()
+    first, second = make_sponsor("One"), make_sponsor("Two")
+    a = attach(api, secretary, first, asset_id).json()
+    a = act(api, secretary, {**first, "version": a["version"]}, "publish").json()
+    b = attach(api, secretary, second, asset_id).json()
+    real = publication.copy_to_public
+
+    def copy_then_hide_the_other(*args, **kwargs):
+        copies = real(*args, **kwargs)
+        assert copies == []
+        monkeypatch.setattr(publication, "copy_to_public", real)
+        assert act(api, secretary, {**first, "version": a["version"]}, "hide").status_code == 200
+        return copies
+
+    monkeypatch.setattr(publication, "copy_to_public", copy_then_hide_the_other)
+
+    response = act(api, secretary, {**second, "version": b["version"]}, "publish")
+
+    assert response.status_code == 409
+    assert store.public() == []
+    assert current(api, secretary, second)["is_published"] is False
+    again = current(api, secretary, second)
+    assert act(api, secretary, again, "publish").status_code == 200
+    assert len(store.public()) == len(WIDTHS)
 
 
 def test_removing_a_logo_that_is_not_there_changes_nothing(
-    api: TestClient, db_session: Session, secretary, sponsor
+    api, db_session, secretary, sponsor
 ) -> None:
-    response = api.post(
-        f"{URL}/{sponsor['id']}/logo/delete",
-        headers=secretary,
-        json={"version": sponsor["version"]},
+    response = act(api, secretary, sponsor, "logo/delete")
+
+    assert response.status_code == 200 and response.json()["version"] == sponsor["version"]
+    assert actions(db_session, "sponsor.logo") == []
+
+
+def test_cleanup_takes_away_copies_an_interrupted_hide_left(
+    api, db_session, store, secretary, sponsor, make_logo
+) -> None:
+    from app import media_cleanup
+    from app.modules.sponsors.models import Sponsor
+
+    asset_id = make_logo()
+    saved = attach(api, secretary, sponsor, asset_id).json()
+    act(api, secretary, {**sponsor, "version": saved["version"]}, "publish")
+    db_session.get(Sponsor, uuid.UUID(sponsor["id"])).is_published = False
+    db_session.flush()
+
+    assert media_cleanup.run(db_session, store, confirm=False).public_left == [asset_id]
+    done = media_cleanup.run(db_session, store, confirm=True)
+
+    assert done.files_left == 0 and store.public() == []
+
+
+def test_a_sponsor_logo_description_may_be_cleared_while_published(
+    api, secretary, sponsor, make_logo
+) -> None:
+    asset_id = make_logo(alt="Ada Foods sign")
+    saved = attach(api, secretary, sponsor, asset_id).json()
+    act(api, secretary, {**sponsor, "version": saved["version"]}, "publish")
+
+    cleared = api.post(
+        f"/api/v1/media/images/{asset_id}", headers=secretary, json={"alt_text": None}
     )
 
-    assert response.status_code == 200
-    assert response.json()["version"] == sponsor["version"]
-    assert actions(db_session) == []
+    assert cleared.status_code == 200
 
 
-def test_the_audit_entry_names_the_files(api: TestClient, db_session: Session, secretary, sponsor):
-    first = send(api, secretary, sponsor, picture()).json()
-    send(api, secretary, {**sponsor, "version": first["version"]}, picture("PNG"))
+def test_a_logo_deleted_while_it_is_being_attached_is_not_found(
+    api, db_session, secretary, sponsor, make_logo, monkeypatch
+) -> None:
+    from app.modules.sponsors import service
 
-    details = db_session.scalars(
-        select(AuditLog.detail).where(AuditLog.action == "sponsor.logo.set")
-    ).all()
-    # Ids are random, so find the first by its empty "from".
-    [first_set] = [d for d in details if d["from"] is None]
-    [second_set] = [d for d in details if d["from"] is not None]
-    assert second_set["from"] == first_set["to"]
-    assert second_set["to"].startswith("sponsor-logos/")
+    asset_id = make_logo()
+    real = service._logo
+
+    def check_then_lose_it(*args, **kwargs):
+        found = real(*args, **kwargs)
+        db_session.query(MediaVariant).filter_by(asset_id=asset_id).delete()
+        db_session.query(MediaAsset).filter_by(id=asset_id).delete()
+        db_session.flush()
+        return found
+
+    monkeypatch.setattr(service, "_logo", check_then_lose_it)
+
+    assert attach(api, secretary, sponsor, asset_id).status_code == 404
+    assert current(api, secretary, sponsor)["picture"] is None
+
+
+def test_the_audit_names_the_logo_that_was_replaced_or_removed(
+    api, db_session, secretary, sponsor, make_logo
+) -> None:
+    first, second = make_logo(), make_logo()
+    a = attach(api, secretary, sponsor, first).json()
+    b = attach(api, secretary, {**sponsor, "version": a["version"]}, second).json()
+    act(api, secretary, {**sponsor, "version": b["version"]}, "logo/delete")
+
+    details = [
+        row.detail
+        for row in db_session.scalars(
+            select(AuditLog).where(AuditLog.action.startswith("sponsor.logo")).order_by(AuditLog.id)
+        )
+    ]
+
+    assert details == [
+        {"picture": str(first), "from": None},
+        {"picture": str(second), "from": str(first)},
+        {"from": str(second)},
+    ]

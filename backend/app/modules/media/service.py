@@ -489,11 +489,12 @@ def update(
     if asset.decorative and asset.alt_text:
         session.rollback()
         raise NotAccepted
-    # A picture on the public site keeps its description (or stays decoration).
+    # A picture on a published event keeps its description (or stays decoration). A sponsor logo
+    # needs none: the page uses the sponsor's name.
     if (
         changed
         and not publication.has_description(asset)
-        and publication.is_published(session, asset.id)
+        and publication.event_published(session, asset.id)
     ):
         session.rollback()
         raise NotAccepted
