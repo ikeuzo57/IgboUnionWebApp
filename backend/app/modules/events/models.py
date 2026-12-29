@@ -54,6 +54,7 @@ class Event(Base):
         ),
         CheckConstraint("ends_at >= starts_at", name="ends_after_start"),
         Index(None, "starts_at"),
+        Index(None, "image_asset_id"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
@@ -62,7 +63,12 @@ class Event(Base):
     location: Mapped[str] = mapped_column(String(200))
     starts_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     ends_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    # The old one-file picture. Kept so pictures chosen before the image library still show; a
+    # picture from the library (image_asset_id) takes over, and this is cleared.
     image_path: Mapped[str | None] = mapped_column(String(500))
+    image_asset_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey(f"{SCHEMA}.media_assets.id")
+    )
     # New events are drafts, so nothing is public by accident.
     status: Mapped[str] = mapped_column(String(20), server_default=EventStatus.DRAFT)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

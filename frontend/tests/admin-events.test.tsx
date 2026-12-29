@@ -1,8 +1,7 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import type { AdminEventDetail, Me } from "@/api/types";
-import { EventForm } from "@/components/admin/EventForm";
 import { fromZonedInput, toZonedInput } from "@/lib/zoned-time";
 
 const ID = "11111111-2222-3333-4444-555555555555";
@@ -13,14 +12,13 @@ vi.mock("@/services/session", () => ({ getMe: async () => me, accessToken: async
 const get = vi.fn();
 const post = vi.fn();
 const postFor = vi.fn();
-const upload = vi.fn();
 vi.mock("@/services/api", () => ({
   get: (...args: unknown[]) => get(...args),
   post: (...args: unknown[]) => post(...args),
   postFor: (...args: unknown[]) => postFor(...args),
-  upload: (...args: unknown[]) => upload(...args),
 }));
 vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn() }),
   redirect: (to: string) => {
     throw new Error(`redirect:${to}`);
   },
@@ -31,7 +29,7 @@ vi.mock("next/navigation", () => ({
 
 import AdminPage from "@/app/admin/page";
 import DetailPage from "@/app/admin/events/[id]/page";
-import { publishEvent, saveEvent } from "@/app/admin/events/actions";
+import { choosePicture, publishEvent, removePicture, saveEvent } from "@/app/admin/events/actions";
 import ListPage from "@/app/admin/events/page";
 
 const officer = (permissions: string[]): Me => ({
@@ -53,6 +51,7 @@ const event: AdminEventDetail = {
   status: "draft",
   categories: ["cultural"],
   image_path: null,
+  picture: null,
   version: "2098-01-01T00:00:00.123456Z",
   can_edit: true,
   can_publish: true,
@@ -152,11 +151,6 @@ test("a reader of one event gets no form and no buttons", async () => {
 });
 
 const saved = { status: 200, data: { id: ID, status: "draft", version: "v2" } };
-const withPicture = (values: Record<string, string>, bytes = 10) => {
-  const data = form(values);
-  data.set("image", new File([new Uint8Array(bytes)], "photo.jpg", { type: "image/jpeg" }));
-  return data;
-};
 
 test("a new event is sent in UTC and opens as a draft", async () => {
   postFor.mockResolvedValue({ ...saved, status: 201 });
@@ -171,42 +165,6 @@ test("a new event is sent in UTC and opens as a draft", async () => {
     starts_at: "2098-09-01T17:00:00.000Z",
     ends_at: "2098-09-01T22:00:00.000Z",
   });
-  expect(upload).not.toHaveBeenCalled();
-});
-
-test("a chosen picture follows the text, with the version that save produced", async () => {
-  postFor.mockResolvedValue({ ...saved, status: 201 });
-  upload.mockResolvedValue(saved);
-
-  await expect(saveEvent({}, withPicture(typed))).rejects.toThrow("?notice=created");
-
-  expect(upload.mock.calls[0][0]).toBe(`/admin/events/${ID}/image?version=v2`);
-});
-
-test.each([
-  [422, "badPicture"],
-  [503, "noPicture"],
-])("a picture refused with %i leaves the event saved and says so", async (status, notice) => {
-  postFor.mockResolvedValue(saved);
-  upload.mockResolvedValue({ status, data: null });
-
-  await expect(saveEvent({}, withPicture({ ...typed, id: ID, version: "v1" }))).rejects.toThrow(`?notice=${notice}`);
-});
-
-test("removing the picture is its own change after the save", async () => {
-  postFor.mockResolvedValue(saved);
-  post.mockResolvedValue(200);
-
-  await expect(saveEvent({}, form({ ...typed, id: ID, version: "v1", remove_image: "on" }))).rejects.toThrow("?notice=saved");
-
-  expect(post).toHaveBeenCalledWith(`/admin/events/${ID}/image/delete`, "t", { version: "v2" });
-});
-
-test("an oversized picture saves nothing and asks for it again", async () => {
-  const state = await saveEvent({}, withPicture(typed, 5 * 1024 * 1024 + 1));
-
-  expect(state.error).toMatch(/5 MB or smaller.*Choose the picture again/);
-  expect(postFor).not.toHaveBeenCalled();
 });
 
 test.each([
@@ -225,16 +183,15 @@ test.each([
   [409, /Someone else changed/],
   [422, /could not be saved/],
   [403, /Please try again/],
-])("a save answered with %i keeps what was typed and sends no picture", async (status, message) => {
+])("a save answered with %i keeps what was typed and ", async (status, message) => {
   postFor.mockResolvedValue({ status, data: null });
 
-  const state = await saveEvent({}, withPicture({ ...typed, id: ID, version: event.version }));
+  const state = await saveEvent({}, form({ ...typed, id: ID, version: event.version }));
 
   expect(state.error).toMatch(message);
   expect(state.values?.title).toBe("Festival");
   expect(postFor.mock.calls[0][0]).toBe(`/admin/events/${ID}`);
   expect(postFor.mock.calls[0][2].version).toBe(event.version);
-  expect(upload).not.toHaveBeenCalled();
 });
 
 test("publishing sends the version on screen, and a conflict says so", async () => {
@@ -251,53 +208,104 @@ test("an id that is not an id never reaches the API", async () => {
   expect(postFor).not.toHaveBeenCalled();
 });
 
-test("a chosen picture is shown in both frames before anything is sent", () => {
-  URL.createObjectURL = vi.fn(() => "blob:chosen");
-  URL.revokeObjectURL = vi.fn();
-  render(<EventForm categories={[]} />);
-  const field = screen.getByLabelText("Choose a picture (optional)");
-  const pick = (bytes: number) => fireEvent.change(field, { target: { files: [new File([new Uint8Array(bytes)], "a.jpg", { type: "image/jpeg" })] } });
+const PICTURE_ID = "99999999-8888-7777-6666-555555555555";
+const image = (overrides = {}) => ({
+  id: PICTURE_ID,
+  purpose: "event" as const,
+  status: "ready" as const,
+  width: 1280,
+  height: 960,
+  mime_type: "image/webp",
+  size_bytes: 1000,
+  alt_text: "Children in costume",
+  decorative: false,
+  focal_x: 0.5,
+  focal_y: 0.5,
+  owner_member_id: null,
+  created_at: "2098-01-01T00:00:00Z",
+  variants: [{ id: "aaaaaaaa-1111-2222-3333-444444444444", format: "webp", width: 640, height: 480, bytes: 500, path: "/x" }],
+  can_change: true,
+  ...overrides,
+});
+const showWith = async (detail: object, library: unknown[] = []) => {
+  get.mockImplementation(async (path: string) => (path === "/event-categories" ? [] : path === "/media/images" ? { items: library, total: library.length } : { ...event, ...detail }));
+  await showDetail();
+};
 
-  expect(screen.queryByRole("img")).toBeNull();
-  pick(10);
-  expect(screen.getAllByRole("img").map((image) => image.getAttribute("src"))).toEqual(["blob:chosen", "blob:chosen"]);
-  expect(screen.getByText(/1200 × 900/)).toBeTruthy();
-  expect(upload).not.toHaveBeenCalled();
+test("choosing a library picture asks for it with the version on screen, then says so", async () => {
+  postFor.mockResolvedValue({ status: 200, data: { id: ID, status: "draft", version: "v3" } });
 
-  pick(5 * 1024 * 1024 + 1);
-  expect(screen.queryByRole("img")).toBeNull();
-  expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:chosen");
+  await expect(choosePicture(form({ id: ID, version: "v2", asset: PICTURE_ID }))).rejects.toThrow(`redirect:/admin/events/${ID}?notice=pictureSet`);
+
+  expect(postFor).toHaveBeenCalledWith(`/admin/events/${ID}/picture`, "t", { version: "v2", asset_id: PICTURE_ID });
 });
 
-const stored = { id: ID, version: "v1", title: "T", location: "L", description: "D", starts: "2098-09-01T12:00", ends: "2098-09-01T13:00", categories: [] };
-const click = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
-const removal = (container: HTMLElement) => container.querySelector('input[name="remove_image"]');
+test.each([
+  [409, "changed"],
+  [422, "needsDescription"],
+  [404, "pictureGone"],
+  [503, "noStorage"],
+  [500, "failed"],
+])("a picture answered with %i says %s", async (status, notice) => {
+  postFor.mockResolvedValue({ status, data: null });
 
-test("a saved picture can be marked for deletion and kept again before saving", () => {
-  const { container } = render(<EventForm categories={[]} event={{ ...stored, hasImage: true, imageUrl: "https://media.example/a.jpg" }} />);
-  expect(removal(container)).toBeNull();
-
-  click("Delete picture");
-  expect(removal(container)).toBeTruthy();
-  expect(screen.queryByRole("img")).toBeNull();
-  expect(screen.getByRole("status").textContent).toMatch(/when you save/);
-
-  click("Keep the picture");
-  expect(removal(container)).toBeNull();
-  expect(screen.getAllByRole("img")).toHaveLength(2);
+  await expect(choosePicture(form({ id: ID, version: "v2", asset: PICTURE_ID }))).rejects.toThrow(`?notice=${notice}`);
 });
 
-test("a chosen file can be cleared, which brings the saved picture back", () => {
-  URL.createObjectURL = vi.fn(() => "blob:chosen");
-  URL.revokeObjectURL = vi.fn();
-  render(<EventForm categories={[]} event={{ ...stored, hasImage: true, imageUrl: "https://media.example/a.jpg" }} />);
-  const field = screen.getByLabelText("Replace it with") as HTMLInputElement;
-  fireEvent.change(field, { target: { files: [new File(["x"], "a.jpg", { type: "image/jpeg" })] } });
-  expect(screen.queryByRole("button", { name: "Delete picture" })).toBeNull();
+test("a picture that is not an id never reaches the API", async () => {
+  await expect(choosePicture(form({ id: ID, version: "v2", asset: "../me" }))).rejects.toThrow("?notice=pictureGone");
+  await expect(choosePicture(form({ id: "../me", version: "v2", asset: PICTURE_ID }))).rejects.toThrow("redirect:/admin/events");
+  expect(postFor).not.toHaveBeenCalled();
+});
 
-  click("Clear chosen picture");
+test("removing the picture sends the version on screen", async () => {
+  post.mockResolvedValue(200);
 
-  expect(field.value).toBe("");
-  expect(screen.getAllByRole("img")[0].getAttribute("src")).toBe("https://media.example/a.jpg");
-  expect(screen.getByRole("button", { name: "Delete picture" })).toBeTruthy();
+  await expect(removePicture(form({ id: ID, version: "v2" }))).rejects.toThrow("?notice=pictureRemoved");
+
+  expect(post).toHaveBeenCalledWith(`/admin/events/${ID}/image/delete`, "t", { version: "v2" });
+});
+
+test("publishing without a description on the picture says what is missing", async () => {
+  post.mockResolvedValue(422);
+
+  await expect(publishEvent(form({ id: ID, version: "v1" }))).rejects.toThrow("?notice=needsDescription");
+});
+
+test("the event page shows the chosen picture in each frame, with the library to choose from", async () => {
+  const other = image({ id: "bbbbbbbb-1111-2222-3333-444444444444" });
+  await showWith({ picture: image() }, [image(), other]);
+
+  const frames = screen.getAllByRole("img").map((node) => node.getAttribute("src"));
+  expect(frames.length).toBeGreaterThanOrEqual(2);
+  expect(frames[0]).toBe(`/admin/images/file/${PICTURE_ID}/aaaaaaaa-1111-2222-3333-444444444444`);
+  expect(screen.getByText("Events list and event page")).toBeTruthy();
+  expect(screen.getByText("Home page")).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Remove picture" })).toBeTruthy();
+  // The picture in use is not offered again; the other one is.
+  expect(screen.getAllByRole("button", { name: "Use this picture" })).toHaveLength(1);
+  expect(screen.queryByText(/has no description yet/)).toBeNull();
+});
+
+test("a picture with no description is flagged, as the event cannot be published with it", async () => {
+  await showWith({ picture: image({ alt_text: null }) });
+
+  expect(screen.getByRole("status").textContent).toMatch(/no description yet/);
+});
+
+test("an older picture is shown with a note, and can be replaced", async () => {
+  process.env.MEDIA_BASE_URL = "https://media.example";
+  await showWith({ image_path: "event-images/old.jpg" });
+
+  expect(screen.getAllByRole("img")[0].getAttribute("src")).toBe("https://media.example/event-images/old.jpg");
+  expect(screen.getByText(/added the old way/)).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Remove picture" })).toBeTruthy();
+});
+
+test("someone who may only look sees the picture and no way to change it", async () => {
+  me = officer(["view.all"]);
+  await showWith({ picture: image(), can_edit: false, can_publish: false, can_delete: false });
+
+  expect(screen.getAllByRole("img").length).toBeGreaterThan(0);
+  expect(screen.queryByRole("button")).toBeNull();
 });

@@ -6,6 +6,11 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.modules.events.models import Event, EventCategory, EventStatus
+from app.modules.gallery.models import MediaAsset
+
+
+def asset(session: Session, asset_id: uuid.UUID) -> MediaAsset | None:
+    return session.get(MediaAsset, asset_id)
 
 
 def page(

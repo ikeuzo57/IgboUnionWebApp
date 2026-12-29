@@ -156,6 +156,33 @@ No critical or high findings. Open, accepted for now:
 - **Two photo limits exist side by side** until IMG-003: the old uploaders allow two photos being worked on at once; the new module has its own limit. A few photos could briefly overlap.
 - **Security review (IMG-001):** see the completion report.
 
+## Event pictures: follow-ups (IMG-003)
+
+- **Public bucket.** `media-public` must exist (public) in UAT and later production before an event with a
+  library picture can be published; without it publishing answers 503 and the event stays a draft.
+- **Removed pictures can linger.** Public files have random names and a one-year cache lifetime; after
+  unpublishing, Cloudflare or a browser may still serve a copy until it expires, and a copy someone
+  saved cannot be recalled. For an urgent removal purge the file's address in Cloudflare by hand: the
+  Audit Log entry `media.unpublish` lists the public file names that were taken down (random names,
+  no personal data), and `media.unpublish_incomplete` lists any that storage would not delete.
+  `python -m app.media_cleanup` also takes away copies an interrupted unpublish left (dry run lists them).
+- **Not done (low):** if the database connection drops right after a publish commits, the copies are
+  removed although the rows say they exist (publish again to recreate them); a cancelled event's
+  older-style `event-images/` file stays public (as before IMG-003); storage calls still happen
+  before the final transaction, so two sessions publishing the same picture is covered by a lock
+  and tests with one session standing in for both.
+- **Sponsors (IMG-003b) and gallery (IMG-003c)** still use the old one-file uploaders and public
+  buckets; the blur is fixed only for events until then. Each new owner must add its own "is it
+  published" test to `media/publication.py: is_published`.
+- **Old event pictures** (`events.image_path`) are not converted. Replacing one deletes its old file.
+- **Alt text can be removed after publishing** from the Images page; the public page then falls back
+  to the event title. Consider refusing to clear the description of a picture a published event uses.
+- **A published event's picture is public at once**; no per-picture switch (owner decision).
+- **New draft events** get their picture after the first save (the picture is a separate step, so a
+  picture never depends on whether the text could be saved).
+- **UAT evidence still to do** (server setup on hold): visual checks on the real site at 375, 768,
+  1440 and 1920 px, upload/publish load and storage figures, backup and restore of the buckets.
+
 ## Images page: follow-ups (IMG-002)
 
 - **A list endpoint was added to the media API** (`GET /api/v1/media/images`, finished pictures newest first, filter by use, 24 a page, `content.manage` or `view.all`), because the Images page needs one. Pictures made before the module (no purpose) and ones still being made are not listed. It does not say whether a picture is in use: deleting an used one answers 409 and the page says so.

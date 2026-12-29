@@ -9,10 +9,23 @@ from app.db import get_session
 from app.modules.events import repository
 from app.modules.events.schemas import CategoryOut, EventOut, EventPage
 from app.modules.events.service import Period, period_window
+from app.modules.media import publication
 
 router = APIRouter(tags=["events"])
 
 DbSession = Annotated[Session, Depends(get_session)]
+
+
+def _with_pictures(session: Session, events) -> list[EventOut]:
+    pictures = publication.public_pictures(
+        session, {event.image_asset_id for event in events if event.image_asset_id}
+    )
+    return [
+        EventOut.model_validate(event).model_copy(
+            update={"image": pictures.get(event.image_asset_id)}
+        )
+        for event in events
+    ]
 
 
 @router.get("/events", response_model=EventPage)
@@ -37,7 +50,8 @@ def list_events(
         limit=limit,
         offset=offset,
     )
-    return {"items": events, "total": total, "limit": limit, "offset": offset}
+    items = _with_pictures(session, events)
+    return {"items": items, "total": total, "limit": limit, "offset": offset}
 
 
 @router.get(
@@ -48,7 +62,7 @@ def get_event(session: DbSession, event_id: uuid.UUID):
     if event is None:
         # Same answer for missing and hidden events, so drafts cannot be probed.
         raise HTTPException(status_code=404, detail="Event not found")
-    return event
+    return _with_pictures(session, [event])[0]
 
 
 @router.get("/event-categories", response_model=list[CategoryOut])

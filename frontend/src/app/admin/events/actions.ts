@@ -2,10 +2,10 @@
 
 import { redirect } from "next/navigation";
 
-import { EVENT_ERRORS, IMAGE_MAX_BYTES } from "@/content/admin-events";
+import { EVENT_ERRORS } from "@/content/admin-events";
 import { UUID_SHAPE } from "@/lib/portal";
 import { fromZonedInput } from "@/lib/zoned-time";
-import { changeEvent, createEvent, updateEvent, uploadEventImage } from "@/services/admin-events";
+import { attachEventPicture, changeEvent, createEvent, updateEvent } from "@/services/admin-events";
 
 export type EventFormValues = {
   title: string;
@@ -32,11 +32,7 @@ export async function saveEvent(_previous: EventFormState, form: FormData): Prom
     categories: form.getAll("categories").map(String),
   };
   if (id && !UUID_SHAPE.test(id)) redirect("/admin/events");
-  const file = form.get("image");
-  const picture = file instanceof File && file.size > 0 ? file : null;
-  // The browser empties a file field after a failed save, so say to choose it again.
-  const refuse = (error: string): EventFormState => ({ error: picture ? `${error} ${EVENT_ERRORS.pictureAgain}` : error, values });
-  if (picture && picture.size > IMAGE_MAX_BYTES) return refuse(EVENT_ERRORS.pictureSize);
+  const refuse = (error: string): EventFormState => ({ error, values });
   if (!values.title || !values.location || !values.description || !values.starts || !values.ends) {
     return refuse(EVENT_ERRORS.missing);
   }
@@ -52,17 +48,27 @@ export async function saveEvent(_previous: EventFormState, form: FormData): Prom
   if (status === 409) return refuse(EVENT_ERRORS.changed);
   if (status === 422 || status === 413) return refuse(EVENT_ERRORS.refused);
   if (!data) return refuse(EVENT_ERRORS.failed);
+  redirect(`/admin/events/${data.id}?notice=${id ? "saved" : "created"}`);
+}
 
-  // The text is saved by now. A problem with the picture is reported on the event's own page.
-  let notice = id ? "saved" : "created";
-  if (picture) {
-    const sent = await uploadEventImage(data.id, data.version, picture).catch(() => unreachable);
-    if (sent.status !== 200) notice = sent.status === 422 ? "badPicture" : "noPicture";
-  } else if (id && form.get("remove_image")) {
-    const removed = await changeEvent(data.id, "image/delete", data.version).catch(() => 503);
-    if (removed !== 200) notice = "noPicture";
-  }
-  redirect(`/admin/events/${data.id}?notice=${notice}`);
+// Pictures change on their own, straight away, so that a picture from the library is never tied to
+// whether the text could be saved. Both name the version the person was looking at.
+async function pictureChange(form: FormData, change: (id: string, version: string, asset: string) => Promise<number>, done: string) {
+  const id = text(form, "id");
+  if (!UUID_SHAPE.test(id)) redirect("/admin/events");
+  const page = `/admin/events/${id}`;
+  const status = await change(id, text(form, "version"), text(form, "asset")).catch(() => 503);
+  if (status === 401) redirect(`/login?next=${encodeURIComponent(page)}`);
+  const notice = { 200: done, 404: "pictureGone", 409: "changed", 422: "needsDescription", 503: "noStorage" }[status] ?? "failed";
+  redirect(`${page}?notice=${notice}`);
+}
+
+export async function choosePicture(form: FormData): Promise<void> {
+  await pictureChange(form, attachEventPicture, "pictureSet");
+}
+
+export async function removePicture(form: FormData): Promise<void> {
+  await pictureChange(form, (id, version) => changeEvent(id, "image/delete", version), "pictureRemoved");
 }
 
 const DONE = { publish: "published", cancel: "cancelled", delete: "deleted" } as const;
@@ -73,7 +79,7 @@ async function act(action: keyof typeof DONE, form: FormData): Promise<void> {
   const status = await changeEvent(id, action, text(form, "version")).catch(() => 503);
   const page = `/admin/events/${id}`;
   if (status === 401) redirect(`/login?next=${encodeURIComponent(page)}`);
-  if (status !== 200) redirect(`${page}?notice=${status === 409 ? "changed" : "failed"}`);
+  if (status !== 200) redirect(`${page}?notice=${{ 409: "changed", 422: "needsDescription", 503: "noStorage" }[status] ?? "failed"}`);
   redirect(action === "delete" ? "/admin/events?view=drafts&notice=deleted" : `${page}?notice=${DONE[action]}`);
 }
 
