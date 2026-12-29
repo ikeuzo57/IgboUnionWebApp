@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 
 import { GALLERY_CATEGORIES } from "@/api/types";
 import { PhotoViewer } from "@/components/gallery/PhotoViewer";
-import { mediaUrl } from "@/lib/media";
+import { mediaUrl, publicSizes } from "@/lib/media";
 import { getGallery } from "@/services/galleries";
 
 type Props = { params: Promise<{ id: string }> };
@@ -21,11 +21,14 @@ export default async function GalleryAlbumPage({ params }: Props) {
   const category = GALLERY_CATEGORIES.find((c) => c.value === gallery.category)?.label;
   const photos = gallery.photos.map((photo) => ({
     id: photo.id,
-    src: mediaUrl(photo.storage_key),
+    // An older photo is one file; a photo from the image library offers every size.
+    src: photo.storage_key ? mediaUrl(photo.storage_key) : null,
     // The grid loads the small copy when there is one; the viewer opens the full picture.
     thumb: photo.thumb_key ? mediaUrl(photo.thumb_key) : null,
-    // Public images should carry alt text; fall back to the caption or the album title.
-    alt: photo.alt_text || photo.caption || gallery.title,
+    sizes: publicSizes(photo),
+    focal: { x: photo.focal_x, y: photo.focal_y },
+    // A photo marked as decoration is silent. Otherwise: its description, its caption or the title.
+    alt: photo.decorative ? "" : photo.alt_text || photo.caption || gallery.title,
     caption: photo.caption,
   }));
 

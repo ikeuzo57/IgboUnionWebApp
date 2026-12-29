@@ -21,7 +21,7 @@ from sqlalchemy.orm import Session
 from app.modules.auth.dependencies import CurrentUser
 from app.modules.auth.service import record_audit
 from app.modules.events.models import PUBLIC_STATUSES, Event
-from app.modules.gallery.models import MediaAsset
+from app.modules.gallery.models import Gallery, GalleryItem, GalleryStatus, MediaAsset
 from app.modules.media import repository
 from app.modules.media.models import MediaVariant
 from app.modules.media.schemas import PublicPicture, PublicPictureSize
@@ -75,7 +75,11 @@ def discard(storage: SupabaseStorage | None, copies: list[Copy] | list[str]) -> 
 
 
 def copy_to_public(
-    session: Session, storage: SupabaseStorage | None, asset_id: uuid.UUID
+    session: Session,
+    storage: SupabaseStorage | None,
+    asset_id: uuid.UUID,
+    *,
+    max_age: int | None = None,
 ) -> list[Copy]:
     """Copy every size that has no public copy yet. Nothing is recorded; the caller does that in
     its own transaction (record), or removes the copies (discard) if its change fails. The database
@@ -92,7 +96,13 @@ def copy_to_public(
     try:
         for variant_id, private_key in todo:
             key = f"{PUBLIC_BUCKET}/{uuid.uuid4().hex}.webp"
-            storage.upload(key, storage.download(private_key), MIME)
+            data = storage.download(private_key)
+            if max_age is None:
+                storage.upload(key, data, MIME)
+            else:
+                # Photos of people are cached for less, so a photo that is taken down stops
+                # being served within the time given.
+                storage.upload(key, data, MIME, max_age)
             made.append(Copy(variant_id, key))
     except Exception:
         discard(storage, made)
@@ -180,9 +190,68 @@ def sponsor_published(session: Session, asset_id: uuid.UUID) -> bool:
     )
 
 
+def gallery_published(session: Session, asset_id: uuid.UUID) -> bool:
+    """Whether a published album holds this photo."""
+    return (
+        session.scalar(
+            select(GalleryItem.gallery_id)
+            .join(Gallery, Gallery.id == GalleryItem.gallery_id)
+            .where(
+                GalleryItem.media_asset_id == asset_id, Gallery.status == GalleryStatus.PUBLISHED
+            )
+            .limit(1)
+        )
+        is not None
+    )
+
+
 def is_published(session: Session, asset_id: uuid.UUID) -> bool:
     """Whether a published record uses this picture. Each owner that goes public adds its test."""
-    return event_published(session, asset_id) or sponsor_published(session, asset_id)
+    return (
+        event_published(session, asset_id)
+        or sponsor_published(session, asset_id)
+        or gallery_published(session, asset_id)
+    )
+
+
+def has_public_copies(session: Session, asset_id: uuid.UUID) -> bool:
+    return any(size.public_key for size in repository.variants(session, asset_id))
+
+
+def with_public_copies(session: Session, asset_ids: list[uuid.UUID]) -> list[uuid.UUID]:
+    """Which of these pictures have a public copy of any size (one query)."""
+    if not asset_ids:
+        return []
+    found = set(
+        session.scalars(
+            select(MediaVariant.asset_id).where(
+                MediaVariant.asset_id.in_(asset_ids), MediaVariant.public_key.is_not(None)
+            )
+        )
+    )
+    return [asset_id for asset_id in asset_ids if asset_id in found]
+
+
+def fully_public(session: Session, asset_id: uuid.UUID) -> bool:
+    """Every size of the picture has a public copy."""
+    sizes = repository.variants(session, asset_id)
+    return bool(sizes) and all(size.public_key for size in sizes)
+
+
+def require_public(session: Session, asset_ids: list[uuid.UUID]) -> None:
+    """Lock these pictures (in a fixed order, after the record that uses them) and check that every
+    size has a public copy; Changed if one was withdrawn or removed meanwhile."""
+    for asset_id in sorted(asset_ids, key=str):
+        if repository.get(session, asset_id, lock=True) is None:
+            raise Changed
+        sizes = session.scalars(
+            select(MediaVariant)
+            .where(MediaVariant.asset_id == asset_id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        ).all()
+        if not sizes or not all(size.public_key for size in sizes):
+            raise Changed
 
 
 def withdraw(
@@ -196,7 +265,15 @@ def withdraw(
     if asset is None or is_published(session, asset_id):
         session.rollback()
         return True
-    sizes = [size for size in repository.variants(session, asset_id) if size.public_key]
+    # Read again under the lock, so keys another session just changed are not taken from a stale
+    # copy.
+    rows = session.scalars(
+        select(MediaVariant)
+        .where(MediaVariant.asset_id == asset_id)
+        .order_by(MediaVariant.width)
+        .execution_options(populate_existing=True)
+    )
+    sizes = [size for size in rows if size.public_key]
     keys = [size.public_key for size in sizes]
     for size in sizes:
         size.public_key = None

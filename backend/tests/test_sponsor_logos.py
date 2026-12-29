@@ -1,5 +1,6 @@
 """A sponsor's logo: attach and replace, public copies made at publish and removed when hidden."""
 
+import json
 import uuid
 
 import pytest
@@ -497,6 +498,10 @@ def test_a_logo_deleted_while_it_is_being_attached_is_not_found(
     assert current(api, secretary, sponsor)["picture"] is None
 
 
+def _canonical(detail: dict) -> str:
+    return json.dumps(detail, sort_keys=True)
+
+
 def test_the_audit_names_the_logo_that_was_replaced_or_removed(
     api, db_session, secretary, sponsor, make_logo
 ) -> None:
@@ -508,12 +513,14 @@ def test_the_audit_names_the_logo_that_was_replaced_or_removed(
     details = [
         row.detail
         for row in db_session.scalars(
-            select(AuditLog).where(AuditLog.action.startswith("sponsor.logo")).order_by(AuditLog.id)
+            select(AuditLog).where(AuditLog.action.startswith("sponsor.logo"))
         )
     ]
 
-    assert details == [
+    # In no particular order: the rows of one test share a timestamp.
+    expected = [
         {"picture": str(first), "from": None},
         {"picture": str(second), "from": str(first)},
         {"from": str(second)},
     ]
+    assert sorted(details, key=_canonical) == sorted(expected, key=_canonical)

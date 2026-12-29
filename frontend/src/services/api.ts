@@ -58,8 +58,9 @@ export async function post(path: string, token: string, body?: unknown): Promise
 }
 
 // Like post, for the changes whose answer is needed: the status, and the body when it worked.
-export async function postFor<T>(path: string, token: string, body: unknown): Promise<{ status: number; data: T | null }> {
-  return request<T>(path, token, JSON.stringify(body), "application/json", TIMEOUT_MS);
+export async function postFor<T>(path: string, token: string, body: unknown, slow = false): Promise<{ status: number; data: T | null }> {
+  // slow: a change that copies pictures between buckets, which takes a few seconds.
+  return request<T>(path, token, JSON.stringify(body), "application/json", slow ? PICTURE_TIMEOUT_MS : TIMEOUT_MS);
 }
 
 // A file, sent as it is. It takes longer than other requests: the API stores it elsewhere.

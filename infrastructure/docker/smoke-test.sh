@@ -45,6 +45,17 @@ code=$(big /admin/sponsors)
 [ "$code" != "413" ] || { echo "FAIL a logo-sized body to Sponsors management was refused" >&2; exit 1; }
 echo "ok   large bodies are accepted only by Events and Sponsors management"
 
+# The picture upload address takes a body of up to 12 MiB (and not more); the Gallery's pages no
+# longer take a large body.
+bigger() { head -c "$1" /dev/zero | tr '\000' 'x' | status --request POST --header 'content-type: application/octet-stream' --data-binary @- "$base$2"; }
+code=$(bigger 11000000 /admin/images/upload)
+[ "$code" != "413" ] || { echo "FAIL an 11 MB picture to the upload address was refused" >&2; exit 1; }
+code=$(bigger 13000000 /admin/images/upload)
+[ "$code" = "413" ] || { echo "FAIL a 13 MB body to the upload address: expected 413, got $code" >&2; exit 1; }
+code=$(big /admin/gallery)
+[ "$code" = "413" ] || { echo "FAIL a large body to Gallery Management: expected 413, got $code" >&2; exit 1; }
+echo "ok   the upload address takes up to 12 MB; Gallery Management takes small forms only"
+
 # Form posts are limited site-wide, because a Server Action is chosen by a header and not by the
 # address. Posts to an ordinary page must run into the limit...
 code=$(status "$base/login")

@@ -114,10 +114,12 @@ def shared_assets(session: Session, gallery_id: uuid.UUID, ids: list[uuid.UUID])
 
 
 def delete_item(session: Session, item: GalleryItem, asset: MediaAsset) -> bool:
-    """Remove the photo from its album. True when its file is used nowhere else and was removed."""
+    """Remove the photo from its album. True when an older-style photo's file is used nowhere else
+    and was removed. A photo from the image library is never deleted here: it goes back to the
+    library (the caller notes when it was released)."""
     session.delete(item)
     session.flush()
-    if shared_assets(session, item.gallery_id, [asset.id]):
+    if asset.purpose is not None or shared_assets(session, item.gallery_id, [asset.id]):
         return False
     session.delete(asset)
     session.flush()
@@ -125,6 +127,7 @@ def delete_item(session: Session, item: GalleryItem, asset: MediaAsset) -> bool:
 
 
 def delete_gallery(session: Session, gallery: Gallery, assets: list[MediaAsset]) -> None:
+    """The album, its items, and the older-style photos given (library photos are kept)."""
     session.execute(delete(GalleryItem).where(GalleryItem.gallery_id == gallery.id))
     for asset in assets:
         session.delete(asset)

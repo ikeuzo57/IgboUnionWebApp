@@ -1,4 +1,4 @@
-import type { PublicPicture } from "@/api/types";
+import type { PublicPictureSize } from "@/api/types";
 
 // Turns a stored relative key into a file address. Runs on the server only: the base address
 // (the public Storage bucket) comes from MEDIA_BASE_URL. Without it, or with a key that is
@@ -14,7 +14,7 @@ export function mediaUrl(storageKey: string): string | null {
 
 // The sizes of a published picture as addresses a page can use. A size whose key is not a plain
 // relative path (or any size, when no base address is set) is left out.
-export function publicSizes(picture: PublicPicture): { src: string; width: number }[] {
+export function publicSizes(picture: { sizes: PublicPictureSize[] }): { src: string; width: number }[] {
   return picture.sizes.flatMap((size) => {
     const src = mediaUrl(size.path);
     return src ? [{ src, width: size.width }] : [];

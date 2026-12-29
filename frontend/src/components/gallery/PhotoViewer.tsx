@@ -4,8 +4,12 @@ import { useRef, useState } from "react";
 
 import { ChevronLeftIcon, ChevronRightIcon, CloseIcon } from "@/components/icons";
 import { PhotoTile } from "@/components/gallery/PhotoTile";
+import type { ImageSize } from "@/components/media/ResponsiveImage";
 
-export type ViewerPhoto = { id: string; src: string | null; thumb?: string | null; alt: string; caption: string | null };
+export type ViewerPhoto = { id: string; src: string | null; thumb?: string | null; sizes?: ImageSize[]; focal?: { x: number; y: number }; alt: string; caption: string | null };
+
+// The sizes of a library photo, smallest first, as a srcset; the largest stands in for src.
+const offered = (photo: ViewerPhoto) => [...(photo.sizes ?? [])].sort((a, b) => a.width - b.width);
 
 // The grid of an album, and a full-size viewer. The viewer is a native modal dialog, so the
 // browser keeps keyboard focus inside it, closes it on Escape and returns focus to the photo
@@ -29,10 +33,10 @@ export function PhotoViewer({ photos }: { photos: ViewerPhoto[] }) {
             <button
               type="button"
               onClick={() => open(i)}
-              aria-label={`Open photo ${i + 1} of ${photos.length}: ${p.alt}`}
+              aria-label={`Open photo ${i + 1} of ${photos.length}${p.alt ? `: ${p.alt}` : ""}`}
               className="block w-full overflow-hidden rounded-lg"
             >
-              <PhotoTile src={p.thumb ?? p.src} className="aspect-[3/2] w-full transition-transform hover:scale-105" />
+              <PhotoTile src={p.thumb ?? p.src} sizes={p.sizes} focal={p.focal} displayWidths="(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw" className="aspect-[3/2] w-full transition-transform hover:scale-105" />
             </button>
           </li>
         ))}
@@ -53,7 +57,16 @@ export function PhotoViewer({ photos }: { photos: ViewerPhoto[] }) {
       >
         {photo ? (
           <figure>
-            {photo.src ? (
+            {offered(photo).length > 0 ? (
+              // eslint-disable-next-line @next/next/no-img-element -- the sizes are already made; Next's optimizer would resize them again
+              <img
+                src={offered(photo).at(-1)?.src}
+                srcSet={offered(photo).map((size) => `${size.src} ${size.width}w`).join(", ")}
+                sizes="(min-width: 1024px) 1024px, 96vw"
+                alt={photo.alt}
+                className="max-h-[75vh] w-full object-contain"
+              />
+            ) : photo.src ? (
               // eslint-disable-next-line @next/next/no-img-element -- files are served from the public bucket as they are
               <img src={photo.src} alt={photo.alt} className="max-h-[75vh] w-full object-contain" />
             ) : (
