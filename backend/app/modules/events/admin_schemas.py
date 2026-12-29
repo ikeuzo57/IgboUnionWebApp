@@ -5,6 +5,7 @@ from typing import Annotated, Literal
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from app.modules.events.models import EventStatus
+from app.modules.media.schemas import MediaImage
 from app.validation import TrimmedText, has_hidden_characters
 
 TITLE_MAX = 200
@@ -37,6 +38,8 @@ class AdminEventDetail(AdminEventSummary):
     description: str
     categories: list[str]
     image_path: str | None
+    # The picture from the image library, if one is chosen (it replaces image_path).
+    picture: MediaImage | None
     # Sent back with a change, so that nobody overwrites what they have not seen.
     version: datetime
     can_edit: bool
@@ -91,6 +94,13 @@ class VersionIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     version: AwareDatetime
+
+
+class PictureIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    version: AwareDatetime
+    asset_id: uuid.UUID
 
 
 class EventSaved(BaseModel):

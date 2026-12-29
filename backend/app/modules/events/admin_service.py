@@ -7,7 +7,6 @@ from datetime import UTC, datetime
 
 from sqlalchemy.orm import Session
 
-from app.images import clean_picture
 from app.modules.auth.dependencies import CurrentUser
 from app.modules.auth.service import record_audit
 from app.modules.events import admin_repository as repository
@@ -20,7 +19,9 @@ from app.modules.events.admin_schemas import (
     EventSaved,
     EventUpdateIn,
 )
-from app.modules.events.models import Event, EventStatus
+from app.modules.events.models import PUBLIC_STATUSES, Event, EventStatus
+from app.modules.media import publication
+from app.modules.media import service as media_service
 from app.storage import StorageUnavailable, SupabaseStorage
 
 logger = logging.getLogger(__name__)
@@ -48,6 +49,9 @@ class Conflict(Exception):  # noqa: N818
 
 class UnknownCategory(Exception):  # noqa: N818
     pass
+
+
+NeedsDescription = publication.NeedsDescription
 
 
 def _summary(event: Event) -> dict:
@@ -85,11 +89,18 @@ def read(session: Session, user: CurrentUser, event_id: uuid.UUID) -> AdminEvent
     if event is None:
         raise NotFound
     manage = MANAGE_PERMISSION in user.permissions
+    picture = None
+    if event.image_asset_id is not None:
+        try:
+            picture = media_service.read(session, user, event.image_asset_id)
+        except media_service.NotFound:
+            picture = None
     return AdminEventDetail(
         **_summary(event),
         description=event.description,
         categories=[category.code for category in event.categories],
         image_path=event.image_path,
+        picture=picture,
         version=event.updated_at,
         can_edit=manage and event.status in EDITABLE,
         can_publish=manage and event.status == EventStatus.DRAFT,
@@ -168,22 +179,60 @@ def _set_status(
     return EventSaved(id=event_id, status=status, version=moment)
 
 
-def publish(session: Session, user: CurrentUser, event_id: uuid.UUID, version: datetime):
-    return _set_status(
-        session,
-        user,
-        event_id,
-        version,
-        (EventStatus.DRAFT,),
-        EventStatus.PUBLISHED,
-        "publish",
-    )
+def publish(
+    session: Session,
+    storage: SupabaseStorage | None,
+    user: CurrentUser,
+    event_id: uuid.UUID,
+    version: datetime,
+) -> EventSaved:
+    """Publishing puts the event's picture on the public site too: its sizes are copied to the
+    public bucket first, and recorded together with the new status (or removed if that fails)."""
+    event = repository.get(session, event_id)
+    if event is None:
+        raise NotFound
+    if event.updated_at != version or event.status != EventStatus.DRAFT:
+        raise Conflict
+    asset_id = event.image_asset_id
+    copies: list[publication.Copy] = []
+    if asset_id is not None:
+        asset = _picture(session, user, asset_id)
+        if not publication.has_description(asset):
+            raise NeedsDescription
+        session.commit()
+        copies = publication.copy_to_public(session, storage, asset_id)
+    try:
+        event = _locked(session, event_id, version, (EventStatus.DRAFT,))
+        event.status = EventStatus.PUBLISHED
+        moment = datetime.now(UTC)
+        event.updated_at = moment
+        surplus = _record(session, user, asset_id, copies) if asset_id else []
+        _audit(session, user, "publish", event_id, {"from": EventStatus.DRAFT})
+        session.commit()
+    except Exception:
+        publication.discard(storage, copies)
+        raise
+    publication.discard(storage, surplus)
+    return EventSaved(id=event_id, status=EventStatus.PUBLISHED, version=moment)
 
 
-def cancel(session: Session, user: CurrentUser, event_id: uuid.UUID, version: datetime):
-    return _set_status(
+def cancel(
+    session: Session,
+    storage: SupabaseStorage | None,
+    user: CurrentUser,
+    event_id: uuid.UUID,
+    version: datetime,
+) -> EventSaved:
+    """A cancelled event leaves the public site, and so does its library picture's public copy (an
+    older-style picture file stays where it is, as before)."""
+    event = repository.get(session, event_id)
+    asset_id = event.image_asset_id if event else None
+    saved = _set_status(
         session, user, event_id, version, CANCELLABLE, EventStatus.CANCELLED, "cancel"
     )
+    if asset_id is not None:
+        publication.withdraw(session, storage, user, asset_id)
+    return saved
 
 
 def _discard(storage: SupabaseStorage | None, key: str | None) -> None:
@@ -197,40 +246,71 @@ def _discard(storage: SupabaseStorage | None, key: str | None) -> None:
         logger.warning("Stored picture was not deleted: %s", key)
 
 
-def set_image(
+def _picture(session: Session, user: CurrentUser, asset_id: uuid.UUID):
+    try:
+        return media_service.attachable(session, user, asset_id, "event")
+    except media_service.NotFound:
+        raise NotFound from None
+
+
+def _record(session: Session, user: CurrentUser, asset_id: uuid.UUID, copies):
+    """Records the copies; a picture that changed or went while they were made is a conflict."""
+    try:
+        return publication.record(session, user, asset_id, copies)
+    except publication.Changed:
+        session.rollback()
+        raise Conflict from None
+
+
+def _release(session: Session, asset_id: uuid.UUID | None) -> None:
+    """Note when a picture stopped being used; the 30 days before clean-up count from here."""
+    asset = repository.asset(session, asset_id) if asset_id else None
+    if asset is not None:
+        asset.released_at = datetime.now(UTC)
+
+
+def attach_picture(
     session: Session,
     storage: SupabaseStorage | None,
     user: CurrentUser,
     event_id: uuid.UUID,
     version: datetime,
-    data: bytes,
+    asset_id: uuid.UUID,
 ) -> EventSaved:
-    if storage is None:
-        raise StorageUnavailable
-    picture = clean_picture(data)
-    # Checked before uploading so a stale or forbidden change sends nothing, and again, with the
-    # row locked, afterwards. The row is not held while the file is on its way.
+    """Use a picture from the library for this event, replacing any other. On a public event the
+    new picture's sizes go public in the same step and the old one's are taken away."""
     event = repository.get(session, event_id)
     if event is None:
         raise NotFound
     if event.updated_at != version or event.status not in EDITABLE:
         raise Conflict
+    asset = _picture(session, user, asset_id)
+    public = event.status in PUBLIC_STATUSES
+    if public and not publication.has_description(asset):
+        raise NeedsDescription
+    # Ends the read, so the row is not held while files are copied.
     session.commit()
-    key = f"{BUCKET}/{uuid.uuid4().hex}.{picture.extension}"
-    storage.upload(key, picture.data, picture.content_type)
+    copies = publication.copy_to_public(session, storage, asset_id) if public else []
     try:
         event = _locked(session, event_id, version, EDITABLE)
-        previous = event.image_path
+        previous, legacy = event.image_asset_id, event.image_path
+        event.image_asset_id = asset_id
+        event.image_path = None
         moment = datetime.now(UTC)
-        event.image_path = key
         event.updated_at = moment
+        surplus = _record(session, user, asset_id, copies) if public else []
+        if previous is not None and previous != asset_id:
+            _release(session, previous)
         saved = EventSaved(id=event_id, status=event.status, version=moment)
-        _audit(session, user, "image.set", event_id)
+        _audit(session, user, "image.set", event_id, {"picture": str(asset_id)})
         session.commit()
     except Exception:
-        _discard(storage, key)
+        publication.discard(storage, copies)
         raise
-    _discard(storage, previous)
+    publication.discard(storage, surplus)
+    _discard(storage, legacy)
+    if previous is not None and previous != asset_id:
+        publication.withdraw(session, storage, user, previous)
     return saved
 
 
@@ -242,14 +322,18 @@ def remove_image(
     version: datetime,
 ) -> EventSaved:
     event = _locked(session, event_id, version, EDITABLE)
-    previous = event.image_path
+    previous, legacy = event.image_asset_id, event.image_path
     moment = datetime.now(UTC)
+    event.image_asset_id = None
     event.image_path = None
     event.updated_at = moment
+    _release(session, previous)
     saved = EventSaved(id=event_id, status=event.status, version=moment)
     _audit(session, user, "image.remove", event_id)
     session.commit()
-    _discard(storage, previous)
+    _discard(storage, legacy)
+    if previous is not None:
+        publication.withdraw(session, storage, user, previous)
     return saved
 
 
@@ -261,9 +345,10 @@ def delete(
     version: datetime,
 ):
     event = _locked(session, event_id, version, (EventStatus.DRAFT,))
-    picture = event.image_path
+    legacy = event.image_path
+    _release(session, event.image_asset_id)
     repository.delete(session, event)
     _audit(session, user, "delete", event_id)
     session.commit()
-    _discard(storage, picture)
+    _discard(storage, legacy)
     return EventSaved(id=event_id, status=EventStatus.DRAFT, version=version)

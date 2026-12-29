@@ -280,6 +280,32 @@ page is the only place that uses the image module until IMG-003.
 8. Open a picture's size address while signed out (`/admin/images/file/<id>/<size id>`): you are sent
    to sign in; nothing is shown.
 
+### Try event pictures from the image library (IMG-003)
+
+Events now use a picture from the Images library. Sponsors and the gallery still use their own
+pictures until IMG-003b and IMG-003c. Older events keep their old picture until you choose a new one.
+
+1. **Make the public bucket** (once, in the UAT project): Storage > New bucket, named `media-public`,
+   **Public bucket** on. The private `media-staging` bucket from the Images page must exist too. Pictures
+   you publish while testing are copied into `media-public`; cancelling the event removes them.
+2. Apply the migration: `uv run --env-file .env alembic upgrade head` from `backend/` (0019 adds one
+   column to events; downgrading forgets which picture each event used). `MEDIA_BASE_URL` in
+   `frontend/.env.local` is the same public base address as for event pictures (see below).
+3. Sign in as a Secretary or Content Manager and open an event (or add a draft: pictures are added
+   after the draft is saved). Under **Picture**: upload a new picture (it is used at once), or press
+   **Use this picture** on one already in the library. The two frames show how it will be trimmed.
+4. Set the focal point and a description on the picture's page. Without a description the event page
+   says so, and **Publish Event** is refused until it has one (or the picture is marked decorative).
+5. Publish the event and open Home, Events and the event's page. The picture should look sharp in each
+   frame: the browser takes the size that suits the frame (check in the browser's Network tab: the
+   small frames load a small file, not the 1280 one).
+6. Choose a different picture on the published event: the new copies appear and the old ones go.
+   **Cancel** the event or **Remove picture**: the picture disappears from the public site, and the
+   copies are removed from `media-public`. The private sizes stay in the library.
+7. The library's Delete button refuses a picture an event uses (the page says it is in use), and
+   works once it is removed.
+8. Sign in as a President or Vice President (view-all): the picture shows, with no buttons.
+
 ### Try Members
 
 1. Apply database changes: `uv run --env-file .env alembic upgrade head` (from `backend/`). This

@@ -78,3 +78,22 @@ class MediaImageUpdate(BaseModel):
         ):
             raise ValueError("a focal point has both x and y")
         return self
+
+
+class PublicPictureSize(BaseModel):
+    # A public storage key, "media-public/<name>.webp"; the site adds its public base address.
+    path: str
+    width: int
+    height: int
+
+
+class PublicPicture(BaseModel):
+    """What a visitor needs to show a published picture: no ids, no owner, no private key."""
+
+    alt_text: str | None
+    decorative: bool
+    width: int | None
+    height: int | None
+    focal_x: float
+    focal_y: float
+    sizes: list[PublicPictureSize]

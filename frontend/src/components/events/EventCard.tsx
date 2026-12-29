@@ -14,7 +14,7 @@ export function EventCard({ event, position = 0 }: { event: EventSummary; positi
     <li>
       <article className="flex flex-col gap-4 sm:flex-row sm:items-start sm:gap-5">
         <div className="shrink-0">
-          <EventImage path={event.image_path} title={event.title} />
+          <EventImage picture={event.image} path={event.image_path} title={event.title} />
         </div>
 
         <div className="flex gap-4 sm:flex-1">

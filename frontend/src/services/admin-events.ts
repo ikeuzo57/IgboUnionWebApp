@@ -1,7 +1,7 @@
 import type { AdminEventDetail, AdminEventPage, Category, EventInput, EventSaved } from "@/api/types";
 import { PAGE_SIZE, UUID_SHAPE, type EventView } from "@/lib/portal";
 
-import { get, post, postFor, upload } from "./api";
+import { get, post, postFor } from "./api";
 import { accessToken } from "./session";
 
 export async function listAdminEvents(view: EventView, page: number): Promise<AdminEventPage | null> {
@@ -38,11 +38,12 @@ export async function updateEvent(id: string, event: EventInput & { version: str
   return UUID_SHAPE.test(id) ? postFor<EventSaved>(`/admin/events/${id}`, token, event) : MISSING;
 }
 
-export async function uploadEventImage(id: string, version: string, file: Blob): Promise<Saved> {
+// Uses a picture from the image library for the event (replacing any other). Returns the status.
+export async function attachEventPicture(id: string, version: string, assetId: string): Promise<number> {
   const token = await accessToken();
-  if (!token) return SIGNED_OUT;
-  if (!UUID_SHAPE.test(id)) return MISSING;
-  return upload<EventSaved>(`/admin/events/${id}/image?${new URLSearchParams({ version })}`, token, file);
+  if (!token) return 401;
+  if (!UUID_SHAPE.test(id) || !UUID_SHAPE.test(assetId)) return 404;
+  return (await postFor<EventSaved>(`/admin/events/${id}/picture`, token, { version, asset_id: assetId })).status;
 }
 
 export async function changeEvent(id: string, action: "publish" | "cancel" | "delete" | "image/delete", version: string): Promise<number> {

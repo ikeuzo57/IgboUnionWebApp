@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { EventForm } from "@/components/admin/EventForm";
+import { EventPicture } from "@/components/admin/EventPicture";
 import { NoAccess, PortalShell } from "@/components/admin/PortalShell";
 import { EVENT_NOTICES, EVENT_STATUS_LABELS } from "@/content/admin-events";
 import { formatRange } from "@/lib/format";
@@ -10,6 +11,7 @@ import { mediaUrl } from "@/lib/media";
 import { UUID_SHAPE, canOpen } from "@/lib/portal";
 import { toZonedInput } from "@/lib/zoned-time";
 import { getAdminEvent, getEventCategories } from "@/services/admin-events";
+import { listImages } from "@/services/admin-images";
 import { portalUser } from "@/services/portal";
 
 import { cancelEvent, deleteEvent, publishEvent } from "../actions";
@@ -41,6 +43,7 @@ export default async function AdminEventPage({ params, searchParams }: Props) {
   const event = await getAdminEvent(id);
   if (!event) notFound();
   const categories = await getEventCategories();
+  const library = event.can_edit ? await listImages("event", 1) : null;
   const notice = noticeFor(EVENT_NOTICES, (await searchParams).notice);
   const hidden = { id: event.id, version: event.version };
   return (
@@ -80,8 +83,6 @@ export default async function AdminEventPage({ params, searchParams }: Props) {
               starts: toZonedInput(event.starts_at),
               ends: toZonedInput(event.ends_at),
               categories: event.categories,
-              hasImage: event.image_path !== null,
-              imageUrl: event.image_path ? mediaUrl(event.image_path) : null,
             }}
           />
         ) : (
@@ -91,6 +92,7 @@ export default async function AdminEventPage({ params, searchParams }: Props) {
           </div>
         )}
       </div>
+      <EventPicture event={event} legacyUrl={event.image_path ? mediaUrl(event.image_path) : null} library={library?.items ?? []} />
       {/* Neither can be undone, so each takes a second click. */}
       {event.can_cancel ? (
         <details className="mt-6 text-sm">
