@@ -227,6 +227,17 @@ def attachable(
     return asset
 
 
+def manifests(
+    session: Session, user: CurrentUser, assets: list[MediaAsset]
+) -> dict[uuid.UUID, MediaImage]:
+    """The manifests of several finished pictures an owning module shows to an officer who may
+    read them (one query for all the sizes). Pictures this person may not read are left out."""
+    readable = [a for a in assets if a.purpose is not None and a.status == "ready"]
+    readable = [a for a in readable if _can_read(session, user, a)]
+    sizes = repository.variants_for(session, [a.id for a in readable])
+    return {a.id: _manifest(session, user, a, sizes=sizes[a.id]) for a in readable}
+
+
 def list_images(
     session: Session, user: CurrentUser, purpose: str | None, limit: int, offset: int
 ) -> MediaImagePage:

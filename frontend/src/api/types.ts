@@ -48,13 +48,20 @@ export type GalleryCategory = (typeof GALLERY_CATEGORIES)[number]["value"];
 // storage_key is a relative key; mediaUrl() turns it into a file address on the server.
 export type Photo = {
   id: string;
-  storage_key: string;
+  // The file of an older photo. A photo from the image library has none: it has sizes instead.
+  storage_key: string | null;
   // The small copy for grids; null for photos that have none.
   thumb_key: string | null;
   alt_text: string | null;
+  decorative: boolean;
   caption: string | null;
   width: number | null;
   height: number | null;
+  // Where the subject is, 0 to 1 from the left and from the top; the grid trims around it.
+  focal_x: number;
+  focal_y: number;
+  // The public sizes of a photo from the image library (smallest first); empty for older photos.
+  sizes: PublicPictureSize[];
 };
 
 export type GallerySummary = {
@@ -124,9 +131,13 @@ export const PHOTO_FIELDS = [
   "storage_key",
   "thumb_key",
   "alt_text",
+  "decorative",
   "caption",
   "width",
   "height",
+  "focal_x",
+  "focal_y",
+  "sizes",
 ] as const satisfies (keyof Photo)[];
 export const GALLERY_SUMMARY_FIELDS = [
   "id",
@@ -512,12 +523,15 @@ export const CORRECT_INPUT_FIELDS = ["seen_status", "new_status", "reason"] as c
 export type AdminAlbumStatus = "draft" | "published";
 export type AdminPhoto = {
   id: string;
-  storage_key: string;
+  // The file of an older photo; a photo from the image library has none (see picture).
+  storage_key: string | null;
   thumb_key: string | null;
   alt_text: string | null;
   caption: string | null;
   width: number | null;
   height: number | null;
+  // The photo as the image library holds it (null for an older photo), for previews.
+  picture: MediaImage | null;
 };
 export type AdminAlbum = {
   id: string;
@@ -544,23 +558,28 @@ export type AdminAlbumDetail = {
   can_publish: boolean;
   can_unpublish: boolean;
   can_delete: boolean;
+  // Photos of a draft album whose public copies are still there (an unfinished publish or unpublish).
+  public_copies_left: number;
 };
 export type EventChoice = { id: string; title: string; starts_at: string };
 export type EventChoices = { items: EventChoice[] };
 export type AlbumSaved = { id: string; version: string | null };
 export type PhotoSaved = { id: string; photo_count: number };
+// Publishing or taking down a big album happens a few photos at a time: done false means call again.
+export type StepResult = { done: boolean; remaining: number; total: number; version: string | null; files_left: number };
 export const ALBUM_TITLE_MAX = 200;
 export const PHOTO_ALT_MAX = 300;
 export const PHOTO_CAPTION_MAX = 300;
-export const ADMIN_PHOTO_FIELDS = ["id", "storage_key", "thumb_key", "alt_text", "caption", "width", "height"] as const satisfies (keyof AdminPhoto)[];
+export const ADMIN_PHOTO_FIELDS = ["id", "storage_key", "thumb_key", "alt_text", "caption", "width", "height", "picture"] as const satisfies (keyof AdminPhoto)[];
 export const ADMIN_ALBUM_FIELDS = ["id", "title", "category", "status", "published_at", "event_id", "photo_count", "cover"] as const satisfies (keyof AdminAlbum)[];
 export const ADMIN_ALBUM_PAGE_FIELDS = ["items", "total", "limit", "offset"] as const satisfies (keyof AdminAlbumPage)[];
-export const ADMIN_ALBUM_DETAIL_FIELDS = ["id", "title", "category", "status", "published_at", "event_id", "version", "photos", "max_photos", "can_manage", "can_publish", "can_unpublish", "can_delete"] as const satisfies (keyof AdminAlbumDetail)[];
+export const ADMIN_ALBUM_DETAIL_FIELDS = ["id", "title", "category", "status", "published_at", "event_id", "version", "photos", "max_photos", "can_manage", "can_publish", "can_unpublish", "can_delete", "public_copies_left"] as const satisfies (keyof AdminAlbumDetail)[];
 export const EVENT_CHOICE_FIELDS = ["id", "title", "starts_at"] as const satisfies (keyof EventChoice)[];
 export const EVENT_CHOICES_FIELDS = ["items"] as const satisfies (keyof EventChoices)[];
 export const ALBUM_INPUT_FIELDS = ["title", "category", "event_id"] as const;
 export const ALBUM_SAVED_FIELDS = ["id", "version"] as const satisfies (keyof AlbumSaved)[];
 export const PHOTO_SAVED_FIELDS = ["id", "photo_count"] as const satisfies (keyof PhotoSaved)[];
+export const STEP_RESULT_FIELDS = ["done", "remaining", "total", "version", "files_left"] as const satisfies (keyof StepResult)[];
 export const PHOTO_UPDATE_INPUT_FIELDS = ["alt_text", "caption"] as const;
 
 // User roles (officers only).

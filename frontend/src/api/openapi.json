@@ -3177,7 +3177,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/GallerySaved"
+                  "$ref": "#/components/schemas/StepResult"
                 }
               }
             }
@@ -3242,7 +3242,62 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/GallerySaved"
+                  "$ref": "#/components/schemas/StepResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "Not allowed"
+          },
+          "404": {
+            "description": "No such album or photo"
+          },
+          "409": {
+            "description": "Changed by someone else, or not allowed now"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/galleries/{gallery_id}/withdraw": {
+      "post": {
+        "tags": [
+          "gallery-management"
+        ],
+        "summary": "Withdraw Album",
+        "operationId": "withdraw_album_api_v1_admin_galleries__gallery_id__withdraw_post",
+        "parameters": [
+          {
+            "name": "gallery_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Gallery Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StepResult"
                 }
               }
             }
@@ -3308,6 +3363,71 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/GallerySaved"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "Not allowed"
+          },
+          "404": {
+            "description": "No such album or photo"
+          },
+          "409": {
+            "description": "Changed by someone else, or not allowed now"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/galleries/{gallery_id}/photos": {
+      "post": {
+        "tags": [
+          "gallery-management"
+        ],
+        "summary": "Add Photo",
+        "operationId": "add_photo_api_v1_admin_galleries__gallery_id__photos_post",
+        "parameters": [
+          {
+            "name": "gallery_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Gallery Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddPhotoIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhotoSaved"
                 }
               }
             }
@@ -3532,102 +3652,6 @@
                 "schema": {
                   "$ref": "#/components/schemas/HTTPValidationError"
                 }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/admin/galleries/{gallery_id}/photos": {
-      "post": {
-        "tags": [
-          "gallery-management"
-        ],
-        "summary": "Add Photo",
-        "operationId": "add_photo_api_v1_admin_galleries__gallery_id__photos_post",
-        "parameters": [
-          {
-            "name": "gallery_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "title": "Gallery Id"
-            }
-          },
-          {
-            "name": "alt_text",
-            "in": "query",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 300,
-              "title": "Alt Text"
-            }
-          },
-          {
-            "name": "caption",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "maxLength": 300
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Caption"
-            }
-          }
-        ],
-        "responses": {
-          "201": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PhotoSaved"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Not signed in"
-          },
-          "403": {
-            "description": "Not allowed"
-          },
-          "404": {
-            "description": "No such album or photo"
-          },
-          "409": {
-            "description": "Changed by someone else, or not allowed now"
-          },
-          "413": {
-            "description": "Too large"
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        },
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/octet-stream": {
-              "schema": {
-                "format": "binary"
               }
             }
           }
@@ -5159,6 +5183,33 @@
   },
   "components": {
     "schemas": {
+      "AddPhotoIn": {
+        "properties": {
+          "asset_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Asset Id"
+          },
+          "caption": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Caption"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "asset_id"
+        ],
+        "title": "AddPhotoIn"
+      },
       "AdminEventDetail": {
         "properties": {
           "id": {
@@ -5483,6 +5534,10 @@
           "can_delete": {
             "type": "boolean",
             "title": "Can Delete"
+          },
+          "public_copies_left": {
+            "type": "integer",
+            "title": "Public Copies Left"
           }
         },
         "type": "object",
@@ -5499,7 +5554,8 @@
           "can_manage",
           "can_publish",
           "can_unpublish",
-          "can_delete"
+          "can_delete",
+          "public_copies_left"
         ],
         "title": "AdminGalleryDetail"
       },
@@ -5542,7 +5598,14 @@
             "title": "Id"
           },
           "storage_key": {
-            "type": "string",
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Storage Key"
           },
           "thumb_key": {
@@ -5599,6 +5662,16 @@
               }
             ],
             "title": "Height"
+          },
+          "picture": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MediaImage"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -9001,7 +9074,14 @@
             "title": "Id"
           },
           "storage_key": {
-            "type": "string",
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Storage Key"
           },
           "thumb_key": {
@@ -9025,6 +9105,11 @@
               }
             ],
             "title": "Alt Text"
+          },
+          "decorative": {
+            "type": "boolean",
+            "title": "Decorative",
+            "default": false
           },
           "caption": {
             "anyOf": [
@@ -9058,6 +9143,24 @@
               }
             ],
             "title": "Height"
+          },
+          "focal_x": {
+            "type": "number",
+            "title": "Focal X",
+            "default": 0.5
+          },
+          "focal_y": {
+            "type": "number",
+            "title": "Focal Y",
+            "default": 0.5
+          },
+          "sizes": {
+            "items": {
+              "$ref": "#/components/schemas/PublicPictureSize"
+            },
+            "type": "array",
+            "title": "Sizes",
+            "default": []
           }
         },
         "type": "object",
@@ -9095,9 +9198,15 @@
       "PhotoUpdateIn": {
         "properties": {
           "alt_text": {
-            "type": "string",
-            "maxLength": 300,
-            "minLength": 1,
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Alt Text"
           },
           "caption": {
@@ -9115,9 +9224,6 @@
         },
         "additionalProperties": false,
         "type": "object",
-        "required": [
-          "alt_text"
-        ],
         "title": "PhotoUpdateIn"
       },
       "PictureIn": {
@@ -10275,6 +10381,47 @@
           "status"
         ],
         "title": "StatusOut"
+      },
+      "StepResult": {
+        "properties": {
+          "done": {
+            "type": "boolean",
+            "title": "Done"
+          },
+          "remaining": {
+            "type": "integer",
+            "title": "Remaining"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          },
+          "files_left": {
+            "type": "integer",
+            "title": "Files Left",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "done",
+          "remaining",
+          "total"
+        ],
+        "title": "StepResult",
+        "description": "Publishing or taking down a big album happens a few photos at a time. Not done means the\nsame call is made again; the album changes state only when it is done (publish) or at once\n(unpublish, which then removes the public copies a few at a time)."
       },
       "ValidationError": {
         "properties": {

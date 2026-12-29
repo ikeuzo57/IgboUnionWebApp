@@ -156,6 +156,30 @@ No critical or high findings. Open, accepted for now:
 - **Two photo limits exist side by side** until IMG-003: the old uploaders allow two photos being worked on at once; the new module has its own limit. A few photos could briefly overlap.
 - **Security review (IMG-001):** see the completion report.
 
+## Gallery photos: follow-ups (IMG-003c)
+
+- **Publish and take-down work a few photos at a time** (3 to copy, 8 to remove per call) because one request
+  cannot move 400 files. An album is public only when every photo is copied. A publish or unpublish left
+  half done leaves public copies of a draft album's photos (random names, not listed anywhere): the album
+  page then shows "Finish Removing Public Copies", and `python -m app.media_cleanup --confirm` also removes
+  them (the dry run lists them). If storage will not delete a file during an unpublish the page says so and
+  the file names are in the Audit Log (`media.unpublish_incomplete`); clean-up cannot find those, because
+  the database no longer holds their keys (remove them by hand).
+- **Cache lifetime is one day** for gallery copies (photos of people), so a taken-down photo can stay in a
+  browser or Cloudflare for a day, and a saved copy cannot be recalled. Events and sponsors stay at one year.
+- **Photos already in albums are not converted** (old `gallery-photos` bucket, 480 px thumbnail, full file
+  up to 1600 px): they can still look soft in the grid. Removing one still deletes its file at once.
+- **Editing a library photo's description from an album changes it everywhere** the photo is used.
+- **Removing a photo or deleting a draft album can leave public files** behind if storage is down; they are
+  logged by their random names and `media_cleanup` finds the ones whose keys are still recorded.
+- **Nginx.** `infrastructure/nginx/default.conf` now has a dedicated `= /admin/images/upload` location (12.1 MB
+  body, 30 uploads a minute after a burst of 10, 4 at once per address, 90 s timeouts), checked by the smoke
+  test; `/admin/gallery` no longer takes a large body (each photo added is one small form post, still limited
+  to 40 a minute, which the uploader spaces out). The 6 MB allowance for `/admin/events` and
+  `/admin/sponsors` is no longer needed and can be trimmed. The server (DigitalOcean) setup is still on hold,
+  so none of this runs outside the local Docker stack yet.
+- **Bulk import (ADM-012b)** is still to do; it should reuse the library upload and "add to album" steps.
+
 ## Sponsor logos: follow-ups (IMG-003b)
 
 - Same bucket needs and takedown behaviour as event pictures (see the IMG-003 section): public files have

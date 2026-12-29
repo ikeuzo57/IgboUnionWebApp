@@ -5,6 +5,7 @@ from typing import Literal
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validator
 
 from app.modules.gallery.models import GalleryCategory
+from app.modules.media.schemas import MediaImage
 from app.validation import TrimmedText, has_hidden_characters
 
 TITLE_MAX = 200
@@ -28,12 +29,15 @@ def _one_line(value: str | None) -> str | None:
 
 class AdminPhoto(BaseModel):
     id: uuid.UUID
-    storage_key: str
+    # The file of an older photo; a photo from the image library has none (see picture).
+    storage_key: str | None
     thumb_key: str | None
     alt_text: str | None
     caption: str | None
     width: int | None
     height: int | None
+    # The photo as the image library holds it (null for an older photo), for previews.
+    picture: MediaImage | None = None
 
 
 class AdminGallery(BaseModel):
@@ -65,10 +69,13 @@ class AdminGalleryDetail(BaseModel):
     photos: list[AdminPhoto]
     max_photos: int
     can_manage: bool
-    # Draft with at least one photo, and every photo described.
+    # Draft with at least one photo.
     can_publish: bool
     can_unpublish: bool
     can_delete: bool
+    # Photos of a draft album whose public copies are still there (an unpublish or a publish that
+    # was not finished); the album page offers to finish removing them.
+    public_copies_left: int
 
 
 class EventChoice(BaseModel):
@@ -106,10 +113,34 @@ class GallerySaved(BaseModel):
     version: AwareDatetime | None = None
 
 
+class AddPhotoIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    asset_id: uuid.UUID
+    caption: TrimmedText | None = Field(default=None, max_length=CAPTION_MAX)
+
+    _line = field_validator("caption")(_one_line)
+
+
+class StepResult(BaseModel):
+    """Publishing or taking down a big album happens a few photos at a time. Not done means the
+    same call is made again; the album changes state only when it is done (publish) or at once
+    (unpublish, which then removes the public copies a few at a time)."""
+
+    done: bool
+    # Photos still to copy (publish) or whose public copies are still to be removed (unpublish).
+    remaining: int
+    total: int
+    version: AwareDatetime | None = None
+    # Public files storage would not delete in this step (they are named in the Audit Log).
+    files_left: int = 0
+
+
 class PhotoUpdateIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    alt_text: TrimmedText = Field(min_length=1, max_length=ALT_MAX)
+    # Left empty, the public page describes the photo by its album's title.
+    alt_text: TrimmedText | None = Field(default=None, max_length=ALT_MAX)
     caption: TrimmedText | None = Field(default=None, max_length=CAPTION_MAX)
 
     _lines = field_validator("alt_text", "caption")(_one_line)

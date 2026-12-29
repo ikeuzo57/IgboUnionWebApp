@@ -5,17 +5,21 @@ import { notFound } from "next/navigation";
 import { PHOTO_ALT_MAX, PHOTO_CAPTION_MAX } from "@/api/types";
 import { AlbumForm } from "@/components/admin/AlbumForm";
 import { NoAccess, PortalShell } from "@/components/admin/PortalShell";
-import { PhotoUploader } from "@/components/admin/PhotoUploader";
+import { AlbumPhotoUploader } from "@/components/admin/AlbumPhotoUploader";
+import { PublishAlbum } from "@/components/admin/PublishAlbum";
 import { FIELD } from "@/components/auth/AuthCard";
 import { PhotoTile } from "@/components/gallery/PhotoTile";
-import { ALBUM_NOTICES, STATUS_COLOURS, STATUS_LABELS } from "@/content/admin-gallery";
+import { previewSizes } from "@/components/media/ImageTile";
+import { ResponsiveImage } from "@/components/media/ResponsiveImage";
+import { ALBUM_NOTICES, PHOTO_DESCRIPTION_HELP, STATUS_COLOURS, STATUS_LABELS } from "@/content/admin-gallery";
 import { mediaUrl } from "@/lib/media";
 import { noticeFor } from "@/lib/notices";
 import { UUID_SHAPE, canOpen } from "@/lib/portal";
 import { getAlbum, listEventChoices } from "@/services/admin-gallery";
+import { listImages } from "@/services/admin-images";
 import { portalUser } from "@/services/portal";
 
-import { deleteAlbum, movePhoto, publishAlbum, removePhoto, unpublishAlbum, updatePhoto } from "../actions";
+import { deleteAlbum, movePhoto, removePhoto, updatePhoto, useLibraryPhoto } from "../actions";
 
 export const metadata: Metadata = { title: "Album | Igbo Union of Saint Louis" };
 
@@ -35,6 +39,11 @@ export default async function AdminAlbumPage({ params, searchParams }: Props) {
   const notice = noticeFor(ALBUM_NOTICES, (await searchParams).notice);
   const manage = album.can_manage;
   const events = manage ? ((await listEventChoices())?.items ?? []) : [];
+  const room = album.max_photos - album.photos.length;
+  // Photos already in the library that this album does not hold yet.
+  const library = manage && room > 0 ? ((await listImages("gallery", 1))?.items ?? []) : [];
+  const inAlbum = new Set(album.photos.map((photo) => photo.id));
+  const others = library.filter((image) => !inAlbum.has(image.id));
   const hidden = { id: album.id, version: album.version };
   const last = album.photos.length - 1;
   return (
@@ -60,17 +69,24 @@ export default async function AdminAlbumPage({ params, searchParams }: Props) {
         </p>
       ) : null}
       {manage && (album.can_publish || album.can_unpublish) ? (
-        <form action={album.can_publish ? publishAlbum : unpublishAlbum} className="mt-4">
-          <input type="hidden" name="id" value={hidden.id} />
-          <input type="hidden" name="version" value={hidden.version} />
-          <button type="submit" className={album.can_publish ? "rounded-md bg-brand-green px-4 py-2 font-semibold text-white hover:bg-brand-green-dark" : "rounded-md border border-brand-green px-4 py-2 font-semibold text-brand-green hover:bg-brand-green-soft"}>
-            {album.can_publish ? "Publish Album" : "Unpublish Album"}
-          </button>
-          {album.can_publish ? <p className="mt-1 text-xs text-muted">Save any changes first: this publishes what is saved.</p> : null}
-        </form>
+        <PublishAlbum
+          key={album.version}
+          id={hidden.id}
+          version={hidden.version}
+          mode={album.can_publish ? "publish" : "unpublish"}
+          note={album.can_publish ? "Save any changes first: this publishes what is saved. A big album is published a few photos at a time." : undefined}
+        />
+      ) : null}
+      {manage && album.status === "draft" && album.public_copies_left > 0 ? (
+        <div className="mt-4 rounded-md bg-brand-gold-soft p-3 text-sm">
+          <p>
+            {album.public_copies_left} {album.public_copies_left === 1 ? "photo of this draft still has" : "photos of this draft still have"} public copies left by an unfinished publish or unpublish. They are not listed anywhere, but anyone holding a photo&apos;s address can open it.
+          </p>
+          <PublishAlbum key={`left-${album.version}`} id={hidden.id} version={hidden.version} mode="withdraw" label={`Finish Removing Public Copies (${album.public_copies_left})`} />
+        </div>
       ) : null}
       {manage && album.status === "draft" && !album.can_publish ? (
-        <p className="mt-4 rounded-md bg-brand-gold-soft p-3 text-sm">To publish this album, add at least one photo and describe every photo.</p>
+        <p className="mt-4 rounded-md bg-brand-gold-soft p-3 text-sm">To publish this album, add at least one photo.</p>
       ) : null}
       {manage ? (
         <section aria-labelledby="details" className="mt-6">
@@ -83,8 +99,29 @@ export default async function AdminAlbumPage({ params, searchParams }: Props) {
       ) : null}
       {manage ? (
         <div className="mt-6">
-          <PhotoUploader albumId={album.id} albumTitle={album.title} room={album.max_photos - album.photos.length} />
+          <AlbumPhotoUploader albumId={album.id} room={room} />
         </div>
+      ) : null}
+      {manage && others.length > 0 ? (
+        <section aria-labelledby="library" className="mt-6 rounded-xl border border-gray-200 bg-white p-6 text-sm shadow-sm">
+          <h2 id="library" className="font-bold">
+            Use photos from the library
+          </h2>
+          <ul className="mt-3 grid gap-3 sm:grid-cols-3 lg:grid-cols-4">
+            {others.map((image) => (
+              <li key={image.id} className="overflow-hidden rounded-lg border border-gray-200">
+                <ResponsiveImage sizes={previewSizes(image)} alt={image.alt_text ?? "A library photo"} decorative={image.decorative} width={image.width} height={image.height} ratio={3 / 2} focal={{ x: image.focal_x, y: image.focal_y }} displayWidths="(min-width: 640px) 200px, 100vw" />
+                <form action={useLibraryPhoto} className="p-2">
+                  <input type="hidden" name="id" value={album.id} />
+                  <input type="hidden" name="asset" value={image.id} />
+                  <button type="submit" className="rounded-md border border-brand-green px-3 py-1.5 text-sm font-semibold text-brand-green hover:bg-brand-green-soft">
+                    Add to this album
+                  </button>
+                </form>
+              </li>
+            ))}
+          </ul>
+        </section>
       ) : null}
       <section aria-labelledby="photos" className="mt-6">
         <h2 id="photos" className="mb-2 font-bold">
@@ -97,7 +134,13 @@ export default async function AdminAlbumPage({ params, searchParams }: Props) {
             {album.photos.map((photo, index) => (
               <li key={photo.id} className="rounded-xl border border-gray-200 bg-white p-4 text-sm shadow-sm">
                 <div className="flex flex-col gap-4 sm:flex-row">
-                  <PhotoTile src={mediaUrl(photo.thumb_key ?? photo.storage_key)} className="aspect-[4/3] w-full rounded-lg sm:w-48" />
+                  {photo.picture ? (
+                    <div className="w-full sm:w-48">
+                      <ResponsiveImage sizes={previewSizes(photo.picture)} alt={photo.alt_text ?? "A photo in this album"} decorative={photo.picture.decorative} ratio={3 / 2} focal={{ x: photo.picture.focal_x, y: photo.picture.focal_y }} displayWidths="(min-width: 640px) 192px, 100vw" className="rounded-lg" />
+                    </div>
+                  ) : (
+                    <PhotoTile src={photo.thumb_key ?? photo.storage_key ? mediaUrl((photo.thumb_key ?? photo.storage_key) as string) : null} className="aspect-[4/3] w-full rounded-lg sm:w-48" />
+                  )}
                   <div className="min-w-0 flex-1">
                     <p className="text-xs text-muted">
                       Photo {index + 1}
@@ -109,7 +152,8 @@ export default async function AdminAlbumPage({ params, searchParams }: Props) {
                         <input type="hidden" name="photo" value={photo.id} />
                         <label className="block font-semibold">
                           Description
-                          <input name="alt_text" required maxLength={PHOTO_ALT_MAX} defaultValue={photo.alt_text ?? ""} className={FIELD} />
+                          <input name="alt_text" maxLength={PHOTO_ALT_MAX} defaultValue={photo.alt_text ?? ""} placeholder={`Left empty: "Photo from ${album.title}"`} className={FIELD} />
+                          <span className="block text-xs font-normal text-muted">{PHOTO_DESCRIPTION_HELP}</span>
                         </label>
                         <label className="block font-semibold">
                           Caption (optional)
@@ -160,7 +204,7 @@ export default async function AdminAlbumPage({ params, searchParams }: Props) {
       {manage && album.can_delete ? (
         <details className="mt-6 text-sm">
           <summary className="cursor-pointer font-semibold text-brand-red">Delete this draft album</summary>
-          <p className="my-3 text-muted">The album and all its photos are removed for good.</p>
+          <p className="my-3 text-muted">The album is removed for good. Photos from the library go back to the library; older photos are deleted.</p>
           <form action={deleteAlbum}>
             <input type="hidden" name="id" value={hidden.id} />
             <input type="hidden" name="version" value={hidden.version} />
