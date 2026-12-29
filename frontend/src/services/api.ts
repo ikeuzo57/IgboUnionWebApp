@@ -9,6 +9,8 @@ function apiUrl(): string {
 }
 const TIMEOUT_MS = 8000;
 const UPLOAD_TIMEOUT_MS = 40_000;
+// A large photo may wait for its turn (up to ten seconds) and take several seconds to process.
+const PICTURE_TIMEOUT_MS = 60_000;
 
 export class ApiError extends Error {
   constructor(readonly status: number | null) {
@@ -73,6 +75,39 @@ async function request<T>(path: string, token: string, body: BodyInit, type: str
       headers: { accept: "application/json", authorization: `Bearer ${token}`, "content-type": type },
       body,
       signal: AbortSignal.timeout(timeout),
+    });
+    return { status: response.status, data: response.ok ? ((await response.json()) as T) : null };
+  } catch {
+    throw new ApiError(null);
+  }
+}
+
+// A private file read as the signed-in person (a stored picture size). Only the status, the type and
+// the bytes come back; the caller decides what to pass on.
+export async function getBytes(path: string, token: string, maxBytes: number): Promise<{ status: number; type: string | null; data: ArrayBuffer | null }> {
+  try {
+    const response = await fetch(`${apiUrl()}/api/v1${path}`, {
+      cache: "no-store",
+      headers: { authorization: `Bearer ${token}` },
+      signal: AbortSignal.timeout(UPLOAD_TIMEOUT_MS),
+    });
+    if (!response.ok) return { status: response.status, type: null, data: null };
+    const data = await response.arrayBuffer();
+    return data.byteLength > maxBytes ? { status: 502, type: null, data: null } : { status: 200, type: response.headers.get("content-type"), data };
+  } catch {
+    throw new ApiError(null);
+  }
+}
+
+// A picture sent as it is, with the retry key that makes a repeat of the same request harmless.
+export async function sendPicture<T>(path: string, token: string, file: ArrayBuffer, retryKey: string): Promise<{ status: number; data: T | null }> {
+  try {
+    const response = await fetch(`${apiUrl()}/api/v1${path}`, {
+      method: "POST",
+      cache: "no-store",
+      headers: { accept: "application/json", authorization: `Bearer ${token}`, "content-type": "application/octet-stream", "idempotency-key": retryKey },
+      body: file,
+      signal: AbortSignal.timeout(PICTURE_TIMEOUT_MS),
     });
     return { status: response.status, data: response.ok ? ((await response.json()) as T) : null };
   } catch {

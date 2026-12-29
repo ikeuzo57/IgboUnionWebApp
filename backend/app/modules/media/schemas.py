@@ -50,6 +50,11 @@ class MediaImage(BaseModel):
     can_change: bool
 
 
+class MediaImagePage(BaseModel):
+    items: list[MediaImage]
+    total: int
+
+
 class MediaImageUpdate(BaseModel):
     """Only the fields sent are changed. Nothing here can name a bucket, a path or publish."""
 

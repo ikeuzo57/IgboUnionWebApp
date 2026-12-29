@@ -23,7 +23,12 @@ from app.modules.auth.service import record_audit
 from app.modules.gallery.models import MediaAsset
 from app.modules.media import processing, repository
 from app.modules.media.models import MediaUploadKey, MediaVariant
-from app.modules.media.schemas import MediaImage, MediaImageUpdate, MediaVariantOut
+from app.modules.media.schemas import (
+    MediaImage,
+    MediaImagePage,
+    MediaImageUpdate,
+    MediaVariantOut,
+)
 from app.storage import StorageUnavailable, SupabaseStorage
 
 logger = logging.getLogger(__name__)
@@ -33,6 +38,7 @@ MIME = "image/webp"
 OPERATION = "upload"
 MANAGE_PERMISSION = "content.manage"
 READ_PERMISSIONS = frozenset({"content.manage", "view.all"})
+AVATAR_LIST_PERMISSIONS = frozenset({"members.read", "view.all"})
 # How much one person may upload: a member only ever needs their own photo, an officer may load a
 # whole album. The limits keep one person from using up the processor or the storage.
 MEMBER_UPLOADS_PER_HOUR = 5
@@ -171,8 +177,16 @@ def _visible(session: Session, user: CurrentUser, asset_id: uuid.UUID, lock: boo
 # --- the manifest -------------------------------------------------------------------------------
 
 
-def _manifest(session: Session, user: CurrentUser, asset: MediaAsset) -> MediaImage:
-    sizes = repository.variants(session, asset.id) if asset.status == "ready" else []
+def _manifest(
+    session: Session,
+    user: CurrentUser,
+    asset: MediaAsset,
+    *,
+    sizes: list[MediaVariant] | None = None,
+    can_change: bool | None = None,
+) -> MediaImage:
+    if sizes is None:
+        sizes = repository.variants(session, asset.id) if asset.status == "ready" else []
     return MediaImage(
         id=asset.id,
         purpose=asset.purpose,
@@ -198,7 +212,43 @@ def _manifest(session: Session, user: CurrentUser, asset: MediaAsset) -> MediaIm
             )
             for row in sizes
         ],
-        can_change=_can_change(session, user, asset),
+        can_change=_can_change(session, user, asset) if can_change is None else can_change,
+    )
+
+
+def list_images(
+    session: Session, user: CurrentUser, purpose: str | None, limit: int, offset: int
+) -> MediaImagePage:
+    """Every finished picture, for the officers who may look at them (not for a member, who can
+    only open their own avatar by its address)."""
+    if not _mfa_ok(user) or not (READ_PERMISSIONS & user.permissions):
+        raise Forbidden
+    # Members' own photos are listed only for those who may see the members (a content officer
+    # may open one by its address, but cannot page through everyone's).
+    avatars = bool(AVATAR_LIST_PERMISSIONS & user.permissions)
+    if purpose == "avatar" and not avatars:
+        raise Forbidden
+    total, rows = repository.list_ready(session, purpose, limit, offset, avatars=avatars)
+    sizes = repository.variants_for(session, [row.id for row in rows])
+    manager = MANAGE_PERMISSION in user.permissions
+    own = None if manager else repository.member_for_user(session, user.id)
+    return MediaImagePage(
+        items=[
+            _manifest(
+                session,
+                user,
+                row,
+                sizes=sizes[row.id],
+                can_change=manager
+                or (
+                    own is not None
+                    and row.owner_member_id is not None
+                    and own.id == row.owner_member_id
+                ),
+            )
+            for row in rows
+        ],
+        total=total,
     )
 
 

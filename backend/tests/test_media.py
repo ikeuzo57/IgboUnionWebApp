@@ -659,6 +659,62 @@ def test_who_may_read_a_picture(api: TestClient, db_session: Session, person, se
     assert api.get(f"{URL}/not-a-uuid", headers=secretary.headers).status_code == 422
 
 
+def test_the_list_shows_finished_pictures_to_readers_only(
+    api: TestClient, db_session: Session, person, secretary
+) -> None:
+    first = send(api, secretary, purpose="event").json()["id"]
+    second = send(api, secretary, purpose="hero").json()["id"]
+    # One transaction gives both the same clock time, so the order is set by hand.
+    for number, image_id in enumerate((first, second)):
+        asset = db_session.get(MediaAsset, uuid.UUID(image_id))
+        asset.created_at = datetime(2026, 12, 1 + number, tzinfo=UTC)
+    old = MediaAsset(
+        storage_key="gallery-photos/x.jpg", mime_type="image/jpeg", size_bytes=10, status="ready"
+    )
+    db_session.add(old)
+    db_session.flush()
+
+    page = api.get(URL, headers=secretary.headers).json()
+    assert page["total"] == 2
+    assert [item["id"] for item in page["items"]] == [second, first]
+    only = api.get(URL, params={"purpose": "hero"}, headers=secretary.headers).json()
+    assert [item["id"] for item in only["items"]] == [second]
+    paged = api.get(URL, params={"limit": 1, "offset": 1}, headers=secretary.headers).json()
+    assert paged["total"] == 2 and [item["id"] for item in paged["items"]] == [first]
+    assert api.get(URL, headers=person("EXECUTIVE").headers).status_code == 200
+    for who in (person("TREASURER"), person("MEMBER"), person(), person("SECRETARY", aal="aal1")):
+        assert api.get(URL, headers=who.headers).status_code == 403
+    assert api.get(URL).status_code == 401
+    for bad in ({"limit": 0}, {"limit": 51}, {"offset": -1}, {"purpose": "logo"}):
+        assert api.get(URL, params=bad, headers=secretary.headers).status_code == 422
+
+
+def test_the_list_leaves_out_members_photos_unless_the_caller_may_see_members(
+    api: TestClient, db_session: Session, person, secretary
+) -> None:
+    member = make_member(db_session)
+    event = send(api, secretary, purpose="event").json()["id"]
+    avatar = send(api, secretary, purpose="avatar", member_id=str(member.id)).json()["id"]
+    content_only = person("CONTENT_MANAGER")  # content.manage, but not members.read
+
+    page = api.get(URL, headers=content_only.headers).json()
+    assert page["total"] == 1 and [item["id"] for item in page["items"]] == [event]
+    assert (
+        api.get(URL, params={"purpose": "avatar"}, headers=content_only.headers).status_code == 403
+    )
+    # Opening one by its address is still allowed, as before; only paging through them is not.
+    assert api.get(f"{URL}/{avatar}", headers=content_only.headers).status_code == 200
+
+    # The Secretary may read the member list, and an executive may see everything.
+    for who, can_change in ((secretary, True), (person("EXECUTIVE"), False)):
+        everything = api.get(URL, headers=who.headers).json()
+        assert everything["total"] == 2
+        assert {item["id"] for item in everything["items"]} == {event, avatar}
+        assert all(item["can_change"] is can_change for item in everything["items"])
+        only = api.get(URL, params={"purpose": "avatar"}, headers=who.headers).json()
+        assert [item["id"] for item in only["items"]] == [avatar]
+
+
 def test_the_one_who_uploaded_it_can_read_it_but_a_reader_cannot_change_it(
     api: TestClient, db_session: Session, person
 ) -> None:

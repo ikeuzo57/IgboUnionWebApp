@@ -2408,6 +2408,268 @@
         }
       }
     },
+    "/api/v1/media/images": {
+      "get": {
+        "tags": [
+          "media"
+        ],
+        "summary": "List Images",
+        "operationId": "list_images_api_v1_media_images_get",
+        "parameters": [
+          {
+            "name": "purpose",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "hero",
+                    "event",
+                    "gallery",
+                    "board",
+                    "avatar",
+                    "sponsor"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Purpose"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 50,
+              "minimum": 1,
+              "default": 24,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100000,
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaImagePage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "Not allowed"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "media"
+        ],
+        "summary": "Upload",
+        "operationId": "upload_api_v1_media_images_post",
+        "parameters": [
+          {
+            "name": "purpose",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "enum": [
+                "hero",
+                "event",
+                "gallery",
+                "board",
+                "avatar",
+                "sponsor"
+              ],
+              "type": "string",
+              "title": "Purpose"
+            }
+          },
+          {
+            "name": "alt_text",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 300
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Alt Text"
+            }
+          },
+          {
+            "name": "decorative",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Decorative"
+            }
+          },
+          {
+            "name": "focal_x",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "maximum": 1,
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Focal X"
+            }
+          },
+          {
+            "name": "focal_y",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "maximum": 1,
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Focal Y"
+            }
+          },
+          {
+            "name": "member_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Member Id"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{8,64}$",
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaImage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "Not allowed"
+          },
+          "404": {
+            "description": "No such member"
+          },
+          "409": {
+            "description": "The retry key was used for a different photo, or is still being worked on"
+          },
+          "413": {
+            "description": "Too large"
+          },
+          "415": {
+            "description": "Not a JPEG, PNG or WebP picture"
+          },
+          "422": {
+            "description": "Not accepted"
+          },
+          "429": {
+            "description": "Too many photos waiting; try again shortly"
+          },
+          "503": {
+            "description": "Busy or storage unavailable; try again shortly"
+          },
+          "200": {
+            "description": "A retry: the picture the first request made",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaImage"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "format": "binary"
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/media/images/{image_id}": {
       "get": {
         "tags": [
@@ -2618,183 +2880,6 @@
           },
           "422": {
             "description": "Not accepted"
-          }
-        }
-      }
-    },
-    "/api/v1/media/images": {
-      "post": {
-        "tags": [
-          "media"
-        ],
-        "summary": "Upload",
-        "operationId": "upload_api_v1_media_images_post",
-        "parameters": [
-          {
-            "name": "purpose",
-            "in": "query",
-            "required": true,
-            "schema": {
-              "enum": [
-                "hero",
-                "event",
-                "gallery",
-                "board",
-                "avatar",
-                "sponsor"
-              ],
-              "type": "string",
-              "title": "Purpose"
-            }
-          },
-          {
-            "name": "alt_text",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "maxLength": 300
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Alt Text"
-            }
-          },
-          {
-            "name": "decorative",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "boolean",
-              "default": false,
-              "title": "Decorative"
-            }
-          },
-          {
-            "name": "focal_x",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "number",
-                  "maximum": 1,
-                  "minimum": 0
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Focal X"
-            }
-          },
-          {
-            "name": "focal_y",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "number",
-                  "maximum": 1,
-                  "minimum": 0
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Focal Y"
-            }
-          },
-          {
-            "name": "member_id",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "format": "uuid"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Member Id"
-            }
-          },
-          {
-            "name": "Idempotency-Key",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "pattern": "^[A-Za-z0-9_-]{8,64}$",
-              "title": "Idempotency-Key"
-            }
-          }
-        ],
-        "responses": {
-          "201": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MediaImage"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Not signed in"
-          },
-          "403": {
-            "description": "Not allowed"
-          },
-          "404": {
-            "description": "No such member"
-          },
-          "409": {
-            "description": "The retry key was used for a different photo, or is still being worked on"
-          },
-          "413": {
-            "description": "Too large"
-          },
-          "415": {
-            "description": "Not a JPEG, PNG or WebP picture"
-          },
-          "422": {
-            "description": "Not accepted"
-          },
-          "429": {
-            "description": "Too many photos waiting; try again shortly"
-          },
-          "503": {
-            "description": "Busy or storage unavailable; try again shortly"
-          },
-          "200": {
-            "description": "A retry: the picture the first request made",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MediaImage"
-                }
-              }
-            }
-          }
-        },
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/octet-stream": {
-              "schema": {
-                "format": "binary"
-              }
-            }
           }
         }
       }
@@ -7546,6 +7631,27 @@
           "can_change"
         ],
         "title": "MediaImage"
+      },
+      "MediaImagePage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MediaImage"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total"
+        ],
+        "title": "MediaImagePage"
       },
       "MediaImageUpdate": {
         "properties": {
