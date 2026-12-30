@@ -1,5 +1,7 @@
 import type { Me } from "@/api/types";
+import { MEMBER_HOME, isOnlyMember } from "@/lib/member";
 import { enrolUrl, codeUrl } from "@/lib/second-step";
+import { DEFAULT_AFTER_SIGN_IN } from "@/lib/safe-next";
 import { createSupabase } from "@/lib/supabase/server";
 
 import { get } from "./api";
@@ -27,12 +29,16 @@ export async function getMe(): Promise<Me | null> {
 // sent to set one up. If FastAPI cannot be asked, they continue: it still refuses officer
 // permissions until the step is done.
 export async function destinationAfterPassword(token: string | undefined, hasAuthenticator: boolean, next: string): Promise<string> {
-  if (hasAuthenticator) return codeUrl(next);
-  if (!token) return next;
-  try {
-    const me = await get<Me>("/me", undefined, token);
-    return me?.mfa_required ? enrolUrl(next) : next;
-  } catch {
-    return next;
+  let me: Me | null = null;
+  if (token) {
+    try {
+      me = await get<Me>("/me", undefined, token);
+    } catch {
+      me = null;
+    }
   }
+  // A member who is not an officer, with nothing else asked for, lands on the member portal.
+  const target = me && isOnlyMember(me) && next === DEFAULT_AFTER_SIGN_IN ? MEMBER_HOME : next;
+  if (hasAuthenticator) return codeUrl(target);
+  return me?.mfa_required ? enrolUrl(target) : target;
 }

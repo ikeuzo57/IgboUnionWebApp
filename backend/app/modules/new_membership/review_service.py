@@ -167,7 +167,7 @@ def _decide(
         raise OwnApplication
     if payment is not None:
         # Checked before anything changes, so a bad payment leaves the application untouched.
-        dues.validate_approval(application.marital_status, payment)
+        dues.validate_approval(payment)
     previous = application.status
     changed = repository.decide(
         session,

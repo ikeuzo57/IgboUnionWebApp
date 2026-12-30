@@ -193,6 +193,13 @@ test("images sends a signed-out visitor to sign in", async ({ page }) => {
   }
 });
 
+test("the member portal sends a signed-out visitor to sign in", async ({ page }) => {
+  for (const path of ["/member", "/member/dues", "/member/attendance"]) {
+    await page.goto(path);
+    await expect(page).toHaveURL(new RegExp(`/login\\?next=${encodeURIComponent(path)}$`));
+  }
+});
+
 test("user roles sends a signed-out visitor to sign in", async ({ page }) => {
   for (const path of ["/admin/roles", "/admin/roles/new", "/admin/roles/history"]) {
     await page.goto(path);

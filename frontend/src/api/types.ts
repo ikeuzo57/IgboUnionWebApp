@@ -648,3 +648,20 @@ export const MEDIA_VARIANT_FIELDS = ["id", "format", "width", "height", "bytes",
 export const MEDIA_IMAGE_FIELDS = ["id", "purpose", "status", "width", "height", "mime_type", "size_bytes", "alt_text", "decorative", "focal_x", "focal_y", "owner_member_id", "created_at", "variants", "can_change"] as const satisfies (keyof MediaImage)[];
 export const MEDIA_IMAGE_PAGE_FIELDS = ["items", "total"] as const satisfies (keyof MediaImagePage)[];
 export const MEDIA_UPDATE_INPUT_FIELDS = ["alt_text", "decorative", "focal_x", "focal_y"] as const;
+
+// The member portal: a signed-in member's own record, dues and attendance (FastAPI /me/...).
+export type MyMember = { member_no: string; first_name: string; last_name: string; status: "active" | "inactive"; joined_at: string };
+export type DuesStatus = "current" | "due" | "none";
+export type MyDuesSummary = { status: DuesStatus; balance_cents: number; pending_cents: number; credit_cents: number; paid_up_year: number | null };
+export type MyPayment = { id: string; received_on: string; method: string | null; total_cents: number; lines: PaymentLine[]; status: "pending" | "approved"; reversed: boolean };
+export type MyDues = MyDuesSummary & { registration: ChargeBalance; superfund: ChargeBalance; dues: ChargeBalance; years: YearRow[]; payments: MyPayment[] };
+export type MyAttendanceSummary = { year: number; per_year: number; present: number; excused: number; absent: number };
+export type MyAttendance = MyAttendanceSummary & { meetings: AttendedMeeting[] };
+export type MyDashboard = { member: MyMember; dues: MyDuesSummary; recent_payments: MyPayment[]; attendance: MyAttendanceSummary };
+export const MY_MEMBER_FIELDS = ["member_no", "first_name", "last_name", "status", "joined_at"] as const satisfies (keyof MyMember)[];
+export const MY_DUES_SUMMARY_FIELDS = ["status", "balance_cents", "pending_cents", "credit_cents", "paid_up_year"] as const satisfies (keyof MyDuesSummary)[];
+export const MY_PAYMENT_FIELDS = ["id", "received_on", "method", "total_cents", "lines", "status", "reversed"] as const satisfies (keyof MyPayment)[];
+export const MY_DUES_FIELDS = [...MY_DUES_SUMMARY_FIELDS, "registration", "superfund", "dues", "years", "payments"] as const satisfies (keyof MyDues)[];
+export const MY_ATTENDANCE_SUMMARY_FIELDS = ["year", "per_year", "present", "excused", "absent"] as const satisfies (keyof MyAttendanceSummary)[];
+export const MY_ATTENDANCE_FIELDS = [...MY_ATTENDANCE_SUMMARY_FIELDS, "meetings"] as const satisfies (keyof MyAttendance)[];
+export const MY_DASHBOARD_FIELDS = ["member", "dues", "recent_payments", "attendance"] as const satisfies (keyof MyDashboard)[];

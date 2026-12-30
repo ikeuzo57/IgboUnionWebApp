@@ -220,7 +220,6 @@ def test_a_member_with_no_marital_status_has_no_dues_until_one_is_set(
         pay(superfund_cents=10_001),
         pay(superfund_cents=-1),
         pay(dues_cents=1_000_001),
-        pay(dues_cents=15_001),
         pay(reference="line one\nline two"),
         pay(dues_cents="12"),
         pay(received_on="1999-12-31"),
@@ -723,30 +722,52 @@ def test_nothing_in_the_api_edits_or_deletes_a_record(
 # --- review fixes ------------------------------------------------------------------------------
 
 
-def test_dues_paid_at_approval_cannot_exceed_the_joining_year(
+def test_dues_paid_at_approval_are_not_capped_and_the_rest_is_credit(
     api: TestClient, db_session: Session, treasurer
 ) -> None:
+    """Members pay once or in round batches: nothing limits the dues taken at approval, and what
+    is more than this year's dues is credit for the years after."""
     row = application(db_session, marital_status="single")
 
-    over = api.post(
-        f"{APPLICATIONS}/{row.id}/approve", headers=treasurer, json=pay(dues_cents=10_001)
+    saved = api.post(
+        f"{APPLICATIONS}/{row.id}/approve", headers=treasurer, json=pay(dues_cents=30_000)
     )
 
-    assert over.status_code == 422
-    db_session.refresh(row)
-    assert row.status == "submitted"
+    assert saved.status_code == 200, saved.text
+    member = db_session.scalar(select(Member).where(Member.application_id == row.id))
+    dues = view(api, treasurer, str(member.id))["dues"]
+    assert dues["paid_cents"] == 30_000
+    assert dues["balance_cents"] == 0
+    assert dues["credit_cents"] == 30_000 - dues["owed_cents"] > 0
 
 
-def test_a_member_with_no_marital_status_cannot_pay_dues_at_approval(
+def test_a_member_with_no_marital_status_can_pay_dues_at_approval_as_credit(
     api: TestClient, db_session: Session, treasurer
 ) -> None:
     row = application(db_session, marital_status=None)
 
     response = api.post(
-        f"{APPLICATIONS}/{row.id}/approve", headers=treasurer, json=pay(dues_cents=100)
+        f"{APPLICATIONS}/{row.id}/approve", headers=treasurer, json=pay(dues_cents=5_000)
     )
 
-    assert response.status_code == 422
+    assert response.status_code == 200, response.text
+    member = db_session.scalar(select(Member).where(Member.application_id == row.id))
+    dues = view(api, treasurer, str(member.id))["dues"]
+    assert (dues["owed_cents"], dues["paid_cents"], dues["credit_cents"]) == (0, 5_000, 5_000)
+
+
+def test_the_superfund_at_approval_is_still_capped_at_its_fixed_sum(
+    api: TestClient, db_session: Session, treasurer
+) -> None:
+    row = application(db_session)
+
+    over = api.post(
+        f"{APPLICATIONS}/{row.id}/approve", headers=treasurer, json=pay(superfund_cents=10_001)
+    )
+
+    assert over.status_code == 422
+    db_session.refresh(row)
+    assert row.status == "submitted"
 
 
 def test_the_backup_who_approves_an_application_is_flagged_on_the_payment(
