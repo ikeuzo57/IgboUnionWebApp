@@ -130,7 +130,7 @@ test("a member with no marital status is asked to set it", async () => {
 test("a reader sees the record but no forms, and an own record says so", async () => {
   get.mockResolvedValue({ ...member, can_change: false });
   await showDetail();
-  expect(screen.queryByRole("button")).toBeNull();
+  expect(screen.queryAllByRole("button").map((button) => button.textContent?.trim())).toEqual(["Logout"]);
   cleanup();
 
   get.mockResolvedValue({ ...member, can_change: false, is_own: true });

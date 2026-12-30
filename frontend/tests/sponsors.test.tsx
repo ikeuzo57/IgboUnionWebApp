@@ -115,7 +115,7 @@ test("a reader sees no form and no buttons", async () => {
 
   render(await DetailPage({ params: Promise.resolve({ id: ID }), searchParams: Promise.resolve({}) }));
 
-  expect(screen.queryByRole("button")).toBeNull();
+  expect(screen.queryAllByRole("button").map((button) => button.textContent?.trim())).toEqual(["Logout"]);
 });
 
 test("a hidden sponsor offers Publish, a published one offers Hide", async () => {
@@ -317,5 +317,5 @@ test("someone who may only look sees the logo and no way to change it", async ()
   await showWith({ picture: image(), can_manage: false });
 
   expect(screen.getAllByRole("img").length).toBeGreaterThan(0);
-  expect(screen.queryByRole("button")).toBeNull();
+  expect(screen.queryAllByRole("button").map((button) => button.textContent?.trim())).toEqual(["Logout"]);
 });
