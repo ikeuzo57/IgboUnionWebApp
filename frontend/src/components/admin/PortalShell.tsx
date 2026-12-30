@@ -1,7 +1,10 @@
 import Link from "next/link";
 
+import { signOut } from "@/app/(auth)/account/actions";
+import { LogoutIcon } from "@/components/icons";
+import { roleLabel } from "@/content/admin-roles";
 import { visibleSections } from "@/lib/portal";
-import { newMessagesFor } from "@/services/portal";
+import { newMessagesFor, signedInFor } from "@/services/portal";
 
 // The portal layout from the approved Admin Dashboard: sections down the side, the page beside
 // them. Links are not prefetched, because opening applicant data is recorded in the audit log.
@@ -9,6 +12,8 @@ type Props = { permissions: string[]; current: string; title: string; intro?: st
 
 export function PortalShell({ permissions, current, title, intro, children }: Props) {
   const newMessages = newMessagesFor(permissions);
+  const who = signedInFor(permissions);
+  const offices = who?.roles.filter((role) => role !== "MEMBER").map(roleLabel).join(", ");
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-8 md:flex-row">
       <aside className="md:w-60 md:shrink-0">
@@ -40,6 +45,21 @@ export function PortalShell({ permissions, current, title, intro, children }: Pr
             Your account
           </Link>
         </p>
+        {who ? (
+          <p className="mt-4 break-words text-xs text-muted">
+            Signed in as <span className="font-semibold text-ink">{who.email ?? "your account"}</span>
+            {offices ? ` (${offices})` : null}
+          </p>
+        ) : null}
+        <form action={signOut} className="mt-2">
+          <button
+            type="submit"
+            className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm font-semibold text-brand-red hover:bg-brand-red-soft"
+          >
+            <LogoutIcon className="h-5 w-5 shrink-0" />
+            Logout
+          </button>
+        </form>
       </aside>
       <main className="min-w-0 flex-1">
         <h1 className="font-serif text-3xl font-bold">{title}</h1>
