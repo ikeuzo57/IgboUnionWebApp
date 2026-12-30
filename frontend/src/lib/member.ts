@@ -3,8 +3,12 @@ import type { Me } from "@/api/types";
 // Small rules the member pages share.
 export const MEMBER_HOME = "/member";
 
-// A member who holds no office: the member portal is their home. Officers keep the account page,
-// which lists both portals when they are also members.
+// An officer: anyone who holds a permission. Their home is the dashboard.
+export const OFFICER_HOME = "/admin/dashboard";
+export const isOfficer = (me: Me): boolean => me.permissions.length > 0;
+
+// A member who holds no office: the member portal is their home. An officer who is also a member
+// lands on the dashboard, and the account page lists both portals.
 export const isOnlyMember = (me: Me): boolean => me.roles.includes("MEMBER") && !me.mfa_required && me.permissions.length === 0;
 
 export const initialsOf = (first: string, last: string): string => `${Array.from(first)[0] ?? ""}${Array.from(last)[0] ?? ""}`.toUpperCase() || "?";

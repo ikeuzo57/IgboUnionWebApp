@@ -135,3 +135,8 @@ existing Admin Portal's green menu reused. Tell me if you want anything changed.
 12. Gallery Highlights: four photos from the latest published albums; Upcoming Events: the next three.
 13. No bell; initials in a circle; the role name shown is the signed-in officer's own role (Secretary, Treasurer, and so on).
 14. Follow the prototype's layout, colours and order, phone layout included.
+
+## CHANGES MADE DURING THE BUILD (security review), for the owner to confirm
+- **Small groups are hidden.** A custom range as short as one day could isolate one new member and show what they were charged, which reveals what they owe (and their marital status, from the dues rate). So "Total Goal" (charged), "Pending", the percentage and "awaiting approval" are left out when fewer than 5 members are in them; "Collected" is always shown. The page says why. This narrows answers 3 and 6 slightly: pick a longer range to see them.
+- **Recent Activities no longer follow the date range.** Stepping a range day by day would have walked the named payments back into a member's payment history. The feed is always the latest ten things, with the name and amount paid as decided. This narrows the earlier plan that the range also changed Recent Activities.
+- Publications in the feed show only things still public, once each; the growth chart keeps the latest 60 months; ranges may end at most a year ahead; the feed uses the time a payment was approved.

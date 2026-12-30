@@ -61,7 +61,7 @@ beforeEach(() => {
 });
 
 test("only those with audit.read are offered the log", () => {
-  expect(visibleSections(["audit.read"]).map((s) => s.href)).toEqual(["/admin/audit"]);
+  expect(visibleSections(["audit.read"]).map((s) => s.href)).toEqual(["/admin/dashboard", "/admin/audit"]);
   for (const permissions of [["view.all"], ["content.manage"], ["messages.manage"], ["roles.confirm"]]) {
     expect(visibleSections(permissions).map((s) => s.href)).not.toContain("/admin/audit");
   }

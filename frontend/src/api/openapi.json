@@ -3004,6 +3004,72 @@
         }
       }
     },
+    "/api/v1/admin/dashboard": {
+      "get": {
+        "tags": [
+          "dashboard"
+        ],
+        "summary": "Read Dashboard",
+        "operationId": "read_dashboard_api_v1_admin_dashboard_get",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "From"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "To"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Dashboard"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "Not an officer"
+          },
+          "422": {
+            "description": "Not a sensible date range"
+          }
+        }
+      }
+    },
     "/api/v1/admin/galleries": {
       "get": {
         "tags": [
@@ -5303,6 +5369,66 @@
   },
   "components": {
     "schemas": {
+      "Activity": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "dues_payment",
+              "new_member",
+              "attendance",
+              "event",
+              "album",
+              "sponsor"
+            ],
+            "title": "Kind"
+          },
+          "occurred_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Occurred At"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "amount_cents": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount Cents"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "occurred_at"
+        ],
+        "title": "Activity"
+      },
       "AddPhotoIn": {
         "properties": {
           "asset_id": {
@@ -6482,6 +6608,41 @@
         ],
         "title": "AttendanceAdjustmentOut"
       },
+      "AttendanceCard": {
+        "properties": {
+          "rate_percent": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate Percent"
+          },
+          "meetings": {
+            "type": "integer",
+            "title": "Meetings"
+          },
+          "marked": {
+            "type": "integer",
+            "title": "Marked"
+          },
+          "present": {
+            "type": "integer",
+            "title": "Present"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rate_percent",
+          "meetings",
+          "marked",
+          "present"
+        ],
+        "title": "AttendanceCard"
+      },
       "AttendanceCounts": {
         "properties": {
           "present": {
@@ -6673,6 +6834,30 @@
         ],
         "title": "AuditPage"
       },
+      "BestMeeting": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "starts_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Starts At"
+          },
+          "present": {
+            "type": "integer",
+            "title": "Present"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "starts_at",
+          "present"
+        ],
+        "title": "BestMeeting"
+      },
       "CancelIn": {
         "properties": {
           "reason": {
@@ -6844,6 +7029,64 @@
         ],
         "title": "CorrectionSaved"
       },
+      "Dashboard": {
+        "properties": {
+          "range": {
+            "$ref": "#/components/schemas/Range"
+          },
+          "members": {
+            "$ref": "#/components/schemas/MembersCard"
+          },
+          "dues": {
+            "$ref": "#/components/schemas/DuesCard"
+          },
+          "attendance": {
+            "$ref": "#/components/schemas/AttendanceCard"
+          },
+          "events_held": {
+            "type": "integer",
+            "title": "Events Held"
+          },
+          "sponsors_showing": {
+            "type": "integer",
+            "title": "Sponsors Showing"
+          },
+          "growth": {
+            "items": {
+              "$ref": "#/components/schemas/GrowthPoint"
+            },
+            "type": "array",
+            "title": "Growth"
+          },
+          "best_meetings": {
+            "items": {
+              "$ref": "#/components/schemas/BestMeeting"
+            },
+            "type": "array",
+            "title": "Best Meetings"
+          },
+          "activities": {
+            "items": {
+              "$ref": "#/components/schemas/Activity"
+            },
+            "type": "array",
+            "title": "Activities"
+          }
+        },
+        "type": "object",
+        "required": [
+          "range",
+          "members",
+          "dues",
+          "attendance",
+          "events_held",
+          "sponsors_showing",
+          "growth",
+          "best_meetings",
+          "activities"
+        ],
+        "title": "Dashboard"
+      },
       "DecisionOut": {
         "properties": {
           "status": {
@@ -6901,6 +7144,72 @@
           "years"
         ],
         "title": "DuesBalance"
+      },
+      "DuesCard": {
+        "properties": {
+          "collected_cents": {
+            "type": "integer",
+            "title": "Collected Cents"
+          },
+          "charged_cents": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Charged Cents"
+          },
+          "pending_cents": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pending Cents"
+          },
+          "percent_collected": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Percent Collected"
+          },
+          "awaiting_approval_cents": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Awaiting Approval Cents"
+          },
+          "hidden_small_group": {
+            "type": "boolean",
+            "title": "Hidden Small Group"
+          }
+        },
+        "type": "object",
+        "required": [
+          "collected_cents",
+          "charged_cents",
+          "pending_cents",
+          "percent_collected",
+          "awaiting_approval_cents",
+          "hidden_small_group"
+        ],
+        "title": "DuesCard"
       },
       "DuesMember": {
         "properties": {
@@ -7633,6 +7942,24 @@
           "skipped_no_marital_status"
         ],
         "title": "GenerateOut"
+      },
+      "GrowthPoint": {
+        "properties": {
+          "month": {
+            "type": "string",
+            "title": "Month"
+          },
+          "members": {
+            "type": "integer",
+            "title": "Members"
+          }
+        },
+        "type": "object",
+        "required": [
+          "month",
+          "members"
+        ],
+        "title": "GrowthPoint"
       },
       "HTTPValidationError": {
         "properties": {
@@ -8683,6 +9010,24 @@
           "joined_at"
         ],
         "title": "MemberSummary"
+      },
+      "MembersCard": {
+        "properties": {
+          "active": {
+            "type": "integer",
+            "title": "Active"
+          },
+          "joined_this_month": {
+            "type": "integer",
+            "title": "Joined This Month"
+          }
+        },
+        "type": "object",
+        "required": [
+          "active",
+          "joined_this_month"
+        ],
+        "title": "MembersCard"
       },
       "MessageCounts": {
         "properties": {
@@ -9888,6 +10233,26 @@
         ],
         "title": "PublicStats",
         "description": "A count is null when nothing has recorded it yet; pages leave that tile out."
+      },
+      "Range": {
+        "properties": {
+          "start": {
+            "type": "string",
+            "format": "date",
+            "title": "Start"
+          },
+          "end": {
+            "type": "string",
+            "format": "date",
+            "title": "End"
+          }
+        },
+        "type": "object",
+        "required": [
+          "start",
+          "end"
+        ],
+        "title": "Range"
       },
       "ReasonIn": {
         "properties": {

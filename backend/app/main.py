@@ -18,6 +18,7 @@ from app.modules.audit.router import router as audit_router
 from app.modules.auth.router import router as auth_router
 from app.modules.auth.tokens import TokenVerifier
 from app.modules.contact.router import router as contact_router
+from app.modules.dashboard.router import router as dashboard_router
 from app.modules.dues.router import router as dues_router
 from app.modules.events.admin_router import router as event_admin_router
 from app.modules.events.router import router as events_router
@@ -141,6 +142,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(roles_router, prefix=API_PREFIX)
     app.include_router(media_router, prefix=API_PREFIX)
     app.include_router(portal_router, prefix=API_PREFIX)
+    app.include_router(dashboard_router, prefix=API_PREFIX)
     app.include_router(gallery_admin_router, prefix=API_PREFIX)
     app.include_router(audit_router, prefix=API_PREFIX)
     app.include_router(new_membership_router, prefix=API_PREFIX)
