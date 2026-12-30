@@ -382,6 +382,29 @@ anything else, with no override). No migration.
    account is not linked). An officer who is also a member sees an **Admin Portal** link, and the account page
    offers **Open the Member Portal**.
 
+### Try the Executive Dashboard (ADM-013)
+
+Every officer (anyone who holds an office and has entered their authenticator code) now lands on the
+dashboard at `/admin/dashboard` after signing in, and it is the first item in the Admin Portal menu. It
+shows totals only. No migration.
+
+1. Sign in as any officer (a Treasurer, Secretary, Content Manager, an Executive or the Tech account). You
+   land on **Executive Dashboard**. A member with no office lands on `/member` instead; someone who holds no
+   permission sees "You do not have access".
+2. Check the five cards (Total Members and "n joined this month", Dues Collected and its percentage,
+   Attendance Rate, Events Held, Sponsors & Ads), the **Membership Growth** line, the **Dues Collection
+   Overview** ring (Collected, Pending, Total Goal), **Best Attended Meetings**, **Recent Activities**,
+   **Gallery Highlights** (the covers of the newest published albums) and **Upcoming Events**.
+3. Change the **Date range**: This year (the default), Last 30 days, Last year, or From and To dates and
+   Apply. Dues Collected, Attendance, Events Held, the growth line, the ring, the bar list and the activity
+   list follow it; Total Members and Sponsors do not (they are as of today).
+4. Make it move: approve an application (a payment and a new member appear), record and approve a dues
+   payment, take a register at a past meeting, publish an event or an album. Reload.
+5. Look for what must not be there: no member's balance or amount owed, no payment history, no full names or
+   emails. A payment line says only "Dues payment received from Ada O. ($50.00)".
+6. A very old or backwards range (to before from, before the year 2000, over ten years) is refused and this
+   year is shown. At phone width the cards and charts stack.
+
 ### Try Members
 
 1. Apply database changes: `uv run --env-file .env alembic upgrade head` (from `backend/`). This

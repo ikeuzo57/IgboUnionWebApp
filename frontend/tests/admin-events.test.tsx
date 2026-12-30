@@ -89,20 +89,13 @@ test("a time that does not exist is refused", () => {
   expect([fromZonedInput("2026-03-08T02:30"), fromZonedInput("2026-13-01T10:00"), fromZonedInput("tomorrow")]).toEqual([null, null, null]);
 });
 
-test("the portal opens the first section the person may use", async () => {
-  me = officer(["content.manage"]);
-  await expect(AdminPage()).rejects.toThrow("redirect:/admin/events");
+test("the portal opens the dashboard for every officer, and nothing for someone with no permission", async () => {
+  for (const permissions of [["content.manage"], ["members.read"], ["audit.read"], ["roles.confirm"], ["settings.manage"], ["view.all"]]) {
+    me = officer(permissions);
+    await expect(AdminPage()).rejects.toThrow("redirect:/admin/dashboard");
+  }
 
-  me = officer(["members.read"]);
-  await expect(AdminPage()).rejects.toThrow("redirect:/admin/applications");
-
-  me = officer(["audit.read"]);
-  await expect(AdminPage()).rejects.toThrow("redirect:/admin/audit");
-
-  me = officer(["roles.confirm"]);
-  await expect(AdminPage()).rejects.toThrow("redirect:/admin/roles");
-
-  me = officer(["settings.manage"]);
+  me = officer([]);
   render(await AdminPage());
   expect(screen.getByRole("heading", { name: "You do not have access to this page" })).toBeTruthy();
 });

@@ -104,7 +104,7 @@ beforeEach(() => {
 });
 
 test("dues are offered to those who manage or read them, and to nobody else", () => {
-  expect(visibleSections(["dues.manage"]).map((s) => s.href)).toEqual(["/admin/dues"]);
+  expect(visibleSections(["dues.manage"]).map((s) => s.href)).toEqual(["/admin/dashboard", "/admin/dues"]);
   expect(visibleSections(["view.all"]).map((s) => s.href)).toContain("/admin/dues");
   for (const permissions of [["members.read"], ["content.manage"], ["messages.manage"], ["audit.read"]]) {
     expect(visibleSections(permissions).map((s) => s.href)).not.toContain("/admin/dues");

@@ -61,7 +61,7 @@ beforeEach(() => {
 });
 
 test("members are offered to those who can read them, after Membership Applications", () => {
-  expect(visibleSections(["members.read"]).map((s) => s.href)).toEqual(["/admin/applications", "/admin/members"]);
+  expect(visibleSections(["members.read"]).map((s) => s.href)).toEqual(["/admin/dashboard", "/admin/applications", "/admin/members"]);
   expect(visibleSections(["view.all"]).map((s) => s.href)).toContain("/admin/members");
   expect(visibleSections(["content.manage"]).map((s) => s.href)).not.toContain("/admin/members");
 });

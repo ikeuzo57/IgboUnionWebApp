@@ -31,7 +31,8 @@ test("the page asked for is carried through, encoded", () => {
 test("after a password, someone with an authenticator is asked for its code", async () => {
   me(true, ["SECRETARY"], ["content.manage"]);
 
-  expect(await destinationAfterPassword("token", true, "/account")).toBe(codeUrl("/account"));
+  // An officer with nothing else asked for lands on the dashboard, after the code.
+  expect(await destinationAfterPassword("token", true, "/account")).toBe(codeUrl("/admin/dashboard"));
 });
 
 test("a member who holds no office lands on the member portal when nothing else was asked for", async () => {
@@ -46,8 +47,11 @@ test("a page that was asked for is kept, and officers keep the account page", as
   me(false, ["MEMBER"]);
   expect(await destinationAfterPassword("token", false, "/events")).toBe("/events");
 
+  // An officer is sent to set up the second step first, and then to the dashboard.
   me(true, ["MEMBER", "SECRETARY"], ["content.manage"]);
-  expect(await destinationAfterPassword("token", false, "/account")).toBe(enrolUrl("/account"));
+  expect(await destinationAfterPassword("token", false, "/account")).toBe(enrolUrl("/admin/dashboard"));
+  expect(await destinationAfterPassword("token", false, "/admin/events")).toBe(enrolUrl("/admin/events"));
+  // Someone with no role at all keeps the account page.
   me(false, []);
   expect(await destinationAfterPassword("token", false, "/account")).toBe("/account");
 });

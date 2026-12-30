@@ -665,3 +665,34 @@ export const MY_DUES_FIELDS = [...MY_DUES_SUMMARY_FIELDS, "registration", "super
 export const MY_ATTENDANCE_SUMMARY_FIELDS = ["year", "per_year", "present", "excused", "absent"] as const satisfies (keyof MyAttendanceSummary)[];
 export const MY_ATTENDANCE_FIELDS = [...MY_ATTENDANCE_SUMMARY_FIELDS, "meetings"] as const satisfies (keyof MyAttendance)[];
 export const MY_DASHBOARD_FIELDS = ["member", "dues", "recent_payments", "attendance"] as const satisfies (keyof MyDashboard)[];
+
+// The Executive Dashboard (every officer): totals and short lines only, never a member's balance.
+export type DashboardRange = { start: string; end: string };
+export type DashboardMembers = { active: number; joined_this_month: number };
+// charged, pending, the percentage and awaiting approval are null when fewer than five members are in
+// them (a total for one or two people would show what they owe); hidden_small_group says so.
+export type DashboardDues = { collected_cents: number; charged_cents: number | null; pending_cents: number | null; percent_collected: number | null; awaiting_approval_cents: number | null; hidden_small_group: boolean };
+export type DashboardAttendance = { rate_percent: number | null; meetings: number; marked: number; present: number };
+export type GrowthPoint = { month: string; members: number };
+export type BestMeeting = { title: string; starts_at: string; present: number };
+export type ActivityKind = "dues_payment" | "new_member" | "attendance" | "event" | "album" | "sponsor";
+export type Activity = { kind: ActivityKind; occurred_at: string; name: string | null; amount_cents: number | null; title: string | null };
+export type Dashboard = {
+  range: DashboardRange;
+  members: DashboardMembers;
+  dues: DashboardDues;
+  attendance: DashboardAttendance;
+  events_held: number;
+  sponsors_showing: number;
+  growth: GrowthPoint[];
+  best_meetings: BestMeeting[];
+  activities: Activity[];
+};
+export const DASHBOARD_RANGE_FIELDS = ["start", "end"] as const satisfies (keyof DashboardRange)[];
+export const DASHBOARD_MEMBERS_FIELDS = ["active", "joined_this_month"] as const satisfies (keyof DashboardMembers)[];
+export const DASHBOARD_DUES_FIELDS = ["collected_cents", "charged_cents", "pending_cents", "percent_collected", "awaiting_approval_cents", "hidden_small_group"] as const satisfies (keyof DashboardDues)[];
+export const DASHBOARD_ATTENDANCE_FIELDS = ["rate_percent", "meetings", "marked", "present"] as const satisfies (keyof DashboardAttendance)[];
+export const GROWTH_POINT_FIELDS = ["month", "members"] as const satisfies (keyof GrowthPoint)[];
+export const BEST_MEETING_FIELDS = ["title", "starts_at", "present"] as const satisfies (keyof BestMeeting)[];
+export const ACTIVITY_FIELDS = ["kind", "occurred_at", "name", "amount_cents", "title"] as const satisfies (keyof Activity)[];
+export const DASHBOARD_FIELDS = ["range", "members", "dues", "attendance", "events_held", "sponsors_showing", "growth", "best_meetings", "activities"] as const satisfies (keyof Dashboard)[];
