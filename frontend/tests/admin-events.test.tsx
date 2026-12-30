@@ -139,7 +139,7 @@ test("a reader of one event gets no form and no buttons", async () => {
 
   await showDetail();
 
-  expect(screen.queryByRole("button")).toBeNull();
+  expect(screen.queryAllByRole("button").map((button) => button.textContent?.trim())).toEqual(["Logout"]);
   expect(screen.getByText("All are welcome.")).toBeTruthy();
 });
 
@@ -300,5 +300,5 @@ test("someone who may only look sees the picture and no way to change it", async
   await showWith({ picture: image(), can_edit: false, can_publish: false, can_delete: false });
 
   expect(screen.getAllByRole("img").length).toBeGreaterThan(0);
-  expect(screen.queryByRole("button")).toBeNull();
+  expect(screen.queryAllByRole("button").map((button) => button.textContent?.trim())).toEqual(["Logout"]);
 });

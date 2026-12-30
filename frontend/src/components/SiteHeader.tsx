@@ -1,7 +1,9 @@
 import Image from "next/image";
+import { cookies } from "next/headers";
 import Link from "next/link";
 
 import { ChevronDownIcon, SearchIcon } from "@/components/icons";
+import { SESSION_COOKIE } from "@/lib/supabase/config";
 
 type Item = { label: string; href?: string; menu?: boolean };
 
@@ -16,7 +18,16 @@ const NAV: Item[] = [
   { label: "Contact", href: "/contact" },
 ];
 
-export function SiteHeader({ current }: { current?: string }) {
+// Anyone holding a session cookie is treated as signed in, so the Login button gives way to a link
+// to their account, and the Membership and Join Us links, which are for people who are not yet members, are left out. This is only about what to show: it grants nothing, and /account checks the
+// session for real. A stale cookie therefore costs nothing worse than an extra sign-in step.
+async function hasSession(): Promise<boolean> {
+  const store = await cookies();
+  return store.getAll().some(({ name }) => SESSION_COOKIE.test(name));
+}
+
+export async function SiteHeader({ current }: { current?: string }) {
+  const signedIn = await hasSession();
   return (
     <header className="border-b border-gray-200 bg-white">
       <div className="mx-auto flex max-w-7xl items-center gap-6 px-4 py-3 sm:px-6">
@@ -31,7 +42,7 @@ export function SiteHeader({ current }: { current?: string }) {
 
         <nav aria-label="Main" className="hidden flex-1 lg:block">
           <ul className="flex items-center justify-center gap-6 text-sm font-semibold">
-            {NAV.map((item) => (
+            {NAV.filter((item) => !(signedIn && item.label === "Membership")).map((item) => (
               <li key={item.label}>
                 {item.href ? (
                   <Link
@@ -62,17 +73,20 @@ export function SiteHeader({ current }: { current?: string }) {
             <SearchIcon />
           </span>
           <Link
-            href="/login"
+            href={signedIn ? "/account" : "/login"}
+            prefetch={false}
             className="hidden rounded-md border-2 border-brand-green px-5 py-1.5 text-sm font-semibold text-brand-green hover:bg-brand-green-soft sm:inline-block"
           >
-            Login
+            {signedIn ? "My Account" : "Login"}
           </Link>
-          <Link
-            href="/join"
-            className="rounded-md bg-brand-red px-5 py-2 text-sm font-semibold text-white hover:opacity-90"
-          >
-            Join Us
-          </Link>
+          {signedIn ? null : (
+            <Link
+              href="/join"
+              className="rounded-md bg-brand-red px-5 py-2 text-sm font-semibold text-white hover:opacity-90"
+            >
+              Join Us
+            </Link>
+          )}
         </div>
       </div>
     </header>
