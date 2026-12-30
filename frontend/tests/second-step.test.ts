@@ -11,7 +11,8 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-const me = (mfa_required: boolean) => vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({ mfa_required }), { status: 200 })));
+const me = (mfa_required: boolean, roles: string[] = [], permissions: string[] = []) =>
+  vi.stubGlobal("fetch", vi.fn().mockImplementation(async () => new Response(JSON.stringify({ mfa_required, roles, permissions }), { status: 200 })));
 
 test.each([
   [{ hasAuthenticator: true, passed: false, required: true }, codeUrl("/events")],
@@ -28,11 +29,27 @@ test("the page asked for is carried through, encoded", () => {
 });
 
 test("after a password, someone with an authenticator is asked for its code", async () => {
-  const fetchMock = vi.fn();
-  vi.stubGlobal("fetch", fetchMock);
+  me(true, ["SECRETARY"], ["content.manage"]);
 
   expect(await destinationAfterPassword("token", true, "/account")).toBe(codeUrl("/account"));
-  expect(fetchMock).not.toHaveBeenCalled();
+});
+
+test("a member who holds no office lands on the member portal when nothing else was asked for", async () => {
+  me(false, ["MEMBER"]);
+
+  expect(await destinationAfterPassword("token", false, "/account")).toBe("/member");
+  // With an authenticator they still pass the code page first, then arrive at the portal.
+  expect(await destinationAfterPassword("token", true, "/account")).toBe(codeUrl("/member"));
+});
+
+test("a page that was asked for is kept, and officers keep the account page", async () => {
+  me(false, ["MEMBER"]);
+  expect(await destinationAfterPassword("token", false, "/events")).toBe("/events");
+
+  me(true, ["MEMBER", "SECRETARY"], ["content.manage"]);
+  expect(await destinationAfterPassword("token", false, "/account")).toBe(enrolUrl("/account"));
+  me(false, []);
+  expect(await destinationAfterPassword("token", false, "/account")).toBe("/account");
 });
 
 test("an officer without one is sent to set it up", async () => {

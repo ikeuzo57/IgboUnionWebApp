@@ -349,6 +349,39 @@ working untouched, and an album may mix old and new photos.
    older photos are deleted as before.
 7. A President or Vice President (view-all) sees the album with no buttons.
 
+### Try the member portal (MEM-008)
+
+A signed-in member gets their own dashboard at `/member`, with read-only **Dues & Payments** and
+**Attendance** pages. Invitations (MEM-006) are on hold until the Union has an email domain, so you link a
+test sign-in to a member by hand. The link command runs only against a database on this machine (it refuses
+anything else, with no override). No migration.
+
+1. In the Supabase dashboard: **Authentication > Users > Add user > Create new user**, with a password and
+   auto-confirm. Copy its User UID. (This is a member, not an officer: do not give it an office.)
+2. You need a member record in your local database. `uv run --env-file .env python -m app.seed` makes sample
+   events and albums; members come from approving an application at `/admin/applications` (approve one as an
+   officer, taking the $50 registration), then open **Members** to read its number (such as `IU-2026-0001`).
+3. Link the account to that member (from `backend/`; it needs `APP_ENV=local` and a database on `localhost`,
+   `127.0.0.1` or the Compose `db` host, and refuses a former member):
+
+   ```powershell
+   uv run --env-file .env python -m app.link_member --member-no IU-2026-0001 --auth-user-id <uid> --reason "local test" --confirm
+   ```
+
+   It prints `linked: ...`, gives the account the MEMBER role and writes an audit entry. Undo it with
+   `--unlink` (same command). Linking the same pair again prints `unchanged`.
+4. Sign out of any officer session, then sign in at `/login` as the test user. You land on `/member`.
+   Check: the welcome line and "Member since", the four cards (dues, attendance out of 10, upcoming events,
+   membership ID), **Next Event** with its picture, the dues history, the attendance ring and the quick links.
+5. Record a payment for that member as the Treasurer and approve it as a second officer; add a meeting with
+   the Secretary and mark the member present, absent or excused. Reload `/member`: the cards, the ring and the
+   two detail pages follow. A payment waiting for approval shows "Awaiting approval"; a reversed one shows
+   "Reversed"; correction reasons and officers' notes never appear.
+6. Resize to a phone width: the menu becomes a row you can scroll sideways, and the cards stack.
+7. Try `/member` signed out (you are sent to sign in) and as an officer who is not a member (you are told the
+   account is not linked). An officer who is also a member sees an **Admin Portal** link, and the account page
+   offers **Open the Member Portal**.
+
 ### Try Members
 
 1. Apply database changes: `uv run --env-file .env alembic upgrade head` (from `backend/`). This

@@ -156,6 +156,32 @@ No critical or high findings. Open, accepted for now:
 - **Two photo limits exist side by side** until IMG-003: the old uploaders allow two photos being worked on at once; the new module has its own limit. A few photos could briefly overlap.
 - **Security review (IMG-001):** see the completion report.
 
+## Member portal: follow-ups (MEM-008)
+
+- **Nobody can sign in as a real member yet.** The invitation that links a sign-in to a member (MEM-006) waits
+  for the Union's email domain (the Brevo account exists, there is no domain). Until then
+  `python -m app.link_member` links a test account by hand; it runs only against a database on this machine
+  (no override), so UAT members cannot be linked this way: they wait for invitations. When invitations are built, accepting one must do what the command does (set
+  `members.auth_user_id`, grant MEMBER) in one transaction, and the command can then be retired.
+- **Not built (left out of the menu, as the owner decided):** My Profile and Update Profile, Newsletters,
+  Documents, Member Directory, Support, the notifications bell, the member's photo (initials are shown),
+  online dues payment ("How to pay your dues" explains instead; **the wording is placeholder: ask the owner
+  for the real text, now "contact the Treasurer"**).
+- **"Latest Announcement" is the next upcoming event** (labelled "Next Event"): there is no announcements
+  feature. A former member (status inactive) sees "not linked to an active member record".
+- **Attendance is shown as present out of the Union's 10 meetings a year**, and the ring and percentage are
+  of the meetings held so far. Only the final status of a corrected record is shown, never the reason.
+- **Officer and member in one account:** signing in sends them to the account page (as before), which links to
+  both portals; the Admin Portal's side menu has no direct "Member Portal" link yet.
+- **No screenshots yet** of the member pages with real data (they sit behind a member sign-in).
+- **Second step for members.** A member who switches on an authenticator is asked for its code before the
+  member pages open (the page checks with Supabase). FastAPI cannot tell from a password-only token that an
+  authenticator exists, so a direct API call with such a token still answers: members are not required to
+  have one (owner decision, ADR-013).
+- **Small, left as is:** an expired token between the page's two calls shows "not linked" instead of the
+  sign-in page; sign-in now always asks FastAPI who the person is (up to 8 s if it hangs, then continues);
+  payment and meeting ids are sent to the member although they open nothing.
+
 ## Gallery photos: follow-ups (IMG-003c)
 
 - **Publish and take-down work a few photos at a time** (3 to copy, 8 to remove per call) because one request
@@ -264,7 +290,7 @@ No critical or high findings. Open, accepted for now:
 - Payments are only recorded: nothing is charged online, no receipts or reminders are sent (email waits for MEM-006).
 
 - **Security review (ADM-010):** no critical findings. Fixed before merge: money entered in the approval step is capped (dues paid then cannot exceed the dues owed for the joining year; the Superfund cannot exceed $100), the backup flag is recorded on that payment, a rejection reason no longer overwrites why a reversal was asked for, the Registration and Superfund caps are checked again at approval and entries for one member are locked, the database itself now refuses to delete or change dues records (triggers) and refuses a payment approved by the person who entered it, "owes something" looks at each charge on its own and dues paid ahead are shown as credit apart from the Superfund, a year can only be added for this year or next, and references are one plain line. Open:
-  - **Money in the approval step counts without a second officer** (owner decision, 2026-12-23: no second approval there). It is limited to the $50 plus at most the Superfund and the joining year's dues. If the committee wants the optional Superfund and dues amounts entered at approval to be Pending like later payments, make that a separate Pending payment.
+  - **Money in the approval step counts without a second officer** (owner decision, 2026-12-23: no second approval there). **Owner decision, 2026-12-29: dues taken there have no cap** (members pay once or in round batches; what is more than this year's dues is shown as credit and covers later years), so one officer alone can record up to $10,000 of dues (the request's own limit) plus the $50 and up to $100 Superfund without a second officer. Every such payment is audited and flagged as taken at approval. If the committee wants the optional Superfund and dues amounts entered at approval to be Pending like later payments, make that a separate Pending payment.
   - A year of dues added by mistake cannot be undone (nothing is edited or deleted). Add an obligation-adjustment record with a second officer's approval if it is ever needed.
   - No rate limit on the dues routes (they need the second step and a Treasurer, Financial Secretary, President or Vice President).
 
@@ -322,7 +348,10 @@ Fixed before merge: the trap field is no longer named like a real field (autofil
 - **Test the invitation flow end to end (deferred by the owner, 2026-12-19).** Needs custom SMTP so the Supabase invite and reset email templates can be edited; the owner will set up Brevo when the email provider is taken up (record it in a short ADR). Then: change both templates (see `docs/runbooks/supabase-auth.md`), invite a test user, check **Accept Invitation** leads to the password page, and test a reset link too. Until then test sign-in with **Add user > Create new user**. Required before real officers are invited.
 - **Second step (AUTH-002) follow-ups:** tell the officer by email when an authenticator is added or removed (needs the email provider); record those events in our audit log (today only Supabase's own logs have them); passkeys; inactivity time-outs; and consider having FastAPI, not only the runbook, refuse to treat a role as usable until enrolment was confirmed.
 - **No per-account limit on code guesses that we control.** Supabase can be called directly with the publishable key, so a limit in our app would not stop someone who has the password; it rests on Supabase's own rate limits, which may be shared by everyone behind the server's address. Before public use, check **Authentication > Rate Limits** and record which limits are per account; consider alerts on repeated failures.
-- **Password reset request form** (`/forgot-password`): today a member who forgets a password must ask an officer for a new link. Needs the email provider for volume, and a Supabase reset request (`resetPasswordForEmail`).
+- **A newly approved member cannot sign in, and nobody can reset a password (owner, 2026-12-29). Needed before any real member is invited.** Approving an application makes the member record but no sign-in account, and nothing yet lets a person set a first password or recover a forgotten one. Two pieces, both waiting for the Union's email domain and Brevo (custom SMTP in Supabase, then the invite and reset templates in `docs/runbooks/supabase-auth.md`):
+  1. **First password: MEM-006 invitation and activation.** On approval, send the Supabase invitation; accepting it opens the set-password page (built: `/auth/callback` and `/auth/set-password`) and, in the same transaction, sets `members.auth_user_id` and grants MEMBER (what `python -m app.link_member` does by hand today). It must also stop an invited person's application being rejected.
+  2. **"Forgot your password?" on `/login`:** a link to a new `/forgot-password` page where the person enters their email and Supabase sends a reset link (`resetPasswordForEmail`, type `recovery`, which the callback and set-password page already accept). Same answer whether or not the address exists (no account guessing), Nginx and Supabase rate limits, and the sign-in page's current wording ("Forgot your password... contact a Union officer") replaced. Officers use it too; someone with an authenticator is asked for its code before the new password, as the set-password page already does.
+  - **Until then:** create the account by hand (Supabase dashboard, Authentication, Users, Add user, Create new user, with auto-confirm), tell the person their password in person, and link it with `app.link_member` on a local database (UAT and production have no such path yet).
 - **Session lifetime and "sign out everywhere".** Supabase's defaults apply (about an hour for the access token, refreshed on use). Decide inactivity timeouts, and whether revoking a role should also end the person's sessions.
 - **Header does not show who is signed in** (it would make every public page per-request). A small signed-in indicator can come with the admin page, which is per-request anyway.
 - **Security headers (CSP, frame and referrer policy) for the sign-in pages** belong with the FND-008 headers work; the invitation page already sends `Referrer-Policy: no-referrer` through metadata.

@@ -61,6 +61,13 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
           </dd>
         </div>
       </dl>
+      {me.roles.includes("MEMBER") ? (
+        <p className="mt-4 text-sm">
+          <Link href="/member" prefetch={false} className="font-semibold text-brand-green underline">
+            Open the Member Portal
+          </Link>
+        </p>
+      ) : null}
       {visibleSections(me.permissions).length > 0 ? (
         <p className="mt-4 text-sm">
           <Link href="/admin" prefetch={false} className="font-semibold text-brand-green underline">
