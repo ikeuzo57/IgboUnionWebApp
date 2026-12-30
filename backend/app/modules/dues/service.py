@@ -238,10 +238,11 @@ def _payment_out(
     )
 
 
-def read(session: Session, user: CurrentUser, member_id: uuid.UUID) -> MemberDues:
-    member = members.get(session, member_id)
-    if member is None:
-        raise NotFound
+def member_balances(
+    session: Session, member_id: uuid.UUID
+) -> tuple[ChargeBalance, ChargeBalance, DuesBalance]:
+    """What one member owes and has paid: registration, Superfund and yearly dues. Read only; the
+    officer screens and the member's own page both use it, so they always agree."""
     owed = repository.owed_by_charge(session, [member_id])
     paid = repository.paid_by_charge(session, [member_id], "approved")
     waiting = repository.paid_by_charge(session, [member_id], "pending")
@@ -254,6 +255,14 @@ def read(session: Session, user: CurrentUser, member_id: uuid.UUID) -> MemberDue
     superfund = _charge_balance(*figures("superfund"))
     _, dues_paid, dues_waiting = figures("dues")
     dues = _dues_balance(repository.dues_years(session, member_id), dues_paid, dues_waiting)
+    return registration, superfund, dues
+
+
+def read(session: Session, user: CurrentUser, member_id: uuid.UUID) -> MemberDues:
+    member = members.get(session, member_id)
+    if member is None:
+        raise NotFound
+    registration, superfund, dues = member_balances(session, member_id)
 
     payments = repository.payments_of(session, member_id)
     lines = repository.lines_of(session, [p.id for p in payments])
@@ -324,17 +333,11 @@ def record_payment(
     return saved
 
 
-def validate_approval(marital_status: str | None, data: ApprovalPaymentIn) -> None:
-    """Checked before the application is changed: the date, and that dues paid now are not more
-    than the dues owed for the joining year (anything more would be money with no one to see it)."""
+def validate_approval(data: ApprovalPaymentIn) -> None:
+    """Checked before the application is changed: the date. Dues have no cap here: members pay once
+    or in round batches, so what is paid beyond this year's dues is credit for the years after (the
+    Superfund is capped at its fixed $100 by the request itself)."""
     check_date(data.received_on)
-    owed = (
-        rates.dues_for_year(marital_status, today().month)
-        if marital_status in rates.MARITAL_STATUSES
-        else 0
-    )
-    if data.dues_cents > owed:
-        raise ExceedsBalance
 
 
 def record_at_approval(

@@ -2884,6 +2884,126 @@
         }
       }
     },
+    "/api/v1/me/dashboard": {
+      "get": {
+        "tags": [
+          "member portal"
+        ],
+        "summary": "My Dashboard",
+        "operationId": "my_dashboard_api_v1_me_dashboard_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyDashboard"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "Not a member, or no longer one"
+          },
+          "404": {
+            "description": "This sign-in is not linked to a member record"
+          }
+        }
+      }
+    },
+    "/api/v1/me/dues": {
+      "get": {
+        "tags": [
+          "member portal"
+        ],
+        "summary": "My Dues",
+        "operationId": "my_dues_api_v1_me_dues_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyDues"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "Not a member, or no longer one"
+          },
+          "404": {
+            "description": "This sign-in is not linked to a member record"
+          }
+        }
+      }
+    },
+    "/api/v1/me/attendance": {
+      "get": {
+        "tags": [
+          "member portal"
+        ],
+        "summary": "My Attendance",
+        "operationId": "my_attendance_api_v1_me_attendance_get",
+        "parameters": [
+          {
+            "name": "year",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 2100,
+                  "minimum": 2000
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Year"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyAttendance"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "Not a member, or no longer one"
+          },
+          "404": {
+            "description": "This sign-in is not linked to a member record"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/galleries": {
       "get": {
         "tags": [
@@ -8721,6 +8841,323 @@
           "direction"
         ],
         "title": "MoveIn"
+      },
+      "MyAttendance": {
+        "properties": {
+          "year": {
+            "type": "integer",
+            "title": "Year"
+          },
+          "per_year": {
+            "type": "integer",
+            "title": "Per Year"
+          },
+          "present": {
+            "type": "integer",
+            "title": "Present"
+          },
+          "excused": {
+            "type": "integer",
+            "title": "Excused"
+          },
+          "absent": {
+            "type": "integer",
+            "title": "Absent"
+          },
+          "meetings": {
+            "items": {
+              "$ref": "#/components/schemas/AttendedMeeting"
+            },
+            "type": "array",
+            "title": "Meetings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "year",
+          "per_year",
+          "present",
+          "excused",
+          "absent",
+          "meetings"
+        ],
+        "title": "MyAttendance"
+      },
+      "MyAttendanceSummary": {
+        "properties": {
+          "year": {
+            "type": "integer",
+            "title": "Year"
+          },
+          "per_year": {
+            "type": "integer",
+            "title": "Per Year"
+          },
+          "present": {
+            "type": "integer",
+            "title": "Present"
+          },
+          "excused": {
+            "type": "integer",
+            "title": "Excused"
+          },
+          "absent": {
+            "type": "integer",
+            "title": "Absent"
+          }
+        },
+        "type": "object",
+        "required": [
+          "year",
+          "per_year",
+          "present",
+          "excused",
+          "absent"
+        ],
+        "title": "MyAttendanceSummary"
+      },
+      "MyDashboard": {
+        "properties": {
+          "member": {
+            "$ref": "#/components/schemas/MyMember"
+          },
+          "dues": {
+            "$ref": "#/components/schemas/MyDuesSummary"
+          },
+          "recent_payments": {
+            "items": {
+              "$ref": "#/components/schemas/MyPayment"
+            },
+            "type": "array",
+            "title": "Recent Payments"
+          },
+          "attendance": {
+            "$ref": "#/components/schemas/MyAttendanceSummary"
+          }
+        },
+        "type": "object",
+        "required": [
+          "member",
+          "dues",
+          "recent_payments",
+          "attendance"
+        ],
+        "title": "MyDashboard"
+      },
+      "MyDues": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "current",
+              "due",
+              "none"
+            ],
+            "title": "Status"
+          },
+          "balance_cents": {
+            "type": "integer",
+            "title": "Balance Cents"
+          },
+          "pending_cents": {
+            "type": "integer",
+            "title": "Pending Cents"
+          },
+          "credit_cents": {
+            "type": "integer",
+            "title": "Credit Cents"
+          },
+          "paid_up_year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paid Up Year"
+          },
+          "registration": {
+            "$ref": "#/components/schemas/ChargeBalance"
+          },
+          "superfund": {
+            "$ref": "#/components/schemas/ChargeBalance"
+          },
+          "dues": {
+            "$ref": "#/components/schemas/ChargeBalance"
+          },
+          "years": {
+            "items": {
+              "$ref": "#/components/schemas/YearRow"
+            },
+            "type": "array",
+            "title": "Years"
+          },
+          "payments": {
+            "items": {
+              "$ref": "#/components/schemas/MyPayment"
+            },
+            "type": "array",
+            "title": "Payments"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "balance_cents",
+          "pending_cents",
+          "credit_cents",
+          "paid_up_year",
+          "registration",
+          "superfund",
+          "dues",
+          "years",
+          "payments"
+        ],
+        "title": "MyDues"
+      },
+      "MyDuesSummary": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "current",
+              "due",
+              "none"
+            ],
+            "title": "Status"
+          },
+          "balance_cents": {
+            "type": "integer",
+            "title": "Balance Cents"
+          },
+          "pending_cents": {
+            "type": "integer",
+            "title": "Pending Cents"
+          },
+          "credit_cents": {
+            "type": "integer",
+            "title": "Credit Cents"
+          },
+          "paid_up_year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paid Up Year"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "balance_cents",
+          "pending_cents",
+          "credit_cents",
+          "paid_up_year"
+        ],
+        "title": "MyDuesSummary"
+      },
+      "MyMember": {
+        "properties": {
+          "member_no": {
+            "type": "string",
+            "title": "Member No"
+          },
+          "first_name": {
+            "type": "string",
+            "title": "First Name"
+          },
+          "last_name": {
+            "type": "string",
+            "title": "Last Name"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "inactive"
+            ],
+            "title": "Status"
+          },
+          "joined_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Joined At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "member_no",
+          "first_name",
+          "last_name",
+          "status",
+          "joined_at"
+        ],
+        "title": "MyMember"
+      },
+      "MyPayment": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "received_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Received On"
+          },
+          "method": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Method"
+          },
+          "total_cents": {
+            "type": "integer",
+            "title": "Total Cents"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/PaymentLineOut"
+            },
+            "type": "array",
+            "title": "Lines"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "approved"
+            ],
+            "title": "Status"
+          },
+          "reversed": {
+            "type": "boolean",
+            "title": "Reversed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "received_on",
+          "method",
+          "total_cents",
+          "lines",
+          "status",
+          "reversed"
+        ],
+        "title": "MyPayment"
       },
       "NewMembershipIn": {
         "properties": {

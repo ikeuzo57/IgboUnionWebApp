@@ -30,6 +30,7 @@ from app.modules.members.router import router as members_router
 from app.modules.messages.router import router as messages_router
 from app.modules.new_membership.review_router import router as review_router
 from app.modules.new_membership.router import router as new_membership_router
+from app.modules.portal.router import router as portal_router
 from app.modules.roles.router import router as roles_router
 from app.modules.sponsors.router import router as sponsors_router
 from app.modules.stats.router import router as stats_router
@@ -61,7 +62,9 @@ def ready(session: Annotated[Session, Depends(get_session)]) -> dict[str, str]:
 async def keep_admin_private(request: Request, call_next):
     """No cache may keep an officer's answers or a private picture, refusals included."""
     response = await call_next(request)
-    if request.url.path.startswith((f"{API_PREFIX}/admin/", f"{API_PREFIX}/media/")):
+    if request.url.path.startswith(
+        (f"{API_PREFIX}/admin/", f"{API_PREFIX}/media/", f"{API_PREFIX}/me/")
+    ):
         response.headers["Cache-Control"] = "private, no-store"
         response.headers["Vary"] = "Authorization"
     return response
@@ -137,6 +140,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(attendance_router, prefix=API_PREFIX)
     app.include_router(roles_router, prefix=API_PREFIX)
     app.include_router(media_router, prefix=API_PREFIX)
+    app.include_router(portal_router, prefix=API_PREFIX)
     app.include_router(gallery_admin_router, prefix=API_PREFIX)
     app.include_router(audit_router, prefix=API_PREFIX)
     app.include_router(new_membership_router, prefix=API_PREFIX)

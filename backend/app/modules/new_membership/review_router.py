@@ -8,7 +8,7 @@ from app.db import get_session
 from app.limits import SizeLimitedRoute
 from app.modules.auth.dependencies import CurrentUser, require_any_permission
 from app.modules.dues.schemas import ApprovalPaymentIn
-from app.modules.dues.service import BadDate, ExceedsBalance
+from app.modules.dues.service import BadDate
 from app.modules.new_membership import review_service as service
 from app.modules.new_membership.review_schemas import (
     ApplicationDetail,
@@ -71,7 +71,7 @@ def approve(application_id: uuid.UUID, data: ApprovalPaymentIn, user: Decider, s
         return DecisionOut(status=service.approve(session, user, application_id, data))
     except (service.NotFound, service.OwnApplication, service.AlreadyDecided) as error:
         raise refusal(error) from None
-    except BadDate, ExceedsBalance:
+    except BadDate:
         raise HTTPException(
             status.HTTP_422_UNPROCESSABLE_CONTENT, detail="The payment is not accepted"
         ) from None
