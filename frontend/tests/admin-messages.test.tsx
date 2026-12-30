@@ -57,7 +57,7 @@ beforeEach(() => {
 });
 
 test("only those who manage messages are offered the inbox", () => {
-  expect(visibleSections(["messages.manage"]).map((s) => s.href)).toEqual(["/admin/messages"]);
+  expect(visibleSections(["messages.manage"]).map((s) => s.href)).toEqual(["/admin/dashboard", "/admin/messages"]);
   for (const permissions of [["view.all"], ["content.manage"], ["members.read"]]) {
     expect(visibleSections(permissions).map((s) => s.href)).not.toContain("/admin/messages");
   }

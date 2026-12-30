@@ -1,5 +1,5 @@
 import type { Me } from "@/api/types";
-import { MEMBER_HOME, isOnlyMember } from "@/lib/member";
+import { MEMBER_HOME, OFFICER_HOME, isOfficer, isOnlyMember } from "@/lib/member";
 import { enrolUrl, codeUrl } from "@/lib/second-step";
 import { DEFAULT_AFTER_SIGN_IN } from "@/lib/safe-next";
 import { createSupabase } from "@/lib/supabase/server";
@@ -37,8 +37,10 @@ export async function destinationAfterPassword(token: string | undefined, hasAut
       me = null;
     }
   }
-  // A member who is not an officer, with nothing else asked for, lands on the member portal.
-  const target = me && isOnlyMember(me) && next === DEFAULT_AFTER_SIGN_IN ? MEMBER_HOME : next;
+  // With nothing else asked for, an officer lands on the dashboard and a member with no office on
+  // the member portal.
+  const home = !me ? next : isOfficer(me) ? OFFICER_HOME : isOnlyMember(me) ? MEMBER_HOME : next;
+  const target = next === DEFAULT_AFTER_SIGN_IN ? home : next;
   if (hasAuthenticator) return codeUrl(target);
   return me?.mfa_required ? enrolUrl(target) : target;
 }

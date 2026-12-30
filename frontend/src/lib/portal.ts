@@ -1,6 +1,9 @@
 // The sections of the officers' portal and the permissions that show each one. This only decides
 // what is offered; FastAPI decides what is allowed.
 export const SECTIONS = [
+  // Every officer lands here: the totals are read out to members. An officer is anyone who holds a
+  // permission, so the empty list below means "any".
+  { href: "/admin/dashboard", label: "Dashboard", any: [] as string[] },
   { href: "/admin/applications", label: "Membership Applications", any: ["members.read", "view.all"] },
   { href: "/admin/members", label: "Members", any: ["members.read", "view.all"] },
   { href: "/admin/dues", label: "Dues", any: ["dues.manage", "view.all"] },
@@ -18,7 +21,7 @@ export const SECTIONS = [
 ] as const;
 
 export function visibleSections(permissions: string[]) {
-  return SECTIONS.filter((section) => section.any.some((permission) => permissions.includes(permission)));
+  return SECTIONS.filter((section) => (section.any.length === 0 ? permissions.length > 0 : section.any.some((permission) => permissions.includes(permission))));
 }
 
 // Whether this person is offered the section at this address.

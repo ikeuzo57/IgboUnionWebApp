@@ -156,6 +156,32 @@ No critical or high findings. Open, accepted for now:
 - **Two photo limits exist side by side** until IMG-003: the old uploaders allow two photos being worked on at once; the new module has its own limit. A few photos could briefly overlap.
 - **Security review (IMG-001):** see the completion report.
 
+## Executive Dashboard: follow-ups (ADM-013)
+
+- **Money per event is not recorded**, so the prototype's "Top Performing Events" with dollar amounts shows
+  **Best Attended Meetings** instead (owner decision, option A). Option C, recording income per event so the
+  dollar bars work as drawn, may come later: it needs a way to enter income after each event, a migration, and
+  a decision on who enters it.
+- **"Total Goal" is what was charged in the range** (obligations created in it), not a typed target. Payments
+  toward charges made before the range also count as collected, so the percentage can read high early in a
+  year (it is capped at 100) and "Pending" is never below zero. If the Union wants a yearly target, it needs a
+  settings screen.
+- **Membership growth counts members who had joined by each month's end and does not subtract leavers**: the
+  date a member became inactive is not recorded (the member changes keep a note without old and new values).
+  Recording the date and the old and new status of each change would make the chart exact from then on.
+- **Visible to every officer, the Tech account included** (owner decision, 2026-12-30): they see the totals and
+  recent payments with first name, last initial and amount paid, but never a balance, what is owed or a payment
+  history. Remove Tech from it if the need arises (`officer_user` in `dashboard/router.py` and the Dashboard
+  entry in `frontend/src/lib/portal.ts`).
+- **Not built from the prototype:** the bell, a photo (initials are not shown either: the header names the
+  signed-in email and role), the Newsletters, Documents, Reports & Analytics and Settings menu items, a
+  newsletter line in Recent Activities, exports.
+- **The dashboard keeps the Admin Portal's frame** (light side menu) rather than the prototype's dark green
+  one, so every admin page looks the same.
+- **Small groups are hidden (security review).** Charged, pending, the percentage and awaiting-approval are left out when fewer than 5 members are in them, and Recent Activities ignores the date range (always the latest ten), so a short range cannot isolate one member's charges or walk payments back into a history. **Still possible for a determined officer:** comparing the dashboard before and after an approval, or subtracting two long overlapping ranges, can show roughly what one change added. Totals shown live cannot fully prevent that. If the Union needs more, show whole calendar years only, round the figures, or take the Tech account off it.
+- **Recent Activities is built from our own tables and the audit log's publish entries**; a publication whose
+  event, album or sponsor was later deleted is left out. Reading the dashboard is not audited.
+
 ## Member portal: follow-ups (MEM-008)
 
 - **Nobody can sign in as a real member yet.** The invitation that links a sign-in to a member (MEM-006) waits

@@ -71,12 +71,14 @@ beforeEach(() => {
 });
 
 test("sections follow the person's permissions", () => {
-  expect(visibleSections(["view.all"]).map((s) => s.href)).toEqual(["/admin/applications", "/admin/members", "/admin/dues", "/admin/attendance", "/admin/events", "/admin/gallery", "/admin/images", "/admin/sponsors"]);
-  expect(visibleSections(["messages.manage"]).map((s) => s.href)).toEqual(["/admin/messages"]);
-  expect(visibleSections(["members.read"]).map((s) => s.href)).toEqual(["/admin/applications", "/admin/members"]);
-  expect(visibleSections(["roles.manage", "settings.manage"]).map((s) => s.href)).toEqual(["/admin/roles"]);
-  expect(visibleSections(["settings.manage"])).toHaveLength(0);
-  expect(visibleSections(["audit.read"]).map((s) => s.href)).toEqual(["/admin/audit"]);
+  // Every officer is offered the dashboard first; someone who holds no permission is offered nothing.
+  expect(visibleSections(["view.all"]).map((s) => s.href)).toEqual(["/admin/dashboard", "/admin/applications", "/admin/members", "/admin/dues", "/admin/attendance", "/admin/events", "/admin/gallery", "/admin/images", "/admin/sponsors"]);
+  expect(visibleSections(["messages.manage"]).map((s) => s.href)).toEqual(["/admin/dashboard", "/admin/messages"]);
+  expect(visibleSections(["members.read"]).map((s) => s.href)).toEqual(["/admin/dashboard", "/admin/applications", "/admin/members"]);
+  expect(visibleSections(["roles.manage", "settings.manage"]).map((s) => s.href)).toEqual(["/admin/dashboard", "/admin/roles"]);
+  expect(visibleSections(["settings.manage"]).map((s) => s.href)).toEqual(["/admin/dashboard"]);
+  expect(visibleSections(["audit.read"]).map((s) => s.href)).toEqual(["/admin/dashboard", "/admin/audit"]);
+  expect(visibleSections([])).toHaveLength(0);
 });
 
 test("anything unexpected in the address falls back to the first page of pending", () => {

@@ -200,6 +200,13 @@ test("the member portal sends a signed-out visitor to sign in", async ({ page })
   }
 });
 
+test("the dashboard sends a signed-out visitor to sign in", async ({ page }) => {
+  await page.goto("/admin/dashboard");
+  await expect(page).toHaveURL(new RegExp(`/login\\?next=${encodeURIComponent("/admin/dashboard")}$`));
+  await page.goto("/admin/dashboard?range=last-year");
+  await expect(page).toHaveURL(/\/login\?next=%2Fadmin%2Fdashboard$/);
+});
+
 test("user roles sends a signed-out visitor to sign in", async ({ page }) => {
   for (const path of ["/admin/roles", "/admin/roles/new", "/admin/roles/history"]) {
     await page.goto(path);
